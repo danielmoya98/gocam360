@@ -57,6 +57,10 @@ export class PrintsService {
           frameOverlayUrl: frame['overlay_image'],
           width: photo['width'],
           height: photo['height'],
+          caption: event['print_caption']
+            ? { text: event['print_caption'], color: event['caption_color'], position: event['caption_position'] }
+            : null,
+          backgroundUrl: event['background_image'],
         }),
         width: photo['width'] || 1080,
         height: photo['height'] || 1920,
@@ -106,7 +110,7 @@ export class PrintsService {
             uploaded_at,
             width,
             height,
-            event:events(id, name),
+            event:events(id, name, print_caption, caption_color, caption_position, background_image),
             guest:guests(id, name, phone),
             frame:frames(id, name, overlay_image)
           )
@@ -169,7 +173,7 @@ export class PrintsService {
             uploaded_at,
             width,
             height,
-            event:events(id, name),
+            event:events(id, name, print_caption, caption_color, caption_position, background_image),
             guest:guests(id, name, phone),
             frame:frames(id, name, overlay_image)
           )

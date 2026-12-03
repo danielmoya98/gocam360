@@ -348,7 +348,13 @@
 
       <div
         class="rounded-xl overflow-hidden border border-border bg-black flex items-center justify-center max-h-[60vh]">
-        <img [src]="previewState().url" alt="Preview Foto HD" class="w-full h-full object-contain" />
+        @if (previewState().loading) {
+          <div class="py-24 text-xs text-white/70 flex items-center gap-2">
+            <app-icon name="refresh" class="w-4 h-4 animate-spin" /> Componiendo la impresión 10x15…
+          </div>
+        } @else {
+          <img [src]="previewState().url" alt="Preview Foto HD" class="w-full h-full object-contain" />
+        }
       </div>
 
       <div class="flex justify-end gap-2 pt-1">

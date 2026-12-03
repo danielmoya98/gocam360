@@ -16,6 +16,9 @@ export interface PublicGalleryPhotoDto {
   guestName: string;
   width?: number;
   height?: number;
+  mediaType?: 'IMAGE' | 'VIDEO';
+  /** Solo videos 360°: URL con efecto y marca de agua del evento */
+  playbackUrl?: string;
 }
 
 export interface PublicGalleryEventDto {
@@ -29,6 +32,7 @@ export interface PublicGalleryEventDto {
   eventDate?: string | Date;
   accessCode?: string;
   galleryToken?: string;
+  videoEffect?: string;
 }
 
 @Component({
@@ -136,25 +140,22 @@ export class GalleryPage implements OnInit, OnDestroy {
         eventDate: eventRow.event_date,
         accessCode: eventRow.access_code,
         galleryToken: eventRow.gallery_token,
+        videoEffect: eventRow.video_effect,
       };
 
       this.eventData.set(event);
 
       const photoRows: any[] = gallery.photos || [];
 
-      const photos: PublicGalleryPhotoDto[] = (photoRows || []).map((row: any) => ({
-        id: row.id,
-        storagePath: row.storage_path || row.thumbnail_path || '',
-        thumbnailPath: row.thumbnail_path || row.storage_path || '',
-        uploadedAt: row.uploaded_at || new Date(),
-        likesCount: row.likes_count || 0,
-        guestName: row.guest?.name || 'Invitado',
-        width: row.width,
-        height: row.height,
-      }));
+      const photos: PublicGalleryPhotoDto[] = (photoRows || []).map((row: any) => this.mapRow(row));
 
       this.photos.set(photos);
       this.isLoading.set(false);
+
+      // Enlace directo a una foto o video (p. ej. QR del video 360° en la cabina)
+      const itemId = this._route.snapshot.queryParamMap.get('item');
+      const item = itemId ? photos.find((p) => p.id === itemId) : null;
+      if (item) this.openLightbox(item);
 
       // Suscripción en tiempo real para likes o nuevas fotos
       this.setupRealtimeSubscription(event.id);
@@ -201,19 +202,36 @@ export class GalleryPage implements OnInit, OnDestroy {
       return;
     }
 
-    const newPhoto: PublicGalleryPhotoDto = {
-      id: row.id,
-      storagePath: row.storage_path || row.thumbnail_path || '',
-      thumbnailPath: row.thumbnail_path || row.storage_path || '',
-      uploadedAt: row.uploaded_at || new Date(),
-      likesCount: row.likes_count || 0,
-      guestName: row.guest_name || 'Invitado',
-      width: row.width,
-      height: row.height,
-    };
+    const newPhoto = this.mapRow(row);
 
     this.photos.update((list) => [newPhoto, ...list]);
     this._toast.info('Nueva Foto', 'Se ha agregado una fotografía al álbum.');
+  }
+
+  /** Fila de la RPC o de Realtime → DTO (los videos usan póster y URL con efecto). */
+  private mapRow(row: any): PublicGalleryPhotoDto {
+    const isVideo = row.media_type === 'VIDEO';
+    const storagePath = row.storage_path || row.thumbnail_path || '';
+    return {
+      id: row.id,
+      storagePath,
+      thumbnailPath: isVideo
+        ? this._cloudinary.videoPosterUrl(storagePath)
+        : row.thumbnail_path || row.storage_path || '',
+      uploadedAt: row.uploaded_at || new Date(),
+      likesCount: row.likes_count || 0,
+      guestName: row.guest?.name || row.guest_name || 'Invitado',
+      width: row.width,
+      height: row.height,
+      mediaType: isVideo ? 'VIDEO' : 'IMAGE',
+      playbackUrl: isVideo
+        ? this._cloudinary.videoUrl(storagePath, {
+            effect: this.eventData()?.videoEffect,
+            logoUrl: this.eventData()?.logoUrl,
+            maxWidth: 1080,
+          })
+        : undefined,
+    };
   }
 
   // Lightbox Navigation
@@ -284,14 +302,14 @@ export class GalleryPage implements OnInit, OnDestroy {
 
     try {
       this._toast.info('Descargando', 'Iniciando descarga en alta definición...');
-      const response = await fetch(photo.storagePath);
+      const response = await fetch(photo.mediaType === 'VIDEO' ? photo.playbackUrl || photo.storagePath : photo.storagePath);
       if (!response.ok) throw new Error('Error al obtener la imagen');
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
 
       const a = document.createElement('a');
       a.href = url;
-      a.download = `gocam360_${photo.guestName.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
+      a.download = `gocam360_${photo.guestName.replace(/\s+/g, '_')}_${Date.now()}.${photo.mediaType === 'VIDEO' ? 'mp4' : 'jpg'}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

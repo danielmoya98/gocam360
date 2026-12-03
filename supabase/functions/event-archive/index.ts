@@ -44,7 +44,10 @@ Deno.serve(async (req) => {
     if (error || !data?.event) return json({ error: 'Galería no encontrada o expirada' }, 404);
     eventId = data.event.id;
     eventName = data.event.name ?? 'album';
-    urls = (data.photos ?? []).map((p: { storage_path: string }) => ({ url: p.storage_path, publicId: null }));
+    // Solo imágenes: generate_archive trabaja por tipo de recurso (los videos 360 se descargan aparte).
+    urls = (data.photos ?? [])
+      .filter((p: { media_type?: string }) => (p.media_type ?? 'IMAGE') === 'IMAGE')
+      .map((p: { storage_path: string }) => ({ url: p.storage_path, publicId: null }));
   } else if (body.eventId && UUID.test(body.eventId)) {
     eventId = body.eventId;
     const { data: allowed } = await db.rpc('is_event_operator', { event_uuid: eventId });
@@ -56,6 +59,7 @@ Deno.serve(async (req) => {
       .select('storage_path, public_id')
       .eq('event_id', eventId)
       .neq('status', 'REJECTED')
+      .eq('media_type', 'IMAGE')
       .order('uploaded_at');
     if (error) return json({ error: error.message }, 500);
     urls = (photos ?? []).map((p) => ({ url: p.storage_path, publicId: p.public_id }));

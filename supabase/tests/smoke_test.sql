@@ -267,6 +267,25 @@ begin
   select count(*) into v_n from public.storage_purge_queue where event_id = v_event and asset_url like 'cloudinary-folder:%';
   v_log := v_log || format(E'\n[%s] borrar el evento encola su carpeta (%s)', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
 
+  -- ---------- 008: videos 360 ----------
+  insert into public.events (admin_id, name, host_name, event_date, access_code, status, video_effect)
+  values (v_op, 'Smoke Video', 'Host', current_date, 'SMOKEV', 'ACTIVE', 'BOOMERANG') returning id into v_event;
+  perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub',v_op)::text, true);
+  set local role authenticated;
+  insert into public.photos (event_id, media_type, storage_path, duration_seconds)
+  values (v_event, 'VIDEO', 'https://res.cloudinary.com/x/video/upload/v.mp4', 12.5) returning id into v_photo;
+  select media_type::text into v_txt from public.photos where id = v_photo;
+  v_log := v_log || format(E'\n[%s] operador carga video 360 (media_type=%s)', case when v_txt = 'VIDEO' then 'OK' else 'FALLA' end, v_txt);
+  begin
+    insert into public.print_requests (photo_id) values (v_photo);
+    v_log := v_log || E'\n[FALLA] se pudo pedir impresión de un video';
+  exception when others then v_log := v_log || E'\n[OK] impresión de video rechazada'; end;
+  reset role;
+  v_json := public.get_public_gallery('SMOKEV');
+  v_log := v_log || format(E'\n[%s] galería expone efecto y tipo (%s / %s)',
+    case when v_json->'event'->>'video_effect' = 'BOOMERANG' and v_json->'photos'->0->>'media_type' = 'VIDEO' then 'OK' else 'FALLA' end,
+    v_json->'event'->>'video_effect', v_json->'photos'->0->>'media_type');
+
   -- Resumen corto (la API trunca mensajes largos): conteos + líneas que no son [OK].
   raise exception E'SMOKE RESULT: ok=% fallas=%\n%',
     (select count(*) from regexp_split_to_table(v_log, E'\n') l where l like '[OK]%'),

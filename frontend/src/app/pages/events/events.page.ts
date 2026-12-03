@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { form, FormField, submit, required } from '@angular/forms/signals';
+import { form, FormField, submit, required, maxLength } from '@angular/forms/signals';
 import { HlmButtonDirective } from '../../shared/ui/button/hlm-button.directive';
 import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 import { DrawerComponent } from '../../shared/ui/drawer/drawer.component';
@@ -121,11 +121,17 @@ export class EventsPage implements OnInit {
     maxPrintsPerGuest: 1,
     galleryRetentionDays: 7,
     moderationEnabled: false,
+    printCaption: '',
+    captionColor: '#FFFFFF',
+    captionPosition: 'BOTTOM' as 'TOP' | 'BOTTOM',
+    backgroundImage: '',
+    videoEffect: 'NONE' as 'NONE' | 'SLOWMO' | 'BOOMERANG',
   });
 
   protected readonly eventForm = form(this.eventModel, (s) => {
     required(s.name, { message: 'El nombre del evento es obligatorio' });
     required(s.hostName, { message: 'El nombre del anfitrión es obligatorio' });
+    maxLength(s.printCaption, 60, { message: 'El texto de la impresión admite hasta 60 caracteres' });
   });
 
   ngOnInit(): void {
@@ -407,6 +413,29 @@ export class EventsPage implements OnInit {
     }
   }
 
+  onBackgroundSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.isUploadingMedia.set(true);
+    this._cloudinary.uploadImage(file, 'gocam360/backgrounds', ['background', 'branding']).subscribe({
+      next: (result) => {
+        this.isUploadingMedia.set(false);
+        this.eventModel.update((m) => ({ ...m, backgroundImage: result.secureUrl }));
+        this._toastService.success('Fondo temático', 'Las impresiones usarán este fondo en lugar del fondo real.');
+      },
+      error: (err) => {
+        this.isUploadingMedia.set(false);
+        this._toastService.error('Error', err?.message || 'No se pudo subir el fondo');
+      },
+    });
+    input.value = '';
+  }
+
+  clearBackground(): void {
+    this.eventModel.update((m) => ({ ...m, backgroundImage: '' }));
+  }
+
   onLogoUrlSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
@@ -505,6 +534,11 @@ export class EventsPage implements OnInit {
       maxPrintsPerGuest: 1,
       galleryRetentionDays: 7,
       moderationEnabled: false,
+      printCaption: '',
+      captionColor: '#FFFFFF',
+      captionPosition: 'BOTTOM' as 'TOP' | 'BOTTOM',
+      backgroundImage: '',
+      videoEffect: 'NONE' as 'NONE' | 'SLOWMO' | 'BOOMERANG',
     });
     this.drawerMode.set('create');
     this.isFormDrawerOpen.set(true);
@@ -555,6 +589,11 @@ export class EventsPage implements OnInit {
       maxPrintsPerGuest: ev.maxPrintsPerGuest || 1,
       galleryRetentionDays: ev.galleryRetentionDays || 7,
       moderationEnabled: ev.moderationEnabled === true,
+      printCaption: ev.printCaption || '',
+      captionColor: ev.captionColor || '#FFFFFF',
+      captionPosition: ev.captionPosition === 'TOP' ? 'TOP' : 'BOTTOM',
+      backgroundImage: ev.backgroundImage || '',
+      videoEffect: ev.videoEffect || 'NONE',
     });
     this.drawerMode.set('edit');
     this.isFormDrawerOpen.set(true);
@@ -602,6 +641,11 @@ export class EventsPage implements OnInit {
           maxPrintsPerGuest: Number(formVal.maxPrintsPerGuest),
           galleryRetentionDays: Number(formVal.galleryRetentionDays),
           moderationEnabled: formVal.moderationEnabled === true,
+          printCaption: formVal.printCaption?.trim() || null,
+          captionColor: formVal.captionColor,
+          captionPosition: formVal.captionPosition,
+          backgroundImage: formVal.backgroundImage || null,
+          videoEffect: formVal.videoEffect,
         };
 
         if (formVal.adminId) payload.adminId = formVal.adminId;
@@ -645,6 +689,11 @@ export class EventsPage implements OnInit {
           maxPrintsPerGuest: Number(formVal.maxPrintsPerGuest),
           galleryRetentionDays: Number(formVal.galleryRetentionDays),
           moderationEnabled: formVal.moderationEnabled === true,
+          printCaption: formVal.printCaption?.trim() || null,
+          captionColor: formVal.captionColor,
+          captionPosition: formVal.captionPosition,
+          backgroundImage: formVal.backgroundImage || null,
+          videoEffect: formVal.videoEffect,
         };
 
         if (formVal.adminId) payload.adminId = formVal.adminId;

@@ -135,6 +135,12 @@
               loading="lazy"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
+            @if (photo.mediaType === 'VIDEO') {
+              <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                <span class="w-12 h-12 rounded-full bg-black/60 backdrop-blur border border-white/30 text-white text-lg flex items-center justify-center">▶</span>
+              </div>
+              <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-full bg-purple-600/80 text-white text-[10px] font-black tracking-wide">360°</span>
+            }
 
             <!-- Gradient Shade -->
             <div class="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-transparent to-black/30 opacity-60 group-hover:opacity-90 transition-opacity"></div>
@@ -219,11 +225,20 @@
 
         <!-- Main HD Image Frame -->
         <div class="relative rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 shadow-2xl max-h-[75vh] flex items-center justify-center">
-          <img
-            [src]="activePhoto.storagePath"
-            [alt]="activePhoto.guestName"
-            class="max-h-[72vh] max-w-[85vw] object-contain rounded-2xl"
-          />
+          @if (activePhoto.mediaType === 'VIDEO') {
+            <video
+              [src]="activePhoto.playbackUrl"
+              [poster]="activePhoto.thumbnailPath"
+              controls autoplay loop playsinline
+              class="max-h-[72vh] max-w-[85vw] rounded-2xl bg-black"
+            ></video>
+          } @else {
+            <img
+              [src]="activePhoto.storagePath"
+              [alt]="activePhoto.guestName"
+              class="max-h-[72vh] max-w-[85vw] object-contain rounded-2xl"
+            />
+          }
         </div>
 
         <!-- Lightbox Action Bar -->

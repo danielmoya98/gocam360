@@ -121,6 +121,11 @@ export class EventsService {
       maxPrintsPerGuest: event['max_prints_per_guest'] ?? event['maxPrintsPerGuest'] ?? 1,
       galleryRetentionDays: event['gallery_retention_days'] ?? event['galleryRetentionDays'] ?? 7,
       moderationEnabled: event['moderation_enabled'] === true,
+      printCaption: event['print_caption'] ?? null,
+      captionColor: event['caption_color'] || '#FFFFFF',
+      captionPosition: event['caption_position'] === 'TOP' ? 'TOP' : 'BOTTOM',
+      backgroundImage: event['background_image'] ?? null,
+      videoEffect: event['video_effect'] || 'NONE',
       primaryColor: event['primary_color'] || event['primaryColor'] || '#6366f1',
       logoUrl: event['logo_url'] || event['logoUrl'] || null,
       createdAt: event['created_at'] || event['createdAt'],
@@ -214,6 +219,11 @@ export class EventsService {
         max_prints_per_guest: data.maxPrintsPerGuest ?? 1,
         gallery_retention_days: data.galleryRetentionDays ?? 7,
         moderation_enabled: data.moderationEnabled ?? false,
+        print_caption: data.printCaption?.trim() || null,
+        caption_color: data.captionColor || '#FFFFFF',
+        caption_position: data.captionPosition || 'BOTTOM',
+        background_image: data.backgroundImage || null,
+        video_effect: data.videoEffect || 'NONE',
         primary_color: data.primaryColor || '#6366f1',
         logo_url: data.logoUrl || null,
         status: 'DRAFT',
@@ -265,6 +275,11 @@ export class EventsService {
       if (typeof data.maxPrintsPerGuest === 'number') updatePayload['max_prints_per_guest'] = data.maxPrintsPerGuest;
       if (typeof data.galleryRetentionDays === 'number') updatePayload['gallery_retention_days'] = data.galleryRetentionDays;
       if (typeof data.moderationEnabled === 'boolean') updatePayload['moderation_enabled'] = data.moderationEnabled;
+      if (data.printCaption !== undefined) updatePayload['print_caption'] = data.printCaption?.trim() || null;
+      if (data.captionColor) updatePayload['caption_color'] = data.captionColor;
+      if (data.captionPosition) updatePayload['caption_position'] = data.captionPosition;
+      if (data.backgroundImage !== undefined) updatePayload['background_image'] = data.backgroundImage || null;
+      if (data.videoEffect) updatePayload['video_effect'] = data.videoEffect;
       if (typeof data.primaryColor === 'string') updatePayload['primary_color'] = data.primaryColor;
       if (typeof data.logoUrl === 'string') updatePayload['logo_url'] = data.logoUrl;
       if (data.status) updatePayload['status'] = data.status;

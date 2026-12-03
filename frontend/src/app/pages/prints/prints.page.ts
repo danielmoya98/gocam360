@@ -44,7 +44,7 @@ export class PrintsPage implements OnInit, OnDestroy {
   protected readonly eventsList = signal<EventItemResponseDto[]>([]);
   protected readonly printRequests = signal<PrintRequestItemDto[]>([]);
 
-  protected readonly previewState = signal<{ isOpen: boolean; url: string; fileName?: string }>({
+  protected readonly previewState = signal<{ isOpen: boolean; url: string; fileName?: string; loading?: boolean; blob?: Blob }>({
     isOpen: false,
     url: '',
   });
@@ -244,40 +244,48 @@ export class PrintsPage implements OnInit, OnDestroy {
   /**
    * Abre la vista previa con la versión de impresión (10x15, 300 dpi, marco aplicado).
    */
-  openPrintPreview(item: PrintRequestItemDto): void {
+  async openPrintPreview(item: PrintRequestItemDto): Promise<void> {
     const url = item.photo.renderedPath || item.photo.storagePath;
     const guest = (item.photo.guest?.name || 'invitado').replace(/[^a-z0-9]+/gi, '_');
-    this.previewState.set({ isOpen: true, url, fileName: `10x15_${guest}_${item.id.substring(0, 6)}.jpg` });
-  }
-
-  /**
-   * Descarga el JPG listo para la impresora DNP/Fuji.
-   */
-  async downloadPrintFile(): Promise<void> {
-    const { url, fileName } = this.previewState();
-    if (!url) return;
+    const fileName = `10x15_${guest}_${item.id.substring(0, 6)}.jpg`;
+    this.revokePreviewBlob();
+    this.previewState.set({ isOpen: true, url: '', fileName, loading: true });
     try {
-      const blob = await fetch(url).then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.blob();
-      });
-      const objectUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = objectUrl;
-      a.download = fileName || 'foto_10x15.jpg';
-      a.click();
-      URL.revokeObjectURL(objectUrl);
-    } catch {
-      this._toastService.error('Descarga fallida', 'No se pudo generar la versión de impresión. Revisa que el marco exista en Cloudinary.');
+      // Con fondo temático Cloudinary tarda unos segundos (responde 423 mientras procesa).
+      const blob = await this._cloudinary.fetchWhenReady(url);
+      if (!this.previewState().isOpen || this.previewState().fileName !== fileName) return;
+      this.previewState.set({ isOpen: true, url: URL.createObjectURL(blob), fileName, blob });
+    } catch (err: any) {
+      this.previewState.set({ isOpen: false, url: '' });
+      this._toastService.error('Vista previa', err?.message || 'No se pudo generar la versión de impresión. Revisa que el marco exista en Cloudinary.');
     }
   }
 
+  /**
+   * Descarga el JPG listo para la impresora DNP/Fuji (ya descargado en la vista previa).
+   */
+  downloadPrintFile(): void {
+    const { url, fileName } = this.previewState();
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'foto_10x15.jpg';
+    a.click();
+  }
+
   openPreviewModal(url: string): void {
+    this.revokePreviewBlob();
     this.previewState.set({ isOpen: true, url });
   }
 
   closePreviewModal(): void {
+    this.revokePreviewBlob();
     this.previewState.set({ isOpen: false, url: '' });
+  }
+
+  private revokePreviewBlob(): void {
+    const { url, blob } = this.previewState();
+    if (blob && url.startsWith('blob:')) URL.revokeObjectURL(url);
   }
 
   // Abrir Modal de Descarga de Fotos ZIP y Compartir con Anfitrión

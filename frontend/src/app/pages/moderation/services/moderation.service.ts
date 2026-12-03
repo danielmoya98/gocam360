@@ -53,6 +53,7 @@ export class ModerationService {
       .select('id, event_id, storage_path, guest_name, uploaded_at, status')
       .eq('event_id', eventId)
       .eq('status', status)
+      .eq('media_type', 'IMAGE') // los videos 360 los carga el staff, ya aprobados
       .order('uploaded_at', { ascending: status === 'PENDING_REVIEW' })
       .limit(200);
 

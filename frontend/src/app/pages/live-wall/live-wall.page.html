@@ -53,11 +53,20 @@
           [class.ring-emerald-400/30]="isSpotlightNew()"
           [class.border-zinc-800]="!isSpotlightNew()"
         >
-          <img
-            [src]="photo.storagePath"
-            [alt]="photo.guestName"
-            class="max-h-[60vh] max-w-[80vw] object-contain rounded-2xl shadow-2xl transition-all duration-700"
-          />
+          @if (photo.mediaType === 'VIDEO') {
+            <video
+              [src]="photo.playbackUrl"
+              [poster]="photo.storagePath"
+              autoplay muted loop playsinline
+              class="max-h-[60vh] max-w-[80vw] object-contain rounded-2xl shadow-2xl"
+            ></video>
+          } @else {
+            <img
+              [src]="photo.storagePath"
+              [alt]="photo.guestName"
+              class="max-h-[60vh] max-w-[80vw] object-contain rounded-2xl shadow-2xl transition-all duration-700"
+            />
+          }
 
           <!-- Floating Overlay Badge at Bottom Left -->
           <div class="absolute bottom-6 left-6 px-4 py-2 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-zinc-800 flex items-center gap-3">

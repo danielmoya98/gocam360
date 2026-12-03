@@ -104,6 +104,13 @@ export class SidebarWidget {
             roles: ['SUPERADMIN', 'ADMIN'],
             hasChevron: false,
           },
+          {
+            label: 'Videos 360°',
+            icon: 'video',
+            route: '/dashboard/videos',
+            roles: ['SUPERADMIN', 'ADMIN'],
+            hasChevron: false,
+          },
           ...(role === 'SUPERADMIN'
             ? [
               {

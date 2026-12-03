@@ -172,6 +172,7 @@ export class DashboardPage implements OnInit {
           { label: 'Eventos', icon: 'events' as IconName, route: '/dashboard/events' },
           { label: 'Impresiones', icon: 'prints' as IconName, route: '/dashboard/prints' },
           { label: 'Moderación', icon: 'shield' as IconName, route: '/dashboard/moderation' },
+          { label: 'Videos 360°', icon: 'video' as IconName, route: '/dashboard/videos' },
           ...(role === 'SUPERADMIN'
             ? [{ label: 'CRM Leads', icon: 'phone' as IconName, route: '/dashboard/crm-leads' }]
             : []),

@@ -765,6 +765,71 @@
           }
 
           <!-- PESTAÑA 3: PLAN Y LÍMITES -->
+          <!-- PERSONALIZACIÓN DE IMPRESIÓN Y VIDEO (misma pestaña de marcos) -->
+          @if (activeDrawerTab() === 'frames') {
+            <div class="space-y-3 pt-3 border-t border-border/60 animate-in fade-in duration-200">
+              <h4 class="text-xs font-bold text-foreground">Personalización de la impresión</h4>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-medium text-muted-foreground">Texto sobre cada foto (nombres, fecha)</label>
+                <input type="text" hlmInput [formField]="eventForm.printCaption"
+                  placeholder="Ana & Luis · 12.12.2026" class="h-9 rounded-md text-xs" />
+                <div class="flex items-center gap-3 pt-1">
+                  <label class="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
+                    Color
+                    <input type="color" [formField]="eventForm.captionColor" class="h-6 w-8 rounded border border-border bg-transparent cursor-pointer" />
+                  </label>
+                  <div class="flex rounded-md border border-border overflow-hidden text-[11px] font-bold">
+                    @for (pos of ['TOP', 'BOTTOM']; track pos) {
+                      <button type="button" (click)="eventModel.update(m => ({ ...m, captionPosition: $any(pos) }))"
+                        class="px-2.5 py-1 cursor-pointer"
+                        [class]="eventModel().captionPosition === pos ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted'">
+                        {{ pos === 'TOP' ? 'Arriba' : 'Abajo' }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                <p class="text-[10px] text-muted-foreground">Cloudinary lo dibuja encima del marco: no hace falta rediseñar el marco en Canva para cada evento.</p>
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-medium text-muted-foreground">Fondo temático (quitar fondo real)</label>
+                <input type="file" #bgInput accept="image/png,image/jpeg,image/webp" (change)="onBackgroundSelected($event)" class="hidden" />
+                <div class="flex gap-2">
+                  <button type="button" (click)="bgInput.click()" [disabled]="isUploadingMedia()"
+                    class="flex-1 h-9 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60">
+                    <app-icon name="camera" class="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>{{ eventModel().backgroundImage ? 'Cambiar fondo' : 'Subir fondo' }}</span>
+                  </button>
+                  @if (eventModel().backgroundImage) {
+                    <button type="button" (click)="clearBackground()"
+                      class="h-9 px-3 rounded-md border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-semibold cursor-pointer">
+                      Quitar
+                    </button>
+                  }
+                </div>
+                @if (eventModel().backgroundImage) {
+                  <div class="relative w-full h-16 rounded-lg overflow-hidden border border-border mt-1">
+                    <img [src]="eventModel().backgroundImage" alt="Fondo temático" class="w-full h-full object-cover" />
+                  </div>
+                }
+                <p class="text-[10px] text-muted-foreground">Ej.: playa, París o el logo de la empresa. Las impresiones quitan el fondo de la foto y ponen este (tarda unos segundos más por foto).</p>
+              </div>
+
+              <h4 class="text-xs font-bold text-foreground pt-2">Videos 360°</h4>
+              <div class="grid grid-cols-3 gap-1.5">
+                @for (fx of [{ id: 'NONE', label: 'Normal' }, { id: 'SLOWMO', label: 'Cámara lenta' }, { id: 'BOOMERANG', label: 'Boomerang' }]; track fx.id) {
+                  <button type="button" (click)="eventModel.update(m => ({ ...m, videoEffect: $any(fx.id) }))"
+                    class="py-1.5 rounded-md border text-[11px] font-bold cursor-pointer"
+                    [class]="eventModel().videoEffect === fx.id ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:bg-muted'">
+                    {{ fx.label }}
+                  </button>
+                }
+              </div>
+              <p class="text-[10px] text-muted-foreground">Se aplica al reproducir y descargar los videos 360° del evento, con el logo como marca de agua.</p>
+            </div>
+          }
+
           @if (activeDrawerTab() === 'limits') {
             <div class="space-y-3 animate-in fade-in duration-200">
               <h4 class="text-xs font-bold text-foreground border-b border-border/40 pb-1">Reglas de Monetización & Cuotas Prisma</h4>

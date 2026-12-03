@@ -72,6 +72,14 @@ export interface EventItemResponseDto {
   maxPrintsPerGuest: number;
   /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
   moderationEnabled: boolean;
+  /** Texto que se imprime sobre cada foto (nombres, fecha). Máx. 60 caracteres. */
+  printCaption?: string | null;
+  captionColor?: string;
+  captionPosition?: 'TOP' | 'BOTTOM';
+  /** Fondo temático: la impresión quita el fondo real y pone este. */
+  backgroundImage?: string | null;
+  /** Efecto de los videos 360°. */
+  videoEffect?: 'NONE' | 'SLOWMO' | 'BOOMERANG';
   galleryRetentionDays: number;
   primaryColor?: string;
   logoUrl?: string;
@@ -106,6 +114,14 @@ export interface CreateEventDto {
   maxPrintsPerGuest?: number;
   /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
   moderationEnabled?: boolean;
+  /** Texto que se imprime sobre cada foto (nombres, fecha). Máx. 60 caracteres. */
+  printCaption?: string | null;
+  captionColor?: string;
+  captionPosition?: 'TOP' | 'BOTTOM';
+  /** Fondo temático: la impresión quita el fondo real y pone este. */
+  backgroundImage?: string | null;
+  /** Efecto de los videos 360°. */
+  videoEffect?: 'NONE' | 'SLOWMO' | 'BOOMERANG';
   galleryRetentionDays?: number;
   primaryColor?: string;
   logoUrl?: string;
@@ -128,6 +144,14 @@ export interface UpdateEventDto {
   maxPrintsPerGuest?: number;
   /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
   moderationEnabled?: boolean;
+  /** Texto que se imprime sobre cada foto (nombres, fecha). Máx. 60 caracteres. */
+  printCaption?: string | null;
+  captionColor?: string;
+  captionPosition?: 'TOP' | 'BOTTOM';
+  /** Fondo temático: la impresión quita el fondo real y pone este. */
+  backgroundImage?: string | null;
+  /** Efecto de los videos 360°. */
+  videoEffect?: 'NONE' | 'SLOWMO' | 'BOOMERANG';
   galleryRetentionDays?: number;
   primaryColor?: string;
   logoUrl?: string;

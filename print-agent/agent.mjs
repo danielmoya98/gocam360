@@ -80,14 +80,35 @@ export function publicIdFromUrl(url) {
   return decodeURIComponent(segments.join('/').replace(/\.[a-z0-9]+$/i, ''));
 }
 
-export function buildPrintUrl(cloudName, photo, frameOverlayUrl) {
+const encodeTextLayer = (t) => encodeURIComponent(t).replace(/%2C/g, '%252C').replace(/%2F/g, '%252F');
+const ownPublicId = (cloudName, url) => (url && url.includes(`res.cloudinary.com/${cloudName}/`) ? publicIdFromUrl(url) : null);
+
+// Debe coincidir con CloudinaryService.buildPrintUrl del frontend.
+export function buildPrintUrl(cloudName, photo, frameOverlayUrl, event = {}) {
   const photoId = publicIdFromUrl(photo.storage_path);
   if (!photoId) return null;
   const landscape = (photo.width || 0) > (photo.height || 0);
   const [w, h] = landscape ? [PRINT.longSide, PRINT.shortSide] : [PRINT.shortSide, PRINT.longSide];
-  const layers = [`c_fill,g_auto:faces,w_${w},h_${h}`];
+  const layers = [];
+  const bgId = ownPublicId(cloudName, event.background_image);
+  if (bgId) {
+    layers.push('e_background_removal', `c_fill,g_auto:faces,w_${w},h_${h}`);
+    layers.push(`u_${bgId.replace(/\//g, ':')},c_fill,w_${w},h_${h}`, 'fl_layer_apply');
+  } else {
+    layers.push(`c_fill,g_auto:faces,w_${w},h_${h}`);
+  }
   const frameId = publicIdFromUrl(frameOverlayUrl);
   if (frameId) layers.push(`l_${frameId.replace(/\//g, ':')}`, `c_scale,w_${w},h_${h}`, 'fl_layer_apply,g_center');
+  const text = (event.print_caption || '').trim();
+  if (text) {
+    const color = (event.caption_color || '#FFFFFF').replace('#', '').toUpperCase();
+    const size = landscape ? 60 : 70;
+    const gravity = event.caption_position === 'TOP' ? 'north' : 'south';
+    layers.push(
+      `l_text:Arial_${size}_bold_stroke:${encodeTextLayer(text)},co_rgb:${color},bo_6px_solid_rgb:00000099`,
+      `fl_layer_apply,g_${gravity},y_90`
+    );
+  }
   layers.push('f_jpg,q_95');
   return `https://res.cloudinary.com/${cloudName}/image/upload/${layers.join('/')}/${photoId}`;
 }
@@ -160,10 +181,16 @@ async function processJob(job) {
   log(`▶ ${photo?.guest_name || 'Invitado'} · ${job.quantity} copia(s) · ${job.id.slice(0, 8)}`);
 
   try {
-    const url = buildPrintUrl(cfg.cloudName, photo, photo?.frame?.overlay_image);
+    const url = buildPrintUrl(cfg.cloudName, photo, photo?.frame?.overlay_image, event);
     if (!url) throw new Error('La foto no es de Cloudinary');
 
-    const res = await fetch(url);
+    // Quitar fondo se procesa en segundo plano: Cloudinary responde 423 hasta que está lista.
+    let res;
+    for (let i = 0; i < 15; i++) {
+      res = await fetch(url);
+      if (res.status !== 423) break;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
     if (!res.ok) throw new Error(`Cloudinary HTTP ${res.status} ${res.headers.get('x-cld-error') || ''}`.trim());
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error('La respuesta no es un JPG');
@@ -192,7 +219,13 @@ async function processJob(job) {
   }
 }
 
+const EVENT_FIELDS = 'id, name, access_code, status, print_caption, caption_color, caption_position, background_image';
+
 async function fetchJobs() {
+  // El texto y el fondo de la impresión pueden cambiar durante el evento.
+  const { data: fresh } = await supabase.from('events').select(EVENT_FIELDS).eq('id', event.id).maybeSingle();
+  if (fresh) event = fresh;
+
   const statuses = cfg.mode === 'auto' ? ['PENDING', 'PRINTING'] : ['PRINTING'];
   const { data, error } = await supabase
     .from('print_requests')
@@ -234,7 +267,7 @@ async function main() {
 
   const { data: ev, error: evError } = await supabase
     .from('events')
-    .select('id, name, access_code, status')
+    .select(EVENT_FIELDS)
     .eq('access_code', cfg.eventCode)
     .maybeSingle();
   if (evError || !ev) throw new Error(`No se encontró el evento ${cfg.eventCode} o no está asignado a ${cfg.email}`);

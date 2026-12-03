@@ -51,6 +51,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/moderation/moderation.page').then((m) => m.ModerationPage),
       },
       {
+        path: 'videos',
+        canActivate: [roleGuard(['SUPERADMIN', 'ADMIN'])],
+        loadComponent: () => import('./pages/videos/videos.page').then((m) => m.VideosPage),
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile.page').then((m) => m.ProfilePage),
       },

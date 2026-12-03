@@ -71,6 +71,8 @@ export class TopbarWidget implements OnInit {
       segments.push({ label: 'Impresiones', path: '/dashboard/prints' });
     } else if (url.includes('/moderation')) {
       segments.push({ label: 'Moderación', path: '/dashboard/moderation' });
+    } else if (url.includes('/videos')) {
+      segments.push({ label: 'Videos 360°', path: '/dashboard/videos' });
     } else if (url.includes('/crm-leads')) {
       segments.push({ label: 'CRM Prospectos', path: '/dashboard/crm-leads' });
     } else if (url.includes('/audit-logs')) {

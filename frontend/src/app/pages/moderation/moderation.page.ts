@@ -127,7 +127,7 @@ export class ModerationPage implements OnInit, OnDestroy {
   }
 
   private onRealtime(row: any, type: string): void {
-    if (!row?.id) return;
+    if (!row?.id || row.media_type === 'VIDEO') return;
     const inList = this.photos().some((p) => p.id === row.id);
 
     if (type === 'DELETE' || row.status !== this.tab()) {

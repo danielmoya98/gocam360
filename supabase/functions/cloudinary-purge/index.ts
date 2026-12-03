@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
   }
 
   // 2) Assets sueltos por public_id
-  const singles: { row: QueueRow; publicId: string }[] = [];
+  const singles: { row: QueueRow; publicId: string; type: 'image' | 'video' }[] = [];
   for (const row of queue) {
     if (row.event_id && folderEvents.has(row.event_id)) {
       const err = folderErrors.get(row.event_id);
@@ -109,14 +109,20 @@ Deno.serve(async (req) => {
       done.push(row.id); // no es de esta cuenta (o es un marcador sin carpeta que borrar)
       continue;
     }
-    singles.push({ row, publicId });
+    // Los videos 360 se borran con el tipo de recurso "video".
+    singles.push({ row, publicId, type: row.asset_url.includes('/video/upload/') ? 'video' : 'image' });
   }
 
-  for (let i = 0; i < singles.length; i += 100) {
-    const chunk = singles.slice(i, i + 100);
+  const batches: { type: string; items: typeof singles }[] = [];
+  for (const type of ['image', 'video'] as const) {
+    const ofType = singles.filter((s) => s.type === type);
+    for (let i = 0; i < ofType.length; i += 100) batches.push({ type, items: ofType.slice(i, i + 100) });
+  }
+
+  for (const { type, items: chunk } of batches) {
     const qs = chunk.map((s) => `public_ids[]=${encodeURIComponent(s.publicId)}`).join('&');
     try {
-      const res = await fetch(`${base}/resources/image/upload?${qs}`, { method: 'DELETE', headers: { Authorization: auth } });
+      const res = await fetch(`${base}/resources/${type}/upload?${qs}`, { method: 'DELETE', headers: { Authorization: auth } });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
       chunk.forEach((s) => done.push(s.row.id)); // 'deleted' o 'not_found': ambos resueltos

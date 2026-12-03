@@ -5,6 +5,7 @@ import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { CloudinaryService } from '../../core/services/cloudinary.service';
 
 export interface LiveWallPhotoDto {
   id: string;
@@ -12,6 +13,9 @@ export interface LiveWallPhotoDto {
   guestName: string;
   uploadedAt: string | Date;
   likesCount: number;
+  mediaType?: 'IMAGE' | 'VIDEO';
+  /** Videos 360°: URL reproducible (efecto + logo); storagePath queda como póster */
+  playbackUrl?: string;
 }
 
 export interface LiveWallDataDto {
@@ -21,6 +25,7 @@ export interface LiveWallDataDto {
   qrToken: string;
   primaryColor?: string;
   logoUrl?: string;
+  videoEffect?: string;
   photos: LiveWallPhotoDto[];
 }
 
@@ -35,6 +40,7 @@ export class LiveWallPage implements OnInit, OnDestroy {
   private readonly _route = inject(ActivatedRoute);
   private readonly _supabase = inject(SupabaseService);
   private readonly _toast = inject(ToastService);
+  private readonly _cloudinary = inject(CloudinaryService);
 
   private realtimeChannel?: RealtimeChannel;
   private rotationInterval: any;
@@ -92,13 +98,9 @@ export class LiveWallPage implements OnInit, OnDestroy {
 
       const photoRows: any[] = eventRow.photos || [];
 
-      const photos: LiveWallPhotoDto[] = (photoRows || []).map((row: any) => ({
-        id: row.id,
-        storagePath: row.storage_path || row.thumbnail_path || '',
-        guestName: row.guest?.name || 'Invitado',
-        uploadedAt: row.uploaded_at || new Date(),
-        likesCount: row.likes_count || 0,
-      }));
+      const photos: LiveWallPhotoDto[] = (photoRows || []).map((row: any) =>
+        this.mapRow(row, eventRow.video_effect, eventRow.logo_url)
+      );
 
       const wallData: LiveWallDataDto = {
         id: eventRow.id,
@@ -107,6 +109,7 @@ export class LiveWallPage implements OnInit, OnDestroy {
         qrToken: eventRow.qr_token || eventRow.access_code || '',
         primaryColor: eventRow.primary_color || '#10b981',
         logoUrl: eventRow.logo_url,
+        videoEffect: eventRow.video_effect,
         photos,
       };
 
@@ -124,6 +127,20 @@ export class LiveWallPage implements OnInit, OnDestroy {
       this.isLoading.set(false);
       this._toast.error('Error de Conexión', err?.message || 'No se pudo conectar con el proyector.');
     }
+  }
+
+  private mapRow(row: any, videoEffect?: string, logoUrl?: string): LiveWallPhotoDto {
+    const isVideo = row.media_type === 'VIDEO';
+    const path = row.storage_path || row.thumbnail_path || '';
+    return {
+      id: row.id,
+      storagePath: isVideo ? this._cloudinary.videoPosterUrl(path, 1280) : path,
+      guestName: row.guest?.name || row.guest_name || 'Invitado',
+      uploadedAt: row.uploaded_at || new Date(),
+      likesCount: row.likes_count || 0,
+      mediaType: isVideo ? 'VIDEO' : 'IMAGE',
+      playbackUrl: isVideo ? this._cloudinary.videoUrl(path, { effect: videoEffect, logoUrl, maxWidth: 1280 }) : undefined,
+    };
   }
 
   private setupRealtimeSubscription(eventId: string): void {
@@ -170,13 +187,7 @@ export class LiveWallPage implements OnInit, OnDestroy {
     }
 
     // Foto nueva (insertada ya aprobada, o recién aprobada por el operador)
-    const newPhoto: LiveWallPhotoDto = {
-      id: row.id,
-      storagePath: row.storage_path || row.thumbnail_path || '',
-      guestName: row.guest_name || 'Invitado',
-      uploadedAt: row.uploaded_at || new Date(),
-      likesCount: row.likes_count || 0,
-    };
+    const newPhoto = this.mapRow(row, currentWall.videoEffect, currentWall.logoUrl);
 
     this.eventData.set({ ...currentWall, photos: [newPhoto, ...currentWall.photos] });
 
