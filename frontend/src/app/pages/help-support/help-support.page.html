@@ -6,8 +6,9 @@
     subtitle="Encuentra respuestas rápidas para la configuración de eventos 360°, impresoras térmicas y asistencia personalizada."
   >
     <ng-container actions>
+      @if (supportLink(); as link) {
       <a
-        href="https://wa.me/525512345678?text=Hola%20Soporte%20gocam360,%20requiero%20asistencia%20en%20vivo."
+        [href]="link"
         target="_blank"
         hlmBtn
         size="sm"
@@ -16,6 +17,7 @@
         <app-icon name="phone" class="w-3.5 h-3.5 text-white" />
         <span>Soporte WhatsApp En Vivo</span>
       </a>
+      }
     </ng-container>
   </app-page-header>
 

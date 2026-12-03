@@ -8,9 +8,7 @@
     
     <!-- Animated Brand Logo Box with Pulse -->
     <div class="relative">
-      <div class="w-16 h-16 rounded-2xl bg-foreground text-background font-black text-3xl flex items-center justify-center border border-border shadow-2xl animate-pulse">
-        <app-icon name="dashboard" class="w-9 h-9" />
-      </div>
+      <div class="animate-pulse"><app-brand-mark size="lg" /></div>
       <div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-card flex items-center justify-center">
         <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
       </div>
@@ -18,8 +16,8 @@
 
     <!-- Brand Name & Subtitle -->
     <div class="space-y-1">
-      <h1 class="text-xl font-black tracking-tight text-foreground">gocam360</h1>
-      <p class="text-[11px] text-muted-foreground font-semibold">Enterprise Platform Engine</p>
+      <h1 class="text-xl font-black tracking-tight text-foreground">{{ brand().name }}</h1>
+      <p class="text-[11px] text-muted-foreground font-semibold">{{ brand().tagline }}</p>
     </div>
 
     <!-- Typing Animation Text Area -->

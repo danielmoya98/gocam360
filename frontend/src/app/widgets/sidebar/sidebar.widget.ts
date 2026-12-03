@@ -1,145 +1,55 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { BrandingService } from '../../core/services/branding.service';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
 import { AuthService } from '../../entities/session/auth.service';
-import { ThemeService } from '../../shared/services/theme.service';
-import { UserRole } from '../../shared/models/user.model';
+import { THEME_OPTIONS, ThemePreference, ThemeService } from '../../shared/services/theme.service';
 import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
-
-interface NavGroup {
-  category: string;
-  items: NavItem[];
-}
-
-interface NavItem {
-  label: string;
-  icon: IconName;
-  route: string;
-  roles: UserRole[];
-  hasChevron?: boolean;
-}
+import { navFor } from '../../shared/navigation';
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   host: {
     class: 'hidden md:block shrink-0 relative z-20 h-screen select-none',
+    '(document:click)': 'showUserMenu.set(false)',
   },
-  imports: [RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterLink, RouterLinkActive, IconComponent, BrandMarkComponent],
   templateUrl: './sidebar.widget.html',
   styleUrl: './sidebar.widget.css',
 })
 export class SidebarWidget {
+  protected readonly brand = inject(BrandingService).brand;
   private readonly _authService = inject(AuthService);
   private readonly _router = inject(Router);
   protected readonly themeService = inject(ThemeService);
 
-  @Input() isCollapsed = false;
-  @Output() toggleCollapse = new EventEmitter<void>();
+  readonly isCollapsed = input(false);
+  readonly toggleCollapse = output<void>();
 
   protected readonly user = this._authService.currentUser;
-  protected readonly userRole = this._authService.userRole;
   protected readonly showUserMenu = signal(false);
+  protected readonly navGroups = computed(() =>
+    navFor(this._authService.userRole(), ['Evento en curso', 'Negocio', 'Sistema'])
+  );
 
-  toggleUserMenu(event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
+  protected readonly themes: { id: ThemePreference; icon: IconName; label: string }[] = THEME_OPTIONS.map((t) => ({
+    id: t.id,
+    label: t.label,
+    icon: ({ light: 'sun', dark: 'moon', darkroom: 'aperture', system: 'monitor' } as const)[t.id],
+  }));
+
+  protected tourId(route: string): string {
+    return 'tour-nav-' + (route === '/dashboard' ? 'dashboard' : route.replace('/dashboard/', ''));
+  }
+
+  toggleUserMenu(event: Event): void {
+    event.stopPropagation();
     this.showUserMenu.update((v) => !v);
   }
 
   navigateTo(path: string): void {
     this.showUserMenu.set(false);
     this._router.navigate([path]);
-  }
-
-  navGroups(): NavGroup[] {
-    const role = this.userRole();
-    return [
-      {
-        category: 'Aplicación',
-        items: [
-          {
-            label: 'Dashboard',
-            icon: 'dashboard',
-            route: '/dashboard',
-            roles: ['SUPERADMIN', 'ADMIN'],
-            hasChevron: false,
-          },
-          ...(role === 'SUPERADMIN'
-            ? [
-              {
-                label: 'Usuarios',
-                icon: 'users' as IconName,
-                route: '/dashboard/users',
-                roles: ['SUPERADMIN' as UserRole],
-                hasChevron: false,
-              },
-              {
-                label: 'Bitácora / Auditoría',
-                icon: 'info' as IconName,
-                route: '/dashboard/audit-logs',
-                roles: ['SUPERADMIN' as UserRole],
-                hasChevron: false,
-              },
-            ]
-            : []),
-          {
-            label: 'Eventos',
-            icon: 'events',
-            route: '/dashboard/events',
-            roles: ['SUPERADMIN', 'ADMIN'],
-            hasChevron: false,
-          },
-          {
-            label: 'Impresiones',
-            icon: 'prints',
-            route: '/dashboard/prints',
-            roles: ['SUPERADMIN', 'ADMIN'],
-            hasChevron: false,
-          },
-          {
-            label: 'Moderación',
-            icon: 'shield',
-            route: '/dashboard/moderation',
-            roles: ['SUPERADMIN', 'ADMIN'],
-            hasChevron: false,
-          },
-          {
-            label: 'Videos 360°',
-            icon: 'video',
-            route: '/dashboard/videos',
-            roles: ['SUPERADMIN', 'ADMIN'],
-            hasChevron: false,
-          },
-          ...(role === 'SUPERADMIN'
-            ? [
-              {
-                label: 'CRM Leads',
-                icon: 'phone' as IconName,
-                route: '/dashboard/crm-leads',
-                roles: ['SUPERADMIN' as UserRole],
-                hasChevron: false,
-              },
-            ]
-            : []),
-        ],
-      },
-      ...(role === 'SUPERADMIN'
-        ? [
-          {
-            category: 'Sistema',
-            items: [
-              {
-                label: 'Configuración',
-                icon: 'settings' as IconName,
-                route: '/dashboard/settings',
-                roles: ['SUPERADMIN' as UserRole],
-              },
-            ],
-          },
-        ]
-        : []),
-    ];
   }
 
   logout(): void {

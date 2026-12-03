@@ -1,0 +1,96 @@
+/* Un solo momento orquestado al cargar: flash del celular → la copia sale de la impresora. */
+.phone {
+  transform: rotate(-6deg);
+}
+
+.flash {
+  opacity: 0;
+}
+
+.print {
+  transform: translate(-50%, 102%);
+}
+
+.wall-tile {
+  transition: transform 600ms var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone {
+    animation: phone-in 900ms var(--ease-out-expo) both;
+  }
+
+  .flash {
+    animation: flash 700ms ease-out 1000ms both;
+  }
+
+  .shutter {
+    animation: shutter 300ms ease-in-out 950ms both;
+  }
+
+  .print {
+    animation: eject 2200ms var(--ease-shutter) 1500ms both;
+  }
+
+  .led {
+    animation: led 1.6s ease-in-out infinite;
+  }
+
+  .wall-tile.fresh {
+    animation: arrive 900ms var(--ease-out-expo) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print {
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes phone-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+@keyframes shutter {
+  50% { transform: scale(0.86); }
+}
+
+/* La copia avanza a tirones, como el papel en una impresora térmica. */
+@keyframes eject {
+  0% { transform: translate(-50%, 102%); }
+  30% { transform: translate(-50%, 70%); }
+  38% { transform: translate(-50%, 70%); }
+  70% { transform: translate(-50%, 22%); }
+  78% { transform: translate(-50%, 22%); }
+  100% { transform: translate(-50%, 0) rotate(-2deg); }
+}
+
+@keyframes led {
+  50% { opacity: 0.35; }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+    filter: brightness(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}

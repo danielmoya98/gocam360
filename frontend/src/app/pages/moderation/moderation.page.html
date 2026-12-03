@@ -16,9 +16,7 @@
   </app-page-header>
 
   @if (events().length === 0) {
-    <div class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-      No tienes eventos activos o finalizados para moderar.
-    </div>
+    <div class="surface"><app-empty-state icon="shield" title="Nada que moderar todavía" description="Cuando tengas un evento activo, sus fotos aparecerán aquí para aprobarlas antes de que lleguen al muro." /></div>
   } @else {
     <!-- Selector de evento + interruptor -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-border bg-card p-3 shrink-0">
@@ -64,13 +62,13 @@
 
     <!-- Grilla -->
     @if (isLoading() && photos().length === 0) {
-      <div class="text-center text-xs text-muted-foreground py-10">Cargando fotos…</div>
+      <div class="flex justify-center py-16"><app-aperture [size]="44" [spinning]="true" /></div>
     } @else if (photos().length === 0) {
-      <div class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+      <div class="surface">
         @switch (tab()) {
-          @case ('PENDING_REVIEW') { No hay fotos esperando revisión. Las nuevas aparecerán aquí en tiempo real. }
-          @case ('APPROVED') { Todavía no hay fotos aprobadas. }
-          @default { No hay fotos rechazadas. }
+          @case ('PENDING_REVIEW') { <app-empty-state icon="check" title="Todo revisado" description="No hay fotos esperando. Las nuevas aparecen aquí en tiempo real." /> }
+          @case ('APPROVED') { <app-empty-state icon="image" title="Aún no hay fotos aprobadas" description="Aprueba fotos en la pestaña de pendientes para que lleguen al muro y a la galería." /> }
+          @default { <app-empty-state icon="trash" title="No hay fotos rechazadas" description="Las fotos que rechaces quedan aquí por si cambias de opinión." /> }
         }
       </div>
     } @else {

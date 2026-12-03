@@ -286,6 +286,24 @@ begin
     case when v_json->'event'->>'video_effect' = 'BOOMERANG' and v_json->'photos'->0->>'media_type' = 'VIDEO' then 'OK' else 'FALLA' end,
     v_json->'event'->>'video_effect', v_json->'photos'->0->>'media_type');
 
+  -- ---------- 009: marca blanca ----------
+  set local role anon;
+  v_json := public.get_public_branding();
+  v_log := v_log || format(E'\n[%s] invitado lee la marca pública (%s)', case when v_json->>'name' is not null then 'OK' else 'FALLA' end, v_json->>'name');
+  begin
+    perform 1 from public.system_settings;
+    v_log := v_log || E'\n[FALLA] anon lee system_settings';
+  exception when others then v_log := v_log || E'\n[OK] anon no lee system_settings'; end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub',v_op)::text, true);
+  set local role authenticated;
+  begin
+    update public.system_settings set brand_name = 'Hackeado' where id = 'global_config';
+    get diagnostics v_n = row_count;
+    v_log := v_log || format(E'\n[%s] operador no cambia la marca (%s filas)', case when v_n = 0 then 'OK' else 'FALLA' end, v_n);
+  exception when others then v_log := v_log || E'\n[OK] operador no cambia la marca'; end;
+  reset role;
+
   -- Resumen corto (la API trunca mensajes largos): conteos + líneas que no son [OK].
   raise exception E'SMOKE RESULT: ok=% fallas=%\n%',
     (select count(*) from regexp_split_to_table(v_log, E'\n') l where l like '[OK]%'),

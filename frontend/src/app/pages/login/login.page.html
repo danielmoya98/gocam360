@@ -4,12 +4,10 @@
   <div class="absolute top-0 left-0 right-0 p-4 sm:p-6 flex items-center justify-between z-50 lg:hidden">
     <!-- Brand Logo (Left) -->
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-xl bg-foreground text-background font-black text-xs flex items-center justify-center shadow-md">
-        <app-icon name="dashboard" class="w-4 h-4" />
-      </div>
+      <app-brand-mark size="sm" />
       <div class="flex flex-col leading-none">
-        <span class="font-extrabold text-xs tracking-tight text-foreground">gocam360</span>
-        <span class="text-[9px] text-muted-foreground font-semibold">Enterprise</span>
+        <span class="font-extrabold text-xs tracking-tight text-foreground">{{ brand().name }}</span>
+        <span class="text-[9px] text-muted-foreground font-semibold">Panel de control</span>
       </div>
     </div>
 
@@ -60,12 +58,10 @@
 
     <!-- Brand Header (Top Left Desktop) -->
     <div class="flex items-center gap-3 z-10">
-      <div class="w-9 h-9 rounded-xl bg-foreground text-background font-black text-sm flex items-center justify-center shadow-md">
-        <app-icon name="dashboard" class="w-5 h-5" />
-      </div>
+      <app-brand-mark size="md" />
       <div>
-        <span class="text-sm font-extrabold tracking-tight text-foreground block leading-none">gocam360</span>
-        <span class="text-[10px] text-muted-foreground font-semibold">Enterprise</span>
+        <span class="text-sm font-extrabold tracking-tight text-foreground block leading-none">{{ brand().name }}</span>
+        <span class="text-[10px] text-muted-foreground font-semibold">Panel de control</span>
       </div>
     </div>
 
@@ -176,7 +172,7 @@
 
     <!-- Footer Copyright -->
     <div class="text-[10px] text-muted-foreground/60 text-center">
-      © 2026 gocam360 Inc. Todos los derechos reservados.
+      {{ brand().footerText || ('© ' + year + ' ' + brand().name + '. Todos los derechos reservados.') }}
     </div>
 
   </div>

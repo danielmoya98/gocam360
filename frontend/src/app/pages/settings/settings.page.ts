@@ -5,6 +5,20 @@ import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 import { EventsService, EventItemResponseDto } from '../events/services/events.service';
 import { SettingsService, SystemSettingsDto } from '../../core/services/settings.service';
+import { BrandingService, DEFAULT_BRANDING } from '../../core/services/branding.service';
+import { CloudinaryService } from '../../core/services/cloudinary.service';
+
+/** Formulario de marca blanca: todo texto (vacío = sin valor). */
+interface BrandForm {
+  name: string;
+  tagline: string;
+  logoUrl: string;
+  primaryColor: string;
+  supportWhatsapp: string;
+  website: string;
+  instagram: string;
+  footerText: string;
+}
 
 @Component({
   selector: 'app-settings-page',
@@ -17,6 +31,13 @@ export class SettingsPage implements OnInit {
   private readonly _settingsService = inject(SettingsService);
   private readonly _eventsService = inject(EventsService);
   private readonly _toastService = inject(ToastService);
+  private readonly _branding = inject(BrandingService);
+  private readonly _cloudinary = inject(CloudinaryService);
+
+  protected readonly isSavingBrand = signal(false);
+  protected readonly isUploadingLogo = signal(false);
+  protected readonly brandModel = signal<BrandForm>(this.toForm(this._branding.brand()));
+  protected readonly brandForm = form(this.brandModel);
 
   protected readonly isSaving = signal(false);
   protected readonly isPurging = signal(false);
@@ -36,6 +57,8 @@ export class SettingsPage implements OnInit {
   protected readonly settingsForm = form(this.settingsModel);
 
   ngOnInit(): void {
+    this._branding.load().then((b) => this.brandModel.set(this.toForm(b)));
+
     this._settingsService.loadSettings().subscribe({
       next: (settings) => {
         this.settingsModel.set(settings);
@@ -88,5 +111,80 @@ export class SettingsPage implements OnInit {
         this._toastService.error('Error de Purga', err?.message || 'No se pudo completar la purga.');
       },
     });
+  }
+
+  private toForm(b: typeof DEFAULT_BRANDING): BrandForm {
+    return {
+      name: b.name,
+      tagline: b.tagline ?? '',
+      logoUrl: b.logoUrl ?? '',
+      primaryColor: b.primaryColor,
+      supportWhatsapp: b.supportWhatsapp ?? '',
+      website: b.website ?? '',
+      instagram: b.instagram ?? '',
+      footerText: b.footerText ?? '',
+    };
+  }
+
+  protected setBrandColor(color: string): void {
+    this.brandModel.update((m) => ({ ...m, primaryColor: color.toUpperCase() }));
+  }
+
+  protected onLogoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+      this._toastService.error('Logo no válido', 'Sube una imagen PNG, JPG, SVG o WebP de hasta 5 MB.');
+      return;
+    }
+    this.isUploadingLogo.set(true);
+    this._cloudinary.uploadImage(file, 'gocam360/branding', ['gocam360', 'branding']).subscribe({
+      next: (res) => {
+        this.isUploadingLogo.set(false);
+        this.brandModel.update((m) => ({ ...m, logoUrl: res.secureUrl }));
+        this._toastService.info('Logo subido', 'Guarda la marca para aplicarlo.');
+      },
+      error: (err) => {
+        this.isUploadingLogo.set(false);
+        this._toastService.error('Error al subir el logo', err?.message || 'Inténtalo de nuevo.');
+      },
+    });
+  }
+
+  protected removeLogo(): void {
+    this.brandModel.update((m) => ({ ...m, logoUrl: '' }));
+  }
+
+  protected async onSaveBranding(): Promise<void> {
+    const m = this.brandModel();
+    if (!m.name.trim()) {
+      this._toastService.error('Falta el nombre', 'La marca necesita un nombre.');
+      return;
+    }
+    if (!/^#[0-9A-Fa-f]{6}$/.test(m.primaryColor)) {
+      this._toastService.error('Color no válido', 'Usa un color hexadecimal, p. ej. #7C3AED.');
+      return;
+    }
+    this.isSavingBrand.set(true);
+    try {
+      const saved = await this._settingsService.updateBranding({
+        name: m.name,
+        tagline: m.tagline,
+        logoUrl: m.logoUrl,
+        primaryColor: m.primaryColor,
+        supportWhatsapp: m.supportWhatsapp,
+        website: m.website,
+        instagram: m.instagram,
+        footerText: m.footerText,
+      });
+      this.brandModel.set(this.toForm(saved));
+      this._toastService.success('Marca guardada', 'El login, el panel y la página del invitado ya usan la nueva marca.');
+    } catch (err: any) {
+      this._toastService.error('Error al guardar la marca', err?.message || 'No se pudo guardar.');
+    } finally {
+      this.isSavingBrand.set(false);
+    }
   }
 }

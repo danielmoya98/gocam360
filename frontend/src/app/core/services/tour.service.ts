@@ -3,6 +3,7 @@ import { driver, DriveStep } from 'driver.js';
 import { Router } from '@angular/router';
 import { AuthService } from '../../entities/session/auth.service';
 import { UserRole } from '../../shared/models/user.model';
+import { BrandingService } from './branding.service';
 
 @Injectable({
   providedIn: 'root',
@@ -10,6 +11,7 @@ import { UserRole } from '../../shared/models/user.model';
 export class TourService {
   private readonly _auth = inject(AuthService);
   private readonly _router = inject(Router);
+  private readonly _branding = inject(BrandingService);
 
   startTour(role?: UserRole, force = true): void {
     const activeRole = role || this._auth.userRole();
@@ -25,7 +27,7 @@ export class TourService {
           {
             element: '#tour-brand-header',
             popover: {
-              title: '🚀 Bienvenido a gocam360 Enterprise',
+              title: `🚀 Bienvenido a ${this._branding.brand().name}`,
               description:
                 'Esta es tu plataforma SaaS integral para photo booths 360°, galerías digitales, proyección en vivo y estaciones de impresión térmica.',
               side: 'bottom',

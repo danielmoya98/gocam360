@@ -28,6 +28,109 @@
   <!-- Contenedor Principal de Ajustes (100% Sólido sin Transparencias bg-popover-solid) -->
   <div class="space-y-4">
     
+    <!-- SECCIÓN 0: Marca blanca -->
+    <div class="p-5 rounded-xl border border-border/80 bg-popover-solid text-popover-foreground space-y-4 shadow-none">
+      <div class="border-b border-border/60 pb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <app-icon name="crown" class="w-4 h-4 text-brand" />
+          <h3 class="text-sm font-bold text-foreground">Marca blanca</h3>
+        </div>
+        <button
+          type="button"
+          (click)="onSaveBranding()"
+          [disabled]="isSavingBrand() || isUploadingLogo()"
+          class="px-3 py-1.5 rounded-lg bg-foreground text-background font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+        >
+          <app-icon [name]="isSavingBrand() ? 'refresh' : 'check'" [class]="'w-3.5 h-3.5' + (isSavingBrand() ? ' animate-spin' : '')" />
+          <span>{{ isSavingBrand() ? 'Guardando...' : 'Guardar marca' }}</span>
+        </button>
+      </div>
+
+      <p class="text-xs text-muted-foreground leading-relaxed">
+        Nombre, logo y color que ven tus invitados (página del QR, galería) y tu equipo (login y panel). Los cambios se aplican al guardar.
+      </p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-5 text-xs">
+        <!-- Logo + vista previa -->
+        <div class="space-y-3">
+          <div class="p-4 rounded-xl border border-border/60 bg-muted/30 flex flex-col items-center gap-2 text-center">
+            @if (brandModel().logoUrl) {
+              <img [src]="brandModel().logoUrl" alt="Logo" class="w-20 h-20 rounded-3xl object-contain bg-white p-1.5" />
+            } @else {
+              <div class="w-20 h-20 rounded-3xl text-white font-black text-4xl flex items-center justify-center"
+                [style.background]="'linear-gradient(135deg, ' + brandModel().primaryColor + ', ' + brandModel().primaryColor + 'cc)'">
+                {{ (brandModel().name.trim().charAt(0) || 'G').toUpperCase() }}
+              </div>
+            }
+            <span class="font-extrabold text-sm text-foreground truncate max-w-full">{{ brandModel().name || 'Sin nombre' }}</span>
+            <span class="text-[10px] text-muted-foreground line-clamp-2">{{ brandModel().tagline }}</span>
+          </div>
+
+          <div class="flex gap-2">
+            <label class="flex-1 px-3 py-2 rounded-lg border border-border bg-card hover:bg-muted text-center font-bold cursor-pointer transition-colors"
+              [class.opacity-50]="isUploadingLogo()">
+              {{ isUploadingLogo() ? 'Subiendo…' : (brandModel().logoUrl ? 'Cambiar logo' : 'Subir logo') }}
+              <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="hidden"
+                [disabled]="isUploadingLogo()" (change)="onLogoSelected($event)" />
+            </label>
+            @if (brandModel().logoUrl) {
+              <button type="button" (click)="removeLogo()"
+                class="px-3 py-2 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 font-bold cursor-pointer">
+                Quitar
+              </button>
+            }
+          </div>
+          <p class="text-[10px] text-muted-foreground">PNG con fondo transparente, cuadrado, de 512 px o más. Se usa también como ícono de la pestaña.</p>
+        </div>
+
+        <!-- Campos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label class="font-bold text-foreground">Nombre comercial</label>
+            <input type="text" hlmInput [formField]="brandForm.name" class="h-9 rounded-md text-xs w-full" placeholder="Mi Photo Booth" />
+            <p class="text-[10px] text-muted-foreground">Máximo 40 caracteres.</p>
+          </div>
+
+          <div class="space-y-1">
+            <label class="font-bold text-foreground">Color principal</label>
+            <div class="flex gap-2">
+              <input type="color" [value]="brandModel().primaryColor" (input)="setBrandColor($any($event.target).value)"
+                class="h-9 w-12 rounded-md border border-border bg-card cursor-pointer p-1" />
+              <input type="text" hlmInput [formField]="brandForm.primaryColor" class="h-9 rounded-md text-xs flex-1 font-mono uppercase" placeholder="#7C3AED" />
+            </div>
+          </div>
+
+          <div class="space-y-1 sm:col-span-2">
+            <label class="font-bold text-foreground">Eslogan</label>
+            <input type="text" hlmInput [formField]="brandForm.tagline" class="h-9 rounded-md text-xs w-full" placeholder="Experiencias 360° e impresión instantánea" />
+            <p class="text-[10px] text-muted-foreground">Aparece en la pantalla de carga y en el título de la pestaña. Máximo 80 caracteres.</p>
+          </div>
+
+          <div class="space-y-1">
+            <label class="font-bold text-foreground">WhatsApp de soporte</label>
+            <input type="tel" hlmInput [formField]="brandForm.supportWhatsapp" class="h-9 rounded-md text-xs w-full font-mono" placeholder="+591 70000000" />
+            <p class="text-[10px] text-muted-foreground">Con código de país. Lo usa el botón de Ayuda.</p>
+          </div>
+
+          <div class="space-y-1">
+            <label class="font-bold text-foreground">Instagram</label>
+            <input type="text" hlmInput [formField]="brandForm.instagram" class="h-9 rounded-md text-xs w-full" placeholder="@mifotobooth" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="font-bold text-foreground">Sitio web</label>
+            <input type="url" hlmInput [formField]="brandForm.website" class="h-9 rounded-md text-xs w-full" placeholder="https://mifotobooth.com" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="font-bold text-foreground">Pie de página</label>
+            <input type="text" hlmInput [formField]="brandForm.footerText" class="h-9 rounded-md text-xs w-full" placeholder="© 2026 Mi Photo Booth" />
+            <p class="text-[10px] text-muted-foreground">Opcional. Máximo 120 caracteres.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- SECCIÓN 1: Reglas Por Defecto para Eventos -->
     <div class="p-5 rounded-xl border border-border/80 bg-popover-solid text-popover-foreground space-y-4 shadow-none">
       <div class="border-b border-border/60 pb-3 flex items-center justify-between">

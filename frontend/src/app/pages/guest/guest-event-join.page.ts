@@ -1,4 +1,6 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { BrandingService } from '../../core/services/branding.service';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
 import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
@@ -12,11 +14,12 @@ export type { PublicEventDto, PublicFrameDto, MyPhotoDto };
 @Component({
   selector: 'app-guest-event-join-page',
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, BrandMarkComponent],
   templateUrl: './guest-event-join.page.html',
   styleUrl: './guest-event-join.page.css',
 })
 export class GuestEventJoinPage implements OnInit, OnDestroy {
+  protected readonly brand = inject(BrandingService).brand;
   private readonly _route = inject(ActivatedRoute);
   private readonly _guestService = inject(GuestExperienceService);
   private readonly _toast = inject(ToastService);

@@ -1,9 +1,15 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/instrument-sans";
 @import "driver.js/dist/driver.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -11,6 +17,9 @@
   --color-popover: hsl(var(--popover));
   --color-popover-foreground: hsl(var(--popover-foreground));
   --color-primary: hsl(var(--primary));
+  /* Acento: el color de la marca blanca (BrandingService fija --brand en <html>);
+     el tema Revelado lo reemplaza por la luz de seguridad roja. */
+  --color-brand: var(--brand-override, var(--brand, #7c3aed));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -23,71 +32,138 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-shutter: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @layer base {
+  /* Claro — papel frío y tinta */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --background: 225 25% 97%;
+    --foreground: 231 31% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 231 31% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 10% 4%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 10% 4%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 5% 96%;
-    --accent-foreground: 240 10% 4%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 4%;
-    --radius: 0.375rem;
+    --popover-foreground: 231 31% 11%;
+    --primary: 231 31% 11%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 225 20% 94%;
+    --secondary-foreground: 231 31% 11%;
+    --muted: 225 20% 94%;
+    --muted-foreground: 228 10% 42%;
+    --accent: 225 22% 92%;
+    --accent-foreground: 231 31% 11%;
+    --destructive: 358 75% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 226 18% 88%;
+    --input: 226 18% 86%;
+    --ring: 231 31% 11%;
+    --radius: 0.625rem;
+    --shadow-elev: 0 1px 0 hsl(226 18% 88% / 0.6), 0 8px 24px -12px hsl(231 31% 11% / 0.18);
   }
 
+  /* Oscuro — noche de salón */
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 6.5%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 6.5%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 10% 4%;
-    --secondary: 240 6% 12%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 6% 12%;
-    --muted-foreground: 240 5% 55%;
-    --accent: 240 6% 14%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 6% 15%;
-    --input: 240 6% 15%;
-    --ring: 0 0% 98%;
+    --background: 228 28% 7%;
+    --foreground: 225 30% 96%;
+    --card: 228 24% 10%;
+    --card-foreground: 225 30% 96%;
+    --popover: 228 24% 11%;
+    --popover-foreground: 225 30% 96%;
+    --primary: 225 30% 96%;
+    --primary-foreground: 228 28% 7%;
+    --secondary: 228 18% 15%;
+    --secondary-foreground: 225 30% 96%;
+    --muted: 228 18% 14%;
+    --muted-foreground: 226 12% 64%;
+    --accent: 228 18% 17%;
+    --accent-foreground: 225 30% 96%;
+    --destructive: 358 70% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 228 16% 18%;
+    --input: 228 16% 20%;
+    --ring: 225 30% 96%;
+    --shadow-elev: 0 1px 0 hsl(0 0% 100% / 0.04) inset, 0 12px 32px -16px hsl(0 0% 0% / 0.7);
+  }
+
+  /* Revelado — cuarto oscuro con luz de seguridad */
+  .dark.theme-darkroom {
+    --background: 355 24% 5%;
+    --foreground: 15 38% 92%;
+    --card: 355 22% 8%;
+    --card-foreground: 15 38% 92%;
+    --popover: 355 22% 9%;
+    --popover-foreground: 15 38% 92%;
+    --primary: 357 75% 59%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 355 18% 13%;
+    --secondary-foreground: 15 38% 92%;
+    --muted: 355 18% 12%;
+    --muted-foreground: 10 14% 62%;
+    --accent: 355 20% 15%;
+    --accent-foreground: 15 38% 92%;
+    --border: 355 20% 16%;
+    --input: 355 20% 18%;
+    --ring: 357 75% 59%;
+    --brand-override: #e5484d;
   }
 
   * {
     border-color: hsl(var(--border));
   }
 
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand) 30%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline-offset: 0;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
   }
 }
 
-.bg-popover-solid {
-  background-color: #ffffff !important;
+.font-display {
+  font-family: var(--font-display);
 }
 
-.dark .bg-popover-solid {
-  background-color: #121215 !important;
+.bg-popover-solid {
+  background-color: hsl(var(--popover)) !important;
+}
+
+/* Superficie elevada: tarjetas con borde fino y sombra larga y suave */
+.surface {
+  background-color: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  box-shadow: var(--shadow-elev);
 }
 
 app-sidebar,
@@ -129,12 +205,12 @@ app-print-queue-modal {
 
 /* Transición de Tema de Derecha a Izquierda ultra-pausada y lenta (1.4s) */
 .theme-transition-active::view-transition-old(root) {
-  animation: 1200ms cubic-bezier(0.25, 1, 0.5, 1) both theme-slide-out-left;
+  animation: 640ms var(--ease-shutter) both theme-slide-out-left;
   z-index: 1;
 }
 
 .theme-transition-active::view-transition-new(root) {
-  animation: 1400ms cubic-bezier(0.25, 1, 0.5, 1) both theme-slide-in-left;
+  animation: 700ms var(--ease-shutter) both theme-slide-in-left;
   z-index: 2;
 }
 
@@ -383,4 +459,135 @@ app-print-queue-modal {
 
 .driver-popover.driverjs-theme .driver-popover-close-btn {
   color: hsl(var(--muted-foreground));
+}
+/* ==========================================================================
+   Rediseño premium: transiciones de ruta, íconos animados, diafragma,
+   estados vacíos. Todo respeta prefers-reduced-motion.
+   ========================================================================== */
+
+/* Transición entre páginas: solo el contenido (.vt-page) se mueve; el marco queda quieto. */
+.vt-page {
+  view-transition-name: page;
+}
+
+.theme-transition-active .vt-page {
+  view-transition-name: none;
+}
+
+::view-transition-old(page) {
+  animation: 160ms ease-in both vt-page-out;
+}
+
+::view-transition-new(page) {
+  animation: 320ms var(--ease-out-expo) 60ms both vt-page-in;
+}
+
+@keyframes vt-page-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes vt-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* Íconos que responden al cursor (solo al pasar sobre su botón, enlace o tarjeta). */
+app-icon svg {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='bell'] svg { animation: icon-ring 700ms var(--ease-out-expo); transform-origin: 50% 10%; }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='refresh'] svg { animation: icon-spin 700ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='settings'] svg { animation: icon-turn 700ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='printer'] svg { animation: icon-feed 600ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='prints'] svg { animation: icon-feed 600ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='camera'] svg { animation: icon-flash 500ms ease-out; }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='aperture'] svg { animation: icon-turn 800ms var(--ease-shutter); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='trash'] svg { animation: icon-shake 450ms ease-in-out; }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='plus'] svg { animation: icon-quarter 400ms var(--ease-out-expo) both; }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='download'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='zip'] svg { animation: icon-drop 600ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='chevron-right'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='logout'] svg { animation: icon-nudge-x 500ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='external-link'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='share-2'] svg { animation: icon-nudge-xy 500ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='search'] svg { animation: icon-tilt 500ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='sun'] svg { animation: icon-turn 900ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='moon'] svg { animation: icon-tilt 600ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='qr'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='users'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='crown'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='sparkles'] svg { animation: icon-pop 450ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='video'] svg { animation: icon-nudge-x 500ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='events'] svg,
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='calendar'] svg { animation: icon-flip 600ms var(--ease-out-expo); }
+  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='check'] path { stroke-dasharray: 24; animation: icon-draw 500ms var(--ease-out-expo); }
+}
+
+@keyframes icon-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+@keyframes icon-spin { to { transform: rotate(360deg); } }
+@keyframes icon-turn { to { transform: rotate(90deg); } }
+@keyframes icon-quarter { to { transform: rotate(90deg); } }
+@keyframes icon-feed { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(2px); } 70% { transform: translateY(-1px); } }
+@keyframes icon-flash { 0%, 100% { transform: scale(1); filter: none; } 30% { transform: scale(1.12); filter: drop-shadow(0 0 6px var(--color-brand)); } }
+@keyframes icon-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes icon-drop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(3px); } }
+@keyframes icon-nudge-x { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(3px); } }
+@keyframes icon-nudge-xy { 0%, 100% { transform: translate(0, 0); } 45% { transform: translate(2px, -2px); } }
+@keyframes icon-tilt { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-14deg); } }
+@keyframes icon-pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.18); } }
+@keyframes icon-flip { 0%, 100% { transform: rotateY(0); } 50% { transform: rotateY(180deg); } }
+@keyframes icon-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+/* Diafragma de cámara: el elemento firma (carga, estados vacíos, splash). */
+.aperture-spin {
+  animation: aperture-spin 2.4s var(--ease-shutter) infinite;
+}
+
+.aperture-idle {
+  animation: aperture-spin 14s linear infinite;
+}
+
+@keyframes aperture-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Estado vacío: dos copias en papel que se abren en abanico una sola vez. */
+.empty-print {
+  transition: transform 500ms var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .empty-print-back { animation: empty-fan-back 700ms var(--ease-out-expo) 120ms both; }
+  .empty-print-mid { animation: empty-fan-mid 700ms var(--ease-out-expo) 60ms both; }
+  .empty-print-front { animation: empty-rise 600ms var(--ease-out-expo) both; }
+}
+
+@keyframes empty-fan-back { from { transform: rotate(0) translateY(6px); opacity: 0; } to { transform: rotate(-10deg) translateX(-10px); opacity: 1; } }
+@keyframes empty-fan-mid { from { transform: rotate(0) translateY(6px); opacity: 0; } to { transform: rotate(7deg) translateX(10px); opacity: 1; } }
+@keyframes empty-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Destello al confirmar una acción importante (ej. guardar marca). */
+@keyframes flash-confirm {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand) 55%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+
+.flash-confirm {
+  animation: flash-confirm 700ms var(--ease-out-expo);
+}
+
+/* Movimiento reducido: sin animaciones decorativas ni transiciones de vista. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

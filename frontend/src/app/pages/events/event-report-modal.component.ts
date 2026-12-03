@@ -1,4 +1,5 @@
 import { Component, input, model, inject, signal, effect } from '@angular/core';
+import { BrandingService } from '../../core/services/branding.service';
 import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -30,7 +31,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   Reporte Ejecutivo de Cierre
                 </h3>
                 <p class="text-xs text-muted-foreground font-mono">
-                  gocam360 Enterprise • Balance Analítico del Evento
+                  {{ brand().name }} • Balance Analítico del Evento
                 </p>
               </div>
             </div>
@@ -229,6 +230,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
   `,
 })
 export class EventReportModalComponent {
+  protected readonly brand = inject(BrandingService).brand;
   private readonly _eventsService = inject(EventsService);
   private readonly _toast = inject(ToastService);
 
@@ -293,7 +295,7 @@ export class EventReportModalComponent {
       `• ❤️ *Me gusta en la galería:* ${rep.totalLikes}\n` +
       (rep.topFrame ? `• 🎨 *Marco preferido:* ${rep.topFrame.name}\n\n` : '\n') +
       `🔗 *Enlace de la Galería Oficial:* ${galleryUrl}\n\n` +
-      `¡Muchas gracias por confiar en *gocam360 Enterprise* para tu evento! ✨`;
+      `¡Muchas gracias por confiar en *${this.brand().name}* para tu evento! ✨`;
 
     const phone = (rep.hostPhone || '').replace(/\D/g, '');
     const waUrl = phone

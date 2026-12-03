@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Output, OnInit, inject, signal, computed } from '@angular/core';
+import { BrandingService } from '../../../core/services/branding.service';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -21,6 +22,7 @@ import { SettingsService } from '../../../core/services/settings.service';
   styleUrl: './superadmin-view.component.css',
 })
 export class SuperadminViewComponent implements OnInit {
+  protected readonly brand = inject(BrandingService).brand;
   private readonly _dashboardService = inject(DashboardService);
   private readonly _eventsService = inject(EventsService);
   private readonly _printsService = inject(PrintsService);
@@ -181,7 +183,7 @@ export class SuperadminViewComponent implements OnInit {
     doc.setTextColor(129, 140, 248); // Indigo 400
     doc.setFontSize(22);
     doc.setFont('helvetica', 'bold');
-    doc.text('gocam360', 14, 16);
+    doc.text(this.brand().name, 14, 16);
 
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(13);
@@ -332,12 +334,12 @@ export class SuperadminViewComponent implements OnInit {
       doc.setPage(i);
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
-      doc.text(`Página ${i} de ${totalPages} — Documento Confidencial gocam360 Enterprise`, 14, 290);
-      doc.text(`Generado en tiempo real con datos de NestJS & Cloudinary`, 130, 290);
+      doc.text(`Página ${i} de ${totalPages} — Documento Confidencial ${this.brand().name}`, 14, 290);
+      doc.text(`Generado en tiempo real con datos de Supabase & Cloudinary`, 130, 290);
     }
 
     // Descargar el archivo PDF
-    doc.save(`gocam360_reporte_ejecutivo_${new Date().toISOString().substring(0, 10)}.pdf`);
+    doc.save(`reporte_ejecutivo_${new Date().toISOString().substring(0, 10)}.pdf`);
     this._toastService.success('Reporte PDF Descargado', 'Se generó el informe ejecutivo profesional correctamente.');
   }
 }

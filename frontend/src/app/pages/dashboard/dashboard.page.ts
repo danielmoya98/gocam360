@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { BrandingService } from '../../core/services/branding.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet, Router, NavigationEnd, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
@@ -10,9 +11,10 @@ import { SuperadminViewComponent } from './superadmin-view/superadmin-view.compo
 import { AdminViewComponent } from './admin-view/admin-view.component';
 import { DrawerComponent } from '../../shared/ui/drawer/drawer.component';
 import { CommandPaletteComponent } from '../../shared/ui/command-palette/command-palette.component';
-import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PreferencesService } from '../../shared/services/preferences.service';
 import { TourService } from '../../core/services/tour.service';
+import { navFor } from '../../shared/navigation';
 
 @Component({
   selector: 'app-dashboard',
@@ -47,7 +49,7 @@ import { TourService } from '../../core/services/tour.service';
         />
 
         <!-- Main Body (Allows mouse scroll, hides scrollbar visually) -->
-        <main class="flex-1 p-5 md:p-6 overflow-y-auto no-scrollbar">
+        <main class="vt-page flex-1 p-5 md:p-8 overflow-y-auto no-scrollbar">
           <router-outlet />
           
           <!-- Default Dashboard Views when at /dashboard base path -->
@@ -68,7 +70,7 @@ import { TourService } from '../../core/services/tour.service';
       <app-drawer
         [(isOpen)]="isMobileNavOpen"
         title="Navegación & Menú Móvil"
-        subtitle="gocam360 Enterprise Platform"
+        [subtitle]="brand().name + ' · Panel de control'"
       >
         <div class="h-full flex flex-col justify-between space-y-6 pt-1">
           <!-- User Profile Card Header -->
@@ -124,6 +126,7 @@ import { TourService } from '../../core/services/tour.service';
   `,
 })
 export class DashboardPage implements OnInit {
+  protected readonly brand = inject(BrandingService).brand;
   private readonly _authService = inject(AuthService);
   private readonly _router = inject(Router);
   private readonly _preferencesService = inject(PreferencesService);
@@ -156,47 +159,7 @@ export class DashboardPage implements OnInit {
   protected readonly isMobileNavOpen = signal(false);
   protected readonly isCommandPaletteOpen = signal(false);
 
-  protected readonly navGroups = computed(() => {
-    const role = this.userRole();
-    return [
-      {
-        category: 'Aplicación',
-        items: [
-          { label: 'Dashboard', icon: 'dashboard' as IconName, route: '/dashboard' },
-          ...(role === 'SUPERADMIN'
-            ? [
-                { label: 'Usuarios', icon: 'users' as IconName, route: '/dashboard/users' },
-                { label: 'Bitácora / Auditoría', icon: 'info' as IconName, route: '/dashboard/audit-logs' },
-              ]
-            : []),
-          { label: 'Eventos', icon: 'events' as IconName, route: '/dashboard/events' },
-          { label: 'Impresiones', icon: 'prints' as IconName, route: '/dashboard/prints' },
-          { label: 'Moderación', icon: 'shield' as IconName, route: '/dashboard/moderation' },
-          { label: 'Videos 360°', icon: 'video' as IconName, route: '/dashboard/videos' },
-          ...(role === 'SUPERADMIN'
-            ? [{ label: 'CRM Leads', icon: 'phone' as IconName, route: '/dashboard/crm-leads' }]
-            : []),
-        ],
-      },
-      ...(role === 'SUPERADMIN'
-        ? [
-            {
-              category: 'Sistema',
-              items: [
-                { label: 'Configuración', icon: 'settings' as IconName, route: '/dashboard/settings' },
-              ],
-            },
-          ]
-        : []),
-      {
-        category: 'Cuenta',
-        items: [
-          { label: 'Mi Perfil', icon: 'crown' as IconName, route: '/dashboard/profile' },
-          { label: 'Ayuda & Soporte', icon: 'help' as IconName, route: '/dashboard/help-support' },
-        ],
-      },
-    ];
-  });
+  protected readonly navGroups = computed(() => navFor(this.userRole()));
 
   toggleSidebar(): void {
     this._preferencesService.toggleSidebar();

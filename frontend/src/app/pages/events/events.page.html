@@ -346,13 +346,18 @@
               </div>
             </div>
           } @empty {
-            <div class="col-span-full p-12 text-center text-muted-foreground bg-card border border-border rounded-xl">
-              <div class="max-w-xs mx-auto space-y-2">
-                <app-icon name="search" class="w-8 h-8 mx-auto text-muted-foreground" />
-                <h4 class="text-sm font-bold text-foreground">No hay eventos registrados</h4>
-                <p class="text-xs">No se encontraron eventos que coincidan con "{{ searchQuery() }}".</p>
-                <button (click)="clearFilters()" class="mt-2 px-3 py-1 rounded-md border border-border bg-muted hover:bg-card text-xs font-semibold cursor-pointer">Limpiar Filtros</button>
-              </div>
+            <div class="col-span-full surface">
+              @if (searchQuery()) {
+                <app-empty-state icon="search" title="Ningún evento coincide" [description]="'No hay eventos que coincidan con “' + searchQuery() + '”. Revisa el nombre o el código.'">
+                  <button type="button" (click)="clearFilters()" class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-accent text-sm font-medium cursor-pointer">Limpiar búsqueda</button>
+                </app-empty-state>
+              } @else {
+                <app-empty-state icon="events" title="Aún no hay eventos" description="Crea el primero: te damos el QR para las mesas, el muro en vivo y la galería para el anfitrión.">
+                  @if (isSuperAdmin()) {
+                    <button type="button" (click)="openCreateDrawer()" class="h-9 px-4 rounded-lg bg-foreground text-background hover:opacity-90 text-sm font-semibold cursor-pointer">Crear evento</button>
+                  }
+                </app-empty-state>
+              }
             </div>
           }
         </div>
@@ -449,12 +454,8 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="p-12 text-center text-muted-foreground">
-                    <div class="max-w-xs mx-auto space-y-2">
-                      <app-icon name="search" class="w-8 h-8 mx-auto text-muted-foreground" />
-                      <h4 class="text-sm font-bold text-foreground">Sin eventos encontrados</h4>
-                      <p class="text-xs">No hay eventos que coincidan con la búsqueda.</p>
-                    </div>
+                  <td colspan="6">
+                    <app-empty-state icon="events" [compact]="true" title="Sin eventos para mostrar" description="Cambia la búsqueda o los filtros." />
                   </td>
                 </tr>
               }

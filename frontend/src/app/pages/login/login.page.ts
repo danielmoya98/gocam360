@@ -1,4 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
+import { BrandingService } from '../../core/services/branding.service';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
 import { Router } from '@angular/router';
 import { form, FormField, submit, required, email, minLength } from '@angular/forms/signals';
 import { AuthService } from '../../entities/session/auth.service';
@@ -23,11 +25,13 @@ export interface LoginDto {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormField, HlmButtonDirective, HlmInputDirective, IconComponent],
+  imports: [FormField, HlmButtonDirective, HlmInputDirective, IconComponent, BrandMarkComponent],
   templateUrl: './login.page.html',
   styleUrl: './login.page.css',
 })
 export class LoginPage {
+  protected readonly brand = inject(BrandingService).brand;
+  protected readonly year = new Date().getFullYear();
   protected readonly authService = inject(AuthService);
   private readonly _router = inject(Router);
   private readonly _toast = inject(ToastService);
@@ -38,21 +42,21 @@ export class LoginPage {
 
   protected readonly slides: TestimonialSlide[] = [
     {
-      quote: "La cola de impresión térmica integrada con la captura de fotos 360° transformó la interacción de nuestros invitados en los eventos.",
-      author: "Sofía Martínez",
-      role: "Directora de Eventos en L'Oréal",
+      quote: "Cada foto que piden tus invitados entra a la cola y sale impresa en 10x15, sin que nadie tenga que tocar la impresora.",
+      author: "Mesa de impresión",
+      role: "Copias a 300 dpi con aviso por WhatsApp",
       image: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=1200&auto=format&fit=crop&q=80",
     },
     {
-      quote: "El escaneo de códigos QR y la cuota controlada por invitado nos permitió procesar más de 1,400 impresiones térmicas en una sola noche.",
-      author: "Alejandro Rivera",
-      role: "VP de Operaciones en ExpoTech",
+      quote: "Un QR en cada mesa y un límite de copias por invitado: la fila avanza y el papel alcanza para toda la noche.",
+      author: "Invitados sin app",
+      role: "Entran con su nombre y su WhatsApp",
       image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&auto=format&fit=crop&q=80",
     },
     {
-      quote: "Interfaz hiper-rápida, estética Swiss Obsidian y control instantáneo de galerías digitales.",
-      author: "Marcos Chen",
-      role: "CTO en Acme Global",
+      quote: "El muro en vivo, los videos 360° y la galería del anfitrión se manejan desde este mismo panel.",
+      author: "Todo el evento en un lugar",
+      role: "Muro, videos, galería y álbum en ZIP",
       image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1200&auto=format&fit=crop&q=80",
     },
   ];

@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastContainerComponent } from './shared/ui/toast/toast.component';
+import { BrandingService } from './core/services/branding.service';
 
 @Component({
   selector: 'app-root',
@@ -12,4 +13,9 @@ import { ToastContainerComponent } from './shared/ui/toast/toast.component';
   `,
   styleUrl: './app.css'
 })
-export class App {}
+export class App {
+  constructor() {
+    // Marca blanca: nombre, logo, color y favicon desde system_settings.
+    inject(BrandingService).load();
+  }
+}

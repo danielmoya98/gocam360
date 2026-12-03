@@ -4,6 +4,8 @@ import { RealtimeChannel } from '@supabase/supabase-js';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { ApertureComponent } from '../../shared/ui/aperture/aperture.component';
 import {
   ModerationEventDto,
   ModerationPhotoDto,
@@ -14,7 +16,7 @@ import {
 @Component({
   selector: 'app-moderation-page',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, DatePipe],
+  imports: [IconComponent, PageHeaderComponent, DatePipe, EmptyStateComponent, ApertureComponent],
   templateUrl: './moderation.page.html',
 })
 export class ModerationPage implements OnInit, OnDestroy {

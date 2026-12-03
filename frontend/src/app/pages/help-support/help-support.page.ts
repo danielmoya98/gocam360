@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { BrandingService } from '../../core/services/branding.service';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { HlmButtonDirective } from '../../shared/ui/button/hlm-button.directive';
 import { SearchInputComponent } from '../../shared/ui/search-input/search-input.component';
@@ -28,6 +29,12 @@ export interface FaqItem {
   styleUrl: './help-support.page.css',
 })
 export class HelpSupportPage {
+  private readonly _branding = inject(BrandingService);
+  protected readonly brand = this._branding.brand;
+  protected readonly supportLink = computed(() => {
+    const url = this._branding.supportWhatsappUrl();
+    return url ? `${url}?text=${encodeURIComponent(`Hola ${this.brand().name}, requiero asistencia en vivo.`)}` : null;
+  });
   private readonly _toast = inject(ToastService);
 
   protected readonly searchQuery = signal('');

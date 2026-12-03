@@ -16,9 +16,7 @@
   </app-page-header>
 
   @if (events().length === 0) {
-    <div class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-      No tienes eventos asignados.
-    </div>
+    <div class="surface"><app-empty-state icon="video" title="Sin eventos asignados" description="Cuando te asignen un evento podrás subir aquí los videos 360° y mostrar su QR a los invitados." /></div>
   } @else {
     <!-- Evento + etiqueta -->
     <div class="flex flex-col lg:flex-row lg:items-center gap-3 rounded-xl border border-border bg-card p-3 shrink-0">
@@ -82,11 +80,9 @@
 
     <!-- Grilla -->
     @if (isLoading() && videos().length === 0) {
-      <div class="text-center text-xs text-muted-foreground py-10">Cargando videos…</div>
+      <div class="flex justify-center py-16"><app-aperture [size]="44" [spinning]="true" /></div>
     } @else if (videos().length === 0) {
-      <div class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-        Todavía no hay videos 360° en este evento.
-      </div>
+      <div class="surface"><app-empty-state icon="video" title="Todavía no hay videos 360°" description="Sube el primer video de la plataforma giratoria: le aplicamos el efecto del evento y el logo, y generamos su QR." /></div>
     } @else {
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
         @for (v of videos(); track v.id) {

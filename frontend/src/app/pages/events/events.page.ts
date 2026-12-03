@@ -24,6 +24,7 @@ import { PreferencesService } from '../../shared/services/preferences.service';
 import { PrintsService } from '../prints/services/prints.service';
 import { FramesService, FrameItemDto, FrameOrientation } from '../../core/services/frames.service';
 import { CloudinaryService } from '../../core/services/cloudinary.service';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { AuthService } from '../../entities/session/auth.service';
 
 export interface DisplayEventFrame {
@@ -38,6 +39,7 @@ export interface DisplayEventFrame {
   selector: 'app-events-page',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     FormField,
     HlmButtonDirective,
     HlmInputDirective,

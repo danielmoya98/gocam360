@@ -1,68 +1,96 @@
-@if (isOpen) {
-  <!-- Fixed Fullscreen Backdrop Overlay -->
+@if (isOpen()) {
   <div
-    class="fixed inset-0 bg-black/70 backdrop-blur-md z-[100000] flex items-start justify-center pt-24 p-4 animate-in fade-in duration-200"
+    class="fixed inset-0 z-[100000] flex items-start justify-center px-4 pt-[12vh] bg-background/60 backdrop-blur-md animate-in fade-in duration-150"
     (click)="close()"
   >
-    <!-- Modal Palette Container (100% Solid Opacity Background) -->
     <div
-      class="w-full max-w-lg bg-popover-solid text-popover-foreground border border-border rounded-2xl shadow-2xl overflow-hidden animate-smooth-modal relative z-[100001]"
+      class="w-full max-w-xl bg-popover-solid text-popover-foreground border border-border rounded-2xl shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)] overflow-hidden animate-smooth-modal"
       role="dialog"
       aria-modal="true"
       aria-label="Paleta de comandos"
       (click)="$event.stopPropagation()"
     >
-      <!-- Search Input Bar -->
-      <div class="p-4 border-b border-border/60 flex items-center gap-3 bg-popover-solid">
-        <app-icon name="search" class="w-4 h-4 text-muted-foreground shrink-0" />
+      <!-- Búsqueda -->
+      <div class="flex items-center gap-3 px-4 h-14 border-b border-border">
+        @if (loadingEvents()) {
+          <app-aperture [size]="18" [spinning]="true" />
+        } @else {
+          <app-icon name="search" class="w-[18px] h-[18px] text-muted-foreground shrink-0" />
+        }
         <input
+          #searchInput
           type="text"
           role="combobox"
           aria-expanded="true"
-          aria-haspopup="listbox"
           aria-controls="command-palette-list"
-          aria-label="Buscar comandos o navegación"
-          [value]="searchQuery()"
-          (input)="onSearch($event)"
-          placeholder="Buscar comandos, páginas o módulos... (Esc para salir)"
-          class="w-full bg-transparent text-xs focus:outline-none text-foreground placeholder:text-muted-foreground font-semibold"
-          autoFocus
+          aria-autocomplete="list"
+          [attr.aria-activedescendant]="activeId()"
+          aria-label="Buscar páginas, eventos o acciones"
+          [value]="query()"
+          (input)="onQuery($any($event.target).value)"
+          (keydown)="onKey($event)"
+          placeholder="Busca una página, un evento o una acción"
+          class="flex-1 bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+          autocomplete="off"
+          spellcheck="false"
         />
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-bold bg-muted text-muted-foreground rounded border border-border shrink-0">ESC</kbd>
+        <kbd class="h-6 px-1.5 inline-flex items-center rounded-md bg-muted border border-border text-[11px] text-muted-foreground">Esc</kbd>
       </div>
 
-      <!-- Command List -->
-      <div id="command-palette-list" role="listbox" aria-label="Resultados de comandos" class="max-h-80 overflow-y-auto p-2 space-y-1 bg-popover-solid no-scrollbar">
-        @for (item of filteredCommands(); track item.label) {
-          <button
-            type="button"
-            role="option"
-            (click)="executeCommand(item.route)"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:bg-muted transition-all group text-left cursor-pointer"
-          >
-            <div class="flex items-center gap-3">
-              <app-icon [name]="item.icon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
-              <span>{{ item.label }}</span>
-            </div>
-            <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase tracking-wider group-hover:bg-background group-hover:text-foreground border border-border/50">
-              {{ item.category }}
-            </span>
-          </button>
+      <!-- Resultados -->
+      <div #list id="command-palette-list" role="listbox" aria-label="Resultados" class="max-h-[min(26rem,60vh)] overflow-y-auto p-2">
+        @for (group of groups(); track group.name) {
+          <div role="group" [attr.aria-label]="group.name" class="pb-1">
+            <p class="px-3 pt-2 pb-1.5 text-[11px] font-medium text-muted-foreground">{{ group.name }}</p>
+            @for (item of group.items; track item.cmd.id) {
+              <button
+                type="button"
+                role="option"
+                [id]="'cmd-' + domId(item.cmd.id)"
+                [attr.aria-selected]="item.index === active()"
+                (click)="execute(item.cmd)"
+                (mousemove)="active.set(item.index)"
+                class="relative w-full flex items-center gap-3 h-11 px-3 rounded-lg text-left text-sm cursor-pointer transition-colors"
+                [class]="item.index === active() ? 'bg-accent text-foreground' : 'text-foreground/85'"
+              >
+                @if (item.index === active()) {
+                  <span class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-brand"></span>
+                }
+                <span class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 border border-border"
+                  [class]="item.index === active() ? 'bg-card text-brand' : 'bg-muted/60 text-muted-foreground'">
+                  <app-icon [name]="item.cmd.icon" class="w-4 h-4" />
+                </span>
+                <span class="flex-1 truncate">{{ item.cmd.label }}</span>
+                @if (item.cmd.hint) {
+                  <span class="text-xs text-muted-foreground font-mono">{{ item.cmd.hint }}</span>
+                }
+                @if (item.cmd.shortcut) {
+                  <kbd class="h-5 px-1.5 inline-flex items-center rounded border border-border bg-muted text-[10px] text-muted-foreground">{{ item.cmd.shortcut }}</kbd>
+                }
+                @if (item.index === active()) {
+                  <app-icon name="corner-down-left" class="w-3.5 h-3.5 text-muted-foreground" />
+                }
+              </button>
+            }
+          </div>
         } @empty {
-          <div class="p-8 text-center text-xs text-muted-foreground space-y-1">
+          <div class="py-10 px-6 text-center space-y-1.5">
             <app-icon name="search" class="w-6 h-6 mx-auto text-muted-foreground/60" />
-            <p class="font-bold text-foreground">No se encontraron resultados</p>
-            <p class="text-[11px]">No hay comandos que coincidan con "{{ searchQuery() }}"</p>
+            <p class="text-sm font-semibold text-foreground">Nada coincide con “{{ query() }}”</p>
+            <p class="text-xs text-muted-foreground">Prueba con el nombre de una página, el nombre de un evento o su código.</p>
           </div>
         }
       </div>
 
-      <!-- Modal Footer Hint -->
-      <div class="px-4 py-2 bg-muted/20 border-t border-border/60 flex items-center justify-between text-[10px] text-muted-foreground font-medium">
-        <span>Presiona <kbd class="px-1 py-0.2 rounded bg-background border border-border text-foreground font-mono">↵</kbd> para seleccionar</span>
-        <span>gocam360 Enterprise</span>
+      <!-- Ayuda de teclado -->
+      <div class="flex items-center justify-between gap-4 px-4 h-10 border-t border-border bg-muted/40 text-[11px] text-muted-foreground">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1"><kbd class="px-1 rounded border border-border bg-card">↑</kbd><kbd class="px-1 rounded border border-border bg-card">↓</kbd> moverse</span>
+          <span class="flex items-center gap-1"><kbd class="px-1 rounded border border-border bg-card">↵</kbd> abrir</span>
+          <span class="hidden sm:flex items-center gap-1"><kbd class="px-1 rounded border border-border bg-card">G</kbd> + letra para ir directo</span>
+        </div>
+        <span class="truncate">{{ brand().name }}</span>
       </div>
-
     </div>
   </div>
 }

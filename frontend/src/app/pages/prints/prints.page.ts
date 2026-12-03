@@ -9,12 +9,14 @@ import { ViewSwitcherComponent } from '../../shared/ui/view-switcher/view-switch
 import { TablePaginationComponent } from '../../shared/ui/table-pagination/table-pagination.component';
 import { EventsService, EventItemResponseDto } from '../events/services/events.service';
 import { PrintsService, PrintRequestItemDto, PrintStatus } from './services/prints.service';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { RealtimeChannel } from '@supabase/supabase-js';
 
 @Component({
   selector: 'app-prints-page',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     IconComponent,
     DatePipe,
     PageHeaderComponent,

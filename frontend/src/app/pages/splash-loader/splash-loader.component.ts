@@ -1,16 +1,18 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { BrandingService } from '../../core/services/branding.service';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
 import { Router } from '@angular/router';
 import { AuthService } from '../../entities/session/auth.service';
-import { IconComponent } from '../../shared/ui/icon/icon.component';
 
 @Component({
   selector: 'app-splash-loader',
   standalone: true,
-  imports: [IconComponent],
+  imports: [BrandMarkComponent],
   templateUrl: './splash-loader.component.html',
   styleUrl: './splash-loader.component.css',
 })
 export class SplashLoaderComponent implements OnInit {
+  protected readonly brand = inject(BrandingService).brand;
   private readonly _authService = inject(AuthService);
   private readonly _router = inject(Router);
 

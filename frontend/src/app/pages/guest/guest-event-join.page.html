@@ -25,10 +25,8 @@
           
           <!-- Brand Icon Header -->
           <div class="text-center space-y-2">
-            <div class="w-16 h-16 bg-gradient-to-tr from-purple-600 to-indigo-500 text-white font-black text-3xl rounded-2xl flex items-center justify-center mx-auto shadow-2xl shadow-purple-500/30 tracking-tighter border border-white/20">
-              g
-            </div>
-            <h1 class="text-2xl font-black tracking-tight text-white">gocam360</h1>
+            <div class="flex justify-center"><app-brand-mark size="lg" /></div>
+            <h1 class="text-2xl font-black tracking-tight text-white">{{ brand().name }}</h1>
             <p class="text-xs text-white/70 leading-relaxed px-2 font-medium">
               Conéctate a la experiencia 360° en vivo e imprime tus mejores fotografías al instante.
             </p>
@@ -660,7 +658,7 @@
               🚀
             </div>
             <div>
-              <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider block">POWERED BY GOCAM360</span>
+              <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider block">POWERED BY {{ brand().name }}</span>
               <p class="text-xs text-white font-semibold">¿Te gustó la experiencia? Llévala a tu propio evento.</p>
             </div>
           </div>

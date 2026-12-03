@@ -8,12 +8,14 @@ import { SegmentedPillsComponent } from '../../shared/ui/segmented-pills/segment
 import { SearchInputComponent } from '../../shared/ui/search-input/search-input.component';
 import { TablePaginationComponent } from '../../shared/ui/table-pagination/table-pagination.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { CrmLeadsService, CrmLeadDto, LeadStatus } from './services/crm-leads.service';
 
 @Component({
   selector: 'app-crm-leads-page',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     IconComponent,
     DatePipe,
     PageHeaderComponent,

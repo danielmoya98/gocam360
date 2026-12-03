@@ -234,9 +234,7 @@
               <tr>
                 <td colspan="5" class="p-12 text-center text-muted-foreground">
                   <div class="max-w-xs mx-auto space-y-2">
-                    <app-icon name="users" class="w-9 h-9 mx-auto text-muted-foreground/60" />
-                    <h4 class="text-sm font-bold text-foreground">No hay prospectos en esta categoría</h4>
-                    <p class="text-xs text-muted-foreground">No se encontraron prospectos que coincidan con la búsqueda o el filtro seleccionado.</p>
+                    <app-empty-state icon="phone" [compact]="true" title="Sin clientes potenciales aquí" description="Los invitados que piden una cotización desde la página del evento aparecen en esta lista." />
                     @if (searchFilter() || statusFilter() !== 'ALL') {
                       <button
                         (click)="clearFilters()"

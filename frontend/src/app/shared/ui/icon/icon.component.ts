@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 export type IconName =
   | 'video'
@@ -49,20 +49,29 @@ export type IconName =
   | 'file-text'
   | 'external-link'
   | 'panel-left-close'
-  | 'panel-left-open';
+  | 'panel-left-open'
+  | 'aperture'
+  | 'sparkles'
+  | 'command'
+  | 'history'
+  | 'image'
+  | 'monitor'
+  | 'arrow-right'
+  | 'corner-down-left'
+  | 'zap';
 
 @Component({
   selector: 'app-icon',
-  standalone: true,
+  host: { '[attr.data-icon]': 'name()', 'aria-hidden': 'true' },
   template: `
     <svg
-      [class]="class"
+      [class]="class()"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
       stroke-width="2"
     >
-      @switch (name) {
+      @switch (name()) {
         @case ('dashboard') {
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
         }
@@ -220,11 +229,42 @@ export type IconName =
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v16" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 9l3 3-3 3" />
         }
+        @case ('aperture') {
+          <circle cx="12" cy="12" r="10" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="m14.31 8 5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16 3.95 6.06M14.31 16H2.83m13.79-4-5.74 9.94" />
+        }
+        @case ('sparkles') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.94 14.06 8.5 18l-1.44-3.94L3 12.5l4.06-1.44L8.5 7l1.44 4.06L14 12.5zM17.5 3l.72 2.03L20.25 5.75l-2.03.72L17.5 8.5l-.72-2.03L14.75 5.75l2.03-.72zM18 14l.48 1.27L19.75 15.75l-1.27.48L18 17.5l-.48-1.27-1.27-.48 1.27-.48z" />
+        }
+        @case ('command') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
+        }
+        @case ('history') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2" />
+        }
+        @case ('image') {
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
+        }
+        @case ('monitor') {
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4" />
+        }
+        @case ('arrow-right') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+        }
+        @case ('corner-down-left') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 10l-5 5 5 5M20 4v7a4 4 0 0 1-4 4H4" />
+        }
+        @case ('zap') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 2 3 14h9l-1 8 10-12h-9z" />
+        }
       }
     </svg>
   `,
 })
 export class IconComponent {
-  @Input({ required: true }) name!: IconName;
-  @Input() class = 'w-4 h-4';
+  readonly name = input.required<IconName>();
+  readonly class = input('w-4 h-4');
 }

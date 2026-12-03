@@ -18,6 +18,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/setup/setup.page').then((m) => m.SetupPage),
   },
   {
+    path: 'producto',
+    title: 'Photo booth 360° con impresión instantánea',
+    loadComponent: () => import('./pages/landing/landing.page').then((m) => m.LandingPage),
+  },
+  {
     path: 'login',
     loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage),
   },

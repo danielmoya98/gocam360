@@ -222,12 +222,8 @@
 
       </div>
       } @empty {
-      <div class="col-span-full p-12 text-center text-muted-foreground bg-card border border-border rounded-xl">
-        <div class="max-w-xs mx-auto space-y-2">
-          <app-icon name="search" class="w-8 h-8 mx-auto text-muted-foreground" />
-          <h4 class="text-sm font-bold text-foreground">Sin solicitudes en este evento</h4>
-          <p class="text-xs">No hay impresiones registradas para el filtro seleccionado.</p>
-        </div>
+      <div class="col-span-full surface">
+        <app-empty-state icon="printer" title="La impresora está libre" description="Cuando un invitado pida su foto en papel, el pedido aparecerá aquí al instante." />
       </div>
       }
     </div>
@@ -314,11 +310,8 @@
           </tr>
           } @empty {
           <tr>
-            <td colspan="7" class="p-12 text-center text-muted-foreground">
-              <div class="max-w-xs mx-auto space-y-2">
-                <app-icon name="search" class="w-8 h-8 mx-auto text-muted-foreground" />
-                <h4 class="text-sm font-bold text-foreground">Cola de impresión vacía</h4>
-              </div>
+            <td colspan="7">
+              <app-empty-state icon="printer" [compact]="true" title="Cola de impresión vacía" description="No hay pedidos para el filtro elegido." />
             </td>
           </tr>
           }

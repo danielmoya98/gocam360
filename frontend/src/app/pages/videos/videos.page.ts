@@ -3,6 +3,8 @@ import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { ApertureComponent } from '../../shared/ui/aperture/aperture.component';
 import { MAX_VIDEO_BYTES, VideoEventDto, VideoItemDto, VideosService } from './services/videos.service';
 
 interface UploadTask {
@@ -15,7 +17,7 @@ interface UploadTask {
 @Component({
   selector: 'app-videos-page',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, DatePipe],
+  imports: [IconComponent, PageHeaderComponent, DatePipe, EmptyStateComponent, ApertureComponent],
   templateUrl: './videos.page.html',
 })
 export class VideosPage implements OnInit {
