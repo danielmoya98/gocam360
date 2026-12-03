@@ -68,6 +68,8 @@ This document serves as the single source of truth for the **gocam360** platform
 * **Moderation**: `events.moderation_enabled`; guest photos enter as `photos.status = 'PENDING_REVIEW'` and only `APPROVED` ones reach Live Wall/gallery. Operators moderate in `/dashboard/moderation`. Client handlers must also filter `status === 'APPROVED'` (the wall may run in an operator session that receives pending rows).
 * **Cloudinary uploads are signed** by the Edge Function `supabase/functions/cloudinary-sign` (secrets `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`). Guests may only upload to `gocam360/events/{eventId}/photos` of an ACTIVE event they joined. No unsigned upload preset.
 * **Print output**: `CloudinaryService.buildPrintUrl()` → 1844×1240 (10x15 @ 300 dpi), `g_auto:faces` crop, frame overlay, `f_jpg,q_95`. Guest photos are resized to 2400 px long side before upload.
+* **Internal Edge Function calls** (`cloudinary-purge`, `whatsapp-notify`): from SQL via `public._call_edge_function(name, body)` → `pg_net` with header `x-internal-secret`. URL and secret live in **Supabase Vault** (`gocam360_functions_url`, `gocam360_internal_secret`), never in migrations; the same secret is the function secret `INTERNAL_FN_SECRET`. Both functions are deployed with `--no-verify-jwt` (see `supabase/config.jsonc`) and check the secret or the caller's role themselves.
+* **Edge Functions**: `cloudinary-sign` (signed uploads), `event-archive` (album ZIP via Cloudinary `generate_archive`, parts of 100, cached by photo set; `{token}` public/APPROVED or `{eventId}` operator), `cloudinary-purge`, `whatsapp-notify`. Shared helpers in `supabase/functions/_shared/common.ts`.
 * Known residual risk: whoever knows a guest's phone number can re-bind that guest to their device (quotas stay per guest, so they cannot be multiplied). Real fix: phone OTP. APPROVED photos of ACTIVE/FINISHED events are readable by `anon` (needed for Realtime `postgres_changes`).
 
 ### Realtime Subscriptions Active:
@@ -85,18 +87,20 @@ const requiredOrientation = isLandscape ? 'LANDSCAPE' : 'PORTRAIT';
 this.availableFrames = this.eventFrames().filter(f => f.orientation === requiredOrientation);
 ```
 
-### 2. Print Queue & WhatsApp Notification
-When print status changes to `PRINTED`:
-* Operator clicks `💬 Notificar WhatsApp`:
+### 2. Print Queue, Print Agent & WhatsApp Notification
+* **Print agent** (`print-agent/`, Node ≥ 22 on the Windows station laptop): logs in as the event operator, listens to `print_requests` by Realtime (+ polling), claims each job with a conditional UPDATE (`agent_id IS NULL`), downloads the 1844×1240 JPG and prints it full-bleed through `print-image.ps1` (System.Drawing, auto orientation), then sets `PRINTED`. `MODE=manual` prints what the operator marks `PRINTING`; `MODE=auto` also prints `PENDING` requests of APPROVED photos. On failure the job returns to `PENDING` with `print_error`. Moving a job back to `PENDING`/`PRINTING` from the UI clears `agent_id` (reprint).
+* **Automatic WhatsApp**: the transition to `PRINTED` fires `whatsapp-notify` (Meta WhatsApp Cloud API template `foto_impresa` with {{1}} name, {{2}} event). `print_requests.notify_status`: `QUEUED` → `SENT` | `FAILED` | `MANUAL`. Without secrets `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` it stays `MANUAL` and the operator uses the manual button. Global switch: `system_settings.whatsapp_auto_notify`.
+* Manual fallback — operator clicks `💬 WhatsApp`:
 ```typescript
 const message = `¡Hola ${guest.name}! 🎉 Tu fotografía del evento *${event.name}* ya está impresa y lista para retirar en la mesa de fotos.`;
 window.open(`https://wa.me/${guest.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`, '_blank');
 ```
 
 ### 3. Automated Rolling Storage Purge (Cron + Cloudinary)
-* Supabase `pg_cron` runs nightly at 04:00 AM.
-* Finds expired events based on `gallery_retention_days`.
-* Invokes Edge Function to call Cloudinary Admin API (`delete_resources`) to free up free-tier space automatically.
+* Every deleted photo (manual, cascade or expiry) is queued in `storage_purge_queue` by trigger `after_photo_delete`; deleting or expiring an event also queues its folder (`cloudinary-folder:gocam360/events/{id}/`).
+* `pg_cron` runs nightly at 04:00 (America/La_Paz): marks expired events (`gallery_retention_days`), deletes their photo rows and calls `cloudinary-purge`.
+* `cloudinary-purge` deletes whole event folders by prefix (image, video, raw → includes ZIPs) for deleted/EXPIRED events and single assets by `public_id` (batches of 100) otherwise. Max 5 attempts per row; errors stay in `storage_purge_queue.error`.
+* All media of an event must live under `gocam360/events/{eventId}/`.
 
 ---
 

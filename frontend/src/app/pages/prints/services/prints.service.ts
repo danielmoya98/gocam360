@@ -43,6 +43,10 @@ export class PrintsService {
       requestedAt: row['requested_at'] || row['created_at'],
       printedAt: row['printed_at'],
       eventTitle: event['name'] || 'Evento 360°',
+      notifyStatus: row['notify_status'] ?? null,
+      notifyError: row['notify_error'] ?? null,
+      agentId: row['agent_id'] ?? null,
+      printError: row['print_error'] ?? null,
       photo: {
         id: photo['id'] || row['photo_id'],
         storagePath: photo['storage_path'] || photo['storagePath'] || photo['original_path'] || '',
@@ -90,6 +94,10 @@ export class PrintsService {
           status,
           requested_at,
           printed_at,
+          notify_status,
+          notify_error,
+          agent_id,
+          print_error,
           photo:photos(
             id,
             event_id,
@@ -149,6 +157,10 @@ export class PrintsService {
           status,
           requested_at,
           printed_at,
+          notify_status,
+          notify_error,
+          agent_id,
+          print_error,
           photo:photos(
             id,
             event_id,

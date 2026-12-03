@@ -79,7 +79,8 @@ export class SettingsPage implements OnInit {
         this.isPurging.set(false);
         this._toastService.success(
           'Purga Completada',
-          `Se procesaron ${res.expiredEventsCount} eventos expirados y se liberaron ${res.deletedPhotosCount} fotos.`
+          `Se procesaron ${res.expiredEventsCount} eventos expirados y se liberaron ${res.deletedPhotosCount} fotos.` +
+            (res.cloudinaryPurgeRequested ? ` Borrando ${res.pendingAssets ?? 0} archivo(s) de Cloudinary en segundo plano.` : '')
         );
       },
       error: (err) => {

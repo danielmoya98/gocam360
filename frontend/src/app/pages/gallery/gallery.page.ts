@@ -1,9 +1,9 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import JSZip from 'jszip';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { CloudinaryService } from '../../core/services/cloudinary.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { RealtimeChannel } from '@supabase/supabase-js';
 
@@ -42,6 +42,7 @@ export class GalleryPage implements OnInit, OnDestroy {
   private readonly _route = inject(ActivatedRoute);
   private readonly _supabase = inject(SupabaseService);
   private readonly _toast = inject(ToastService);
+  private readonly _cloudinary = inject(CloudinaryService);
 
   private realtimeChannel?: RealtimeChannel;
 
@@ -310,63 +311,29 @@ export class GalleryPage implements OnInit, OnDestroy {
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   }
 
-  // Descarga masiva ZIP
+  // Descarga masiva ZIP: el servidor arma el ZIP en Cloudinary (no usa la memoria del celular)
   async downloadAllZip(): Promise<void> {
-    const list = this.photos();
     const event = this.eventData();
-
-    if (!list || list.length === 0) {
+    if (!event || this.photos().length === 0) {
       this._toast.info('Sin fotos', 'No hay fotografías disponibles para descargar.');
       return;
     }
 
     this.isGeneratingZip.set(true);
-    this.zipProgressText.set(`Descargando 0/${list.length} fotos...`);
-
+    this.zipProgressText.set('Preparando el álbum…');
     try {
-      const zip = new JSZip();
-      const folderName = (event?.name || 'Fotos_360').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const imgFolder = zip.folder(folderName) || zip;
-
-      let downloadedCount = 0;
-      for (let i = 0; i < list.length; i++) {
-        const p = list[i];
-        this.zipProgressText.set(`Procesando foto ${i + 1}/${list.length}...`);
-
-        try {
-          const res = await fetch(p.storagePath);
-          if (res.ok) {
-            const blob = await res.blob();
-            const filename = `foto_${i + 1}_${p.guestName.replace(/\s+/g, '_')}_${p.id.substring(0, 6)}.jpg`;
-            imgFolder.file(filename, blob);
-            downloadedCount++;
-          }
-        } catch {
-          // Continuar con las siguientes
-        }
-      }
-
-      if (downloadedCount === 0) {
-        throw new Error('No se pudieron descargar las imágenes');
-      }
-
-      this.zipProgressText.set('Comprimiendo archivo ZIP...');
-      const content = await zip.generateAsync({ type: 'blob' });
-
-      const downloadUrl = URL.createObjectURL(content);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = `${folderName}_Album_Completo.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(downloadUrl);
-
+      const archive = await this._cloudinary.downloadEventArchive({ token: event.galleryToken || event.accessCode || '' });
+      const parts = archive.parts.length;
+      this._toast.success(
+        'Álbum listo',
+        parts > 1
+          ? `Se descargan ${parts} archivos ZIP con ${archive.total} fotos en alta resolución.`
+          : `Se descarga un ZIP con ${archive.total} fotos en alta resolución.`
+      );
+    } catch (err: any) {
+      this._toast.error('Error de Descarga', err?.message || 'No se pudo generar el archivo ZIP. Inténtalo nuevamente.');
+    } finally {
       this.isGeneratingZip.set(false);
-      this._toast.success('Álbum Descargado', `Se descargaron ${downloadedCount} fotos en alta resolución.`);
-    } catch {
-      this.isGeneratingZip.set(false);
-      this._toast.error('Error de Descarga', 'No se pudo generar el archivo ZIP. Inténtalo nuevamente.');
     }
   }
 

@@ -121,7 +121,8 @@ export class SuperadminViewComponent implements OnInit {
         this.isPurging.set(false);
         this._toastService.success(
           'Espacio Liberado',
-          `Se procesaron ${res.expiredEventsCount} eventos y se liberaron ${res.deletedPhotosCount} fotos.`
+          `Se procesaron ${res.expiredEventsCount} eventos y se liberaron ${res.deletedPhotosCount} fotos.` +
+            (res.cloudinaryPurgeRequested ? ` Borrando ${res.pendingAssets ?? 0} archivo(s) de Cloudinary en segundo plano.` : '')
         );
         this.loadMetrics();
       },

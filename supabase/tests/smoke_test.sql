@@ -245,6 +245,28 @@ begin
   v_log := v_log || E'\n[OK?] purga: ' || v_json::text;
   reset role;
 
+  -- ---------- operación (007): agente de impresión, aviso y cola de purga ----------
+  update public.print_requests set status = 'PENDING', agent_id = null where id = v_print;
+  update public.print_requests set status = 'PRINTING', agent_id = 'smoke-agente' where id = v_print;
+  select agent_id into v_txt from public.print_requests where id = v_print;
+  v_log := v_log || format(E'\n[%s] el agente reclama el trabajo (agent_id=%s)', case when v_txt = 'smoke-agente' then 'OK' else 'FALLA' end, v_txt);
+
+  update public.print_requests set status = 'PRINTED' where id = v_print;
+  select notify_status into v_txt from public.print_requests where id = v_print;
+  v_log := v_log || format(E'\n[%s] PRINTED dispara el aviso WhatsApp (notify_status=%s)', case when v_txt in ('QUEUED', 'MANUAL') then 'OK' else 'FALLA' end, v_txt);
+
+  update public.print_requests set status = 'PRINTING' where id = v_print;
+  select agent_id into v_txt from public.print_requests where id = v_print;
+  v_log := v_log || format(E'\n[%s] reimprimir libera el trabajo (agent_id=%s)', case when v_txt is null then 'OK' else 'FALLA' end, coalesce(v_txt, 'null'));
+
+  delete from public.photos where id = v_photo;
+  select count(*) into v_n from public.storage_purge_queue where event_id = v_event and processed_at is null;
+  v_log := v_log || format(E'\n[%s] borrar una foto la encola para Cloudinary (%s en cola)', case when v_n >= 1 then 'OK' else 'FALLA' end, v_n);
+
+  delete from public.events where id = v_event;
+  select count(*) into v_n from public.storage_purge_queue where event_id = v_event and asset_url like 'cloudinary-folder:%';
+  v_log := v_log || format(E'\n[%s] borrar el evento encola su carpeta (%s)', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
+
   -- Resumen corto (la API trunca mensajes largos): conteos + líneas que no son [OK].
   raise exception E'SMOKE RESULT: ok=% fallas=%\n%',
     (select count(*) from regexp_split_to_table(v_log, E'\n') l where l like '[OK]%'),

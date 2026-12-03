@@ -30,12 +30,43 @@ export type PrintOrientation = 'PORTRAIT' | 'LANDSCAPE' | 'SQUARE';
  */
 export const PRINT_10X15 = { longSide: 1844, shortSide: 1240 } as const;
 
+export interface EventArchive {
+  eventId: string;
+  total: number;
+  parts: { url: string; count: number; reused: boolean }[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class CloudinaryService {
   private readonly _supabase = inject(SupabaseService);
   private readonly cloudName = environment.cloudinary?.cloudName || 'gocam360';
+
+  /**
+   * Pide al servidor el ZIP del álbum (Cloudinary generate_archive) y dispara
+   * la descarga de cada parte. No descarga fotos en el navegador.
+   *   · { token }   → galería pública (solo fotos aprobadas)
+   *   · { eventId } → operador del evento
+   */
+  async downloadEventArchive(target: { token: string } | { eventId: string }): Promise<EventArchive> {
+    const { data, error } = await this._supabase.client.functions.invoke<EventArchive>('event-archive', {
+      body: target,
+    });
+    if (error || !data?.parts?.length) {
+      throw new Error((await this.readFunctionError(error)) || 'No se pudo generar el ZIP');
+    }
+    for (const [i, part] of data.parts.entries()) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 1200)); // el navegador pide permiso para descargas múltiples
+      const a = document.createElement('a');
+      a.href = part.url; // application/zip: el navegador lo descarga sin navegar
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    return data;
+  }
 
   /**
    * Sube una imagen (File, Blob o Data URL) a Cloudinary con una firma emitida

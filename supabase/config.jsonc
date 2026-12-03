@@ -465,6 +465,12 @@
     // },
   },
 
+  // Funciones llamadas desde la base (pg_net) con x-internal-secret, sin JWT.
+  "functions": {
+    "cloudinary-purge": { "verify_jwt": false },
+    "whatsapp-notify": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

@@ -183,6 +183,9 @@
 
           @if (item.status === 'PENDING') {
           <div class="flex items-center gap-1.5">
+            @if (item.printError) {
+            <span class="text-[10px] font-bold text-rose-400 max-w-[9rem] truncate" [title]="item.printError">⚠ {{ item.printError }}</span>
+            }
             <button type="button" (click)="changeStatus(item.id, 'CANCELLED')"
               class="px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-semibold cursor-pointer">
               Rechazar
@@ -194,6 +197,9 @@
             </button>
           </div>
           } @else if (item.status === 'PRINTING') {
+          @if (item.agentId) {
+          <span class="text-[11px] font-bold text-sky-400 font-mono animate-pulse" [title]="'Agente: ' + item.agentId">🖨 Imprimiendo…</span>
+          }
           <button type="button" (click)="changeStatus(item.id, 'PRINTED')"
             class="px-3.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs hover:bg-emerald-500/20 transition-all cursor-pointer flex items-center gap-1">
             <span>✓ Marcar Entregado</span>
@@ -201,9 +207,14 @@
           } @else if (item.status === 'PRINTED') {
           <div class="flex items-center gap-1.5">
             <span class="text-[11px] font-bold text-emerald-400 font-mono">✓ Impreso</span>
+            @if (item.notifyStatus === 'SENT') {
+            <span class="text-[11px] font-bold text-emerald-300" title="Aviso automático enviado por WhatsApp">✓ Avisado</span>
+            } @else if (item.notifyStatus === 'FAILED') {
+            <span class="text-[11px] font-bold text-rose-400" [title]="item.notifyError || ''">⚠ Aviso falló</span>
+            }
             <button type="button" (click)="notifyGuestWhatsApp(item)"
               class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs font-bold transition-all cursor-pointer flex items-center gap-1 border border-emerald-500/30">
-              <span>💬 WhatsApp</span>
+              <span>💬 {{ item.notifyStatus === 'SENT' ? 'Reenviar' : 'WhatsApp' }}</span>
             </button>
           </div>
           }
@@ -295,7 +306,7 @@
                 } @else if (item.status === 'PRINTED') {
                 <button (click)="notifyGuestWhatsApp(item)"
                   class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 font-bold text-[10px] cursor-pointer flex items-center gap-1">
-                  <span>💬 WhatsApp</span>
+                  <span>💬 {{ item.notifyStatus === 'SENT' ? '✓ Avisado' : 'WhatsApp' }}</span>
                 </button>
                 }
               </div>

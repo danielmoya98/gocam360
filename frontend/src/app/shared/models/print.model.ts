@@ -35,4 +35,10 @@ export interface PrintRequestItemDto {
   updatedAt?: string | Date;
   photo: PrintRequestPhotoDto;
   eventTitle?: string;
+  /** WhatsApp automático: QUEUED → SENT | FAILED | MANUAL (sin API: usar wa.me) */
+  notifyStatus?: 'QUEUED' | 'SENT' | 'FAILED' | 'MANUAL' | null;
+  notifyError?: string | null;
+  /** Agente de impresión que tomó el trabajo y último error de impresión */
+  agentId?: string | null;
+  printError?: string | null;
 }

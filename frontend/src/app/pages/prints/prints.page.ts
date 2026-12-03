@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import JSZip from 'jszip';
 import { ToastService } from '../../shared/services/toast.service';
+import { CloudinaryService } from '../../core/services/cloudinary.service';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { KpiCardComponent } from '../../shared/ui/kpi-card/kpi-card.component';
@@ -29,6 +29,7 @@ export class PrintsPage implements OnInit, OnDestroy {
   private readonly _eventsService = inject(EventsService);
   private readonly _printsService = inject(PrintsService);
   private readonly _toastService = inject(ToastService);
+  private readonly _cloudinary = inject(CloudinaryService);
 
   private realtimeSubscription?: RealtimeChannel;
 
@@ -293,7 +294,7 @@ export class PrintsPage implements OnInit, OnDestroy {
     this.isZipModalOpen.set(false);
   }
 
-  // Descargar ZIP con todas las fotos del evento seleccionado
+  // Descargar ZIP con todas las fotos del evento (generado en Cloudinary)
   async downloadEventZip(): Promise<void> {
     const ev = this.selectedZipEvent();
     if (!ev) {
@@ -301,61 +302,19 @@ export class PrintsPage implements OnInit, OnDestroy {
       return;
     }
 
-    const eventPrints = this.printRequests().filter((r) => r.eventId === ev.id || (r.photo as any)?.eventId === ev.id);
-    const photoUrls = eventPrints.map((r) => r.photo.storagePath).filter(Boolean);
-
-    if (photoUrls.length === 0) {
-      this._toastService.info('Evento sin fotos', `El evento "${ev.title}" aún no cuenta con fotografías disponibles.`);
-      return;
-    }
-
     this.isGeneratingZip.set(true);
-    this.zipProgressText.set(`Descargando 0/${photoUrls.length} fotos...`);
-
+    this.zipProgressText.set('Generando el ZIP en el servidor…');
     try {
-      const zip = new JSZip();
-      const folderName = (ev.title || ev.name).replace(/[^a-zA-Z0-9_-]/g, '_');
-      const imgFolder = zip.folder(folderName) || zip;
-
-      let downloadedCount = 0;
-      for (let i = 0; i < photoUrls.length; i++) {
-        const url = photoUrls[i];
-        this.zipProgressText.set(`Procesando foto ${i + 1}/${photoUrls.length}...`);
-
-        try {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error('Error de red');
-          const blob = await response.blob();
-          const filename = `foto_${i + 1}_${Date.now()}.jpg`;
-          imgFolder.file(filename, blob);
-          downloadedCount++;
-        } catch {
-          // Continuar con las demás fotos si alguna falla
-        }
-      }
-
-      if (downloadedCount === 0) {
-        throw new Error('No se pudieron descargar imágenes');
-      }
-
-      this.zipProgressText.set('Comprimiendo archivo ZIP...');
-      const content = await zip.generateAsync({ type: 'blob' });
-
-      const downloadUrl = URL.createObjectURL(content);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = `${folderName}_fotos_360.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(downloadUrl);
-
-      this.isGeneratingZip.set(false);
-      this._toastService.success('ZIP Generado', `Se descargaron ${downloadedCount} fotos del evento "${ev.title}".`);
+      const archive = await this._cloudinary.downloadEventArchive({ eventId: ev.id });
+      this._toastService.success(
+        'ZIP Generado',
+        `${archive.total} fotos del evento "${ev.title || ev.name}"${archive.parts.length > 1 ? ` en ${archive.parts.length} archivos` : ''}.`
+      );
       this.closeZipModal();
-    } catch {
+    } catch (err: any) {
+      this._toastService.error('Error al descargar', err?.message || 'No se pudieron descargar las fotos.');
+    } finally {
       this.isGeneratingZip.set(false);
-      this._toastService.error('Error al descargar', 'No se pudieron descargar las fotos. Verifica tu conexión.');
     }
   }
 

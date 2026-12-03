@@ -31,3 +31,8 @@ Thumbs.db
 # Playwright / e2e
 test-results/
 playwright-report/
+
+# Agente de impresión: copias locales y PDFs de prueba
+print-agent/impresiones/
+print-agent/pdf/
+print-agent/e2e-*/

@@ -15,6 +15,10 @@ export interface PurgeResultDto {
   expiredEventsCount: number;
   deletedPhotosCount: number;
   executedAt: string | Date;
+  /** Assets que siguen en la cola de borrado de Cloudinary */
+  pendingAssets?: number;
+  /** true si se pidió a la Edge Function cloudinary-purge que procese la cola */
+  cloudinaryPurgeRequested?: boolean;
 }
 
 @Injectable({
