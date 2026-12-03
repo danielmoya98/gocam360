@@ -154,7 +154,7 @@ export class SettingsService {
     if (message.includes('brand_support_whatsapp')) return 'El WhatsApp debe tener solo dígitos (6 a 20), con + opcional.';
     if (message.includes('brand_website')) return 'El sitio web debe empezar con http:// o https://.';
     if (message.includes('brand_instagram')) return 'El usuario de Instagram no es válido.';
-    if (message.includes('brand_primary_color')) return 'El color debe ser hexadecimal, p. ej. #7C3AED.';
+    if (message.includes('brand_primary_color')) return 'El color debe ser hexadecimal, p. ej. #6C5CFF.';
     if (message.includes('brand_logo_url')) return 'El logo debe ser una URL https://.';
     if (message.includes('brand_name')) return 'El nombre debe tener entre 1 y 40 caracteres.';
     return message || 'No se pudo guardar la marca.';

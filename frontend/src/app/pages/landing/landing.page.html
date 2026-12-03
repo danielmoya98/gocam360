@@ -1,264 +1,259 @@
-<div class="landing min-h-screen bg-[#0D0F17] text-[#EEF0F6] font-sans">
+<div class="landing">
 
   <!-- Navegación -->
-  <header class="absolute inset-x-0 top-0 z-30">
-    <nav class="max-w-7xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between gap-6" aria-label="Principal">
+  <header class="nav" [class.is-solid]="scrolled()">
+    <nav class="wrap h-16 sm:h-20 flex items-center justify-between gap-6" aria-label="Principal">
       <a routerLink="/producto" class="flex items-center gap-3 min-w-0">
         <app-brand-mark size="sm" />
         <span class="font-display font-bold text-lg tracking-tight truncate">{{ brand().name }}</span>
       </a>
-      <div class="hidden lg:flex items-center gap-8 text-sm text-white/70">
-        <a href="#como-funciona" class="hover:text-white transition-colors">Cómo funciona</a>
-        <a href="#muro" class="hover:text-white transition-colors">Muro en vivo</a>
-        <a href="#videos" class="hover:text-white transition-colors">Videos 360°</a>
-        <a href="#eventos" class="hover:text-white transition-colors">Para quién</a>
+      <div class="hidden lg:flex items-center gap-8 text-sm text-[var(--muted)]">
+        <a href="#como-funciona" (click)="go($event, 'como-funciona')" class="nav-link">Cómo funciona</a>
+        <a href="#muro" (click)="go($event, 'muro')" class="nav-link">Muro en vivo</a>
+        <a href="#impresion" (click)="go($event, 'impresion')" class="nav-link">Impresión</a>
+        <a href="#eventos" (click)="go($event, 'eventos')" class="nav-link">Para quién</a>
       </div>
       <div class="flex items-center gap-2">
-        <a routerLink="/login" class="hidden sm:inline-flex h-10 px-4 items-center rounded-full text-sm text-white/80 hover:text-white transition-colors">Ingresar</a>
-        @if (contactUrl(); as url) {
-          <a [href]="url" target="_blank" rel="noopener" class="h-10 px-5 inline-flex items-center rounded-full bg-white text-[#0D0F17] text-sm font-semibold hover:bg-white/90 transition-colors">Pedir una demo</a>
-        } @else {
-          <a href="#contacto" class="h-10 px-5 inline-flex items-center rounded-full bg-white text-[#0D0F17] text-sm font-semibold hover:bg-white/90 transition-colors">Pedir una demo</a>
-        }
+        <a routerLink="/login" class="hidden sm:inline-flex h-10 px-4 items-center rounded-full text-sm text-[var(--muted)] hover:text-white transition-colors">Ingresar</a>
+        <a href="#contacto" (click)="go($event, 'contacto')" class="btn-primary h-10 px-5 text-sm">Pedir una demo</a>
       </div>
     </nav>
   </header>
 
-  <!-- Portada -->
-  <section class="relative min-h-[100svh] flex items-center overflow-hidden">
-    <img [src]="img.hero" alt="" class="absolute inset-0 w-full h-full object-cover object-center opacity-55" fetchpriority="high" />
-    <div class="absolute inset-0 bg-[linear-gradient(100deg,#0D0F17_0%,#0D0F17f0_38%,#0D0F1799_62%,#0D0F1733_100%)]"></div>
-    <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0D0F17] to-transparent"></div>
+  <!-- Portada: titular gigante sobre un muro de fotos inclinado en 3D -->
+  <section class="hero" appScrollProgress="exit" appPointerTilt>
+    <div class="hero-stage" aria-hidden="true">
+      <div class="hero-wall">
+        @for (col of heroColumns; track $index) {
+          <div class="hero-col" [class.is-reverse]="col.reverse" [style.--dur]="col.duration + 's'">
+            @for (src of col.imgs; track $index) {
+              <img [src]="src" alt="" class="hero-card" [attr.fetchpriority]="$index < 3 ? 'high' : null" />
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <div class="hero-shade" aria-hidden="true"></div>
 
-    <div class="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 pt-28 pb-20 grid lg:grid-cols-12 gap-14 items-center">
-      <div class="lg:col-span-6 space-y-8">
-        <h1 class="font-display font-extrabold text-[clamp(2.6rem,6vw,4.9rem)] leading-[0.95] tracking-[-0.035em] text-balance">
-          La foto de la fiesta, impresa antes de que termine la canción.
-        </h1>
-        <p class="text-lg text-white/70 leading-relaxed max-w-[34rem]">
-          Tus invitados escanean un QR, se toman la foto con el marco del evento y la ven en la pantalla del salón.
-          Segundos después sale en papel 10x15 y les llega un WhatsApp para retirarla.
+    <div class="hero-copy wrap">
+      <h1 class="headline">
+        <span class="line"><span style="--i: 0">Cada foto</span></span>
+        <span class="line"><span style="--i: 1">de la fiesta,</span></span>
+        <span class="line"><span style="--i: 2">en papel.</span></span>
+      </h1>
+      <div class="hero-sub">
+        <p>
+          Los invitados escanean un QR, se toman la foto con el marco del evento y la ven en la pantalla del salón.
+          Segundos después sale impresa en 10x15 y les llega un WhatsApp para retirarla.
         </p>
         <div class="flex flex-wrap items-center gap-3">
-          @if (contactUrl(); as url) {
-            <a [href]="url" target="_blank" rel="noopener" class="h-12 px-7 inline-flex items-center gap-2 rounded-full bg-brand text-white font-semibold shadow-[0_12px_40px_-12px_var(--color-brand)] hover:brightness-110 transition">
-              <app-icon name="phone" class="w-4 h-4" />
-              Pedir una demo por WhatsApp
-            </a>
-          } @else {
-            <a href="#contacto" class="h-12 px-7 inline-flex items-center rounded-full bg-brand text-white font-semibold hover:brightness-110 transition">Pedir una demo</a>
-          }
-          <a href="#como-funciona" class="h-12 px-6 inline-flex items-center rounded-full border border-white/20 text-white/90 hover:bg-white/10 transition-colors">Ver cómo funciona</a>
-        </div>
-        <dl class="grid grid-cols-3 gap-6 max-w-md pt-4 border-t border-white/10">
-          <div><dt class="text-xs text-white/50">Papel</dt><dd class="font-display text-xl font-bold mt-1">10x15</dd></div>
-          <div><dt class="text-xs text-white/50">Resolución</dt><dd class="font-display text-xl font-bold mt-1">300 dpi</dd></div>
-          <div><dt class="text-xs text-white/50">App para invitados</dt><dd class="font-display text-xl font-bold mt-1">Ninguna</dd></div>
-        </dl>
-      </div>
-
-      <!-- Composición: celular del invitado + impresora sacando la copia -->
-      <div class="lg:col-span-6 relative h-[560px] hidden md:block" aria-hidden="true">
-        <!-- Celular -->
-        <div class="phone absolute left-[6%] top-4 w-[250px] h-[510px] rounded-[2.6rem] bg-[#05060a] p-2.5 shadow-[0_40px_80px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/15">
-          <div class="relative w-full h-full rounded-[2.1rem] overflow-hidden bg-[#111]">
-            <img [src]="img.phone" alt="" class="absolute inset-0 w-full h-full object-cover" />
-            <!-- Marco del evento -->
-            <div class="absolute inset-3 rounded-2xl border-[6px] border-white/90"></div>
-            <div class="absolute left-0 right-0 bottom-[88px] text-center">
-              <p class="font-display text-white text-lg font-bold drop-shadow">Ana y Luis</p>
-              <p class="text-white/80 text-[11px]">12 de diciembre</p>
-            </div>
-            <div class="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-black/60 to-transparent flex items-start justify-center pt-3">
-              <span class="w-20 h-5 rounded-full bg-black"></span>
-            </div>
-            <div class="absolute bottom-0 inset-x-0 h-[84px] bg-black/70 backdrop-blur flex items-center justify-around px-4">
-              <span class="w-9 h-9 rounded-lg overflow-hidden ring-2 ring-white/40"><img [src]="img.print" alt="" class="w-full h-full object-cover" /></span>
-              <span class="shutter w-14 h-14 rounded-full border-4 border-white flex items-center justify-center"><span class="w-10 h-10 rounded-full bg-white"></span></span>
-              <span class="h-9 px-3 rounded-full bg-brand text-white text-[11px] font-semibold flex items-center">Imprimir</span>
-            </div>
-            <div class="flash absolute inset-0 bg-white pointer-events-none"></div>
-          </div>
-        </div>
-
-        <!-- Impresora -->
-        <div class="absolute right-0 bottom-6 w-[360px]">
-          <div class="print-window relative h-[250px] overflow-hidden">
-            <figure class="print absolute left-1/2 bottom-0 w-[300px] bg-white p-2.5 pb-3 rounded-sm shadow-[0_30px_60px_-20px_rgb(0_0_0/0.7)]">
-              <img [src]="img.print" alt="" class="w-full aspect-[3/2] object-cover" />
-              <figcaption class="flex items-baseline justify-between pt-2 px-0.5 text-[#141726]">
-                <span class="font-display font-bold text-sm">Ana y Luis</span>
-                <span class="text-[10px] text-[#141726]/60">12 de diciembre</span>
-              </figcaption>
-            </figure>
-          </div>
-          <div class="relative h-24 rounded-2xl bg-gradient-to-b from-[#2a2d3a] to-[#171923] ring-1 ring-white/10 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)]">
-            <div class="absolute left-6 right-6 top-0 h-2 rounded-b-md bg-black/80"></div>
-            <div class="absolute left-6 bottom-5 flex items-center gap-2 text-[11px] text-white/60">
-              <span class="led w-2 h-2 rounded-full bg-emerald-400"></span>
-              Imprimiendo para Carla
-            </div>
-            <div class="absolute right-6 bottom-5 text-[11px] text-white/40 font-mono">10x15</div>
-          </div>
+          <a href="#contacto" (click)="go($event, 'contacto')" class="btn-primary h-12 px-7">Pedir una demo</a>
+          <a href="#como-funciona" (click)="go($event, 'como-funciona')" class="btn-ghost h-12 px-6">Ver cómo funciona</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Cómo funciona (es una secuencia real: va numerada) -->
-  <section id="como-funciona" class="relative max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-32">
-    <div class="max-w-2xl space-y-4">
-      <h2 class="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02]">De la pista de baile a la mesa de fotos, en cinco pasos.</h2>
-      <p class="text-white/60 text-lg">Tu equipo solo cambia el papel. El resto pasa solo.</p>
+  <!-- Marquesina: lo que pasa en una noche -->
+  <section class="py-24 sm:py-32 overflow-hidden" aria-labelledby="t-noche">
+    <div class="wrap mb-14 grid lg:grid-cols-12 gap-6 items-end">
+      <h2 id="t-noche" class="section-title lg:col-span-7" appReveal="up">Una noche deja cientos de fotos. Ninguna se queda en el celular.</h2>
+      <p class="lg:col-span-5 text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="120">
+        Cada foto que toman tus invitados termina en tres lugares a la vez: la pantalla del salón, el álbum del anfitrión y el papel.
+      </p>
     </div>
-    <ol class="mt-16 grid md:grid-cols-5 gap-px bg-white/10 rounded-3xl overflow-hidden">
-      @for (step of steps; track step.title; let i = $index) {
-        <li class="bg-[#0D0F17] p-7 space-y-4">
-          <span class="font-display text-5xl font-extrabold text-brand/90 leading-none">{{ i + 1 }}</span>
-          <h3 class="font-display text-lg font-semibold leading-snug">{{ step.title }}</h3>
-          <p class="text-sm text-white/55 leading-relaxed">{{ step.text }}</p>
-        </li>
+    <div class="marquee-stack" appReveal="blur">
+      @for (row of marquee; track $index) {
+        <div class="marquee" [class.is-reverse]="row.reverse">
+          <div class="marquee-track">
+            @for (src of row.imgs; track $index) {
+              <img [src]="src" alt="" loading="lazy" class="marquee-card" [class.is-wide]="row.wide" />
+            }
+          </div>
+        </div>
       }
-    </ol>
+    </div>
   </section>
 
-  <!-- Muro en vivo -->
-  <section id="muro" class="relative py-24 sm:py-32 bg-[#F5F6F9] text-[#141726]">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-14 items-center">
-      <div class="lg:col-span-4 space-y-5">
-        <h2 class="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02]">Una pantalla que se llena sola.</h2>
-        <p class="text-lg text-[#141726]/70 leading-relaxed">
-          Proyecta el muro en el salón y mira cómo entra cada foto nueva. Si prefieres revisar antes, actívale la moderación:
-          solo aparece lo que apruebas.
+  <!-- Cómo funciona: el celular al centro y un carrusel 3D que gira con el scroll -->
+  <section id="como-funciona" class="story" appScrollProgress="sticky" (progress)="onStoryProgress($event)" aria-labelledby="t-como">
+    <div class="story-sticky">
+      <div class="wrap w-full grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-4 order-2 lg:order-1">
+          <h2 id="t-como" class="section-title mb-8 hidden lg:block">Así se vive en la mesa de fotos</h2>
+          <ol class="story-steps">
+            @for (step of steps; track $index) {
+              <li [class.is-active]="activeStep() === $index" [attr.aria-current]="activeStep() === $index ? 'step' : null">
+                <span class="story-num">{{ $index + 1 }}</span>
+                <div>
+                  <h3>{{ step.title }}</h3>
+                  <p>{{ step.text }}</p>
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+
+        <div class="lg:col-span-8 order-1 lg:order-2 story-scene" aria-hidden="true">
+          <div class="carousel">
+            @for (src of carousel; track $index) {
+              <img [src]="src" alt="" loading="lazy" class="carousel-card" [style.--i]="$index" [style.--n]="carousel.length" />
+            }
+          </div>
+
+          <div class="phone">
+            <div class="phone-screen">
+              <!-- 1. Registro -->
+              <div class="screen" [class.is-active]="activeStep() === 0">
+                <img [src]="screens.join" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 blur-[2px]" loading="lazy" />
+                <div class="relative h-full flex flex-col justify-end p-4 gap-2.5 bg-gradient-to-t from-black/90 via-black/40">
+                  <p class="font-display font-bold text-lg leading-tight">XV de Sofía</p>
+                  <div class="field">Tu nombre</div>
+                  <div class="field">Tu WhatsApp</div>
+                  <div class="h-9 rounded-xl bg-brand text-[12px] font-semibold grid place-items-center">Entrar al evento</div>
+                </div>
+              </div>
+              <!-- 2. Cámara con marco -->
+              <div class="screen" [class.is-active]="activeStep() === 1">
+                <img [src]="screens.camera" alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                <div class="absolute inset-3 border-[6px] border-white/90 rounded-md"></div>
+                <p class="absolute top-6 inset-x-0 text-center font-display font-bold text-[13px] drop-shadow">Sofía · 15</p>
+                <div class="absolute bottom-5 left-1/2 -ml-6 w-12 h-12 rounded-full border-4 border-white grid place-items-center">
+                  <span class="w-8 h-8 rounded-full bg-white shutter"></span>
+                </div>
+              </div>
+              <!-- 3. Muro -->
+              <div class="screen bg-[#0b0a18] p-2.5" [class.is-active]="activeStep() === 2">
+                <div class="grid grid-cols-2 gap-1.5 h-full">
+                  @for (src of screens.wall; track $index) {
+                    <img [src]="src" alt="" loading="lazy" class="w-full h-full object-cover rounded-md wall-pop" [style.--i]="$index" />
+                  }
+                </div>
+              </div>
+              <!-- 4. Impresión -->
+              <div class="screen bg-[#0b0a18] grid place-items-center p-4" [class.is-active]="activeStep() === 3">
+                <div class="w-full bg-white p-1.5 pb-5 rounded-sm shadow-2xl rotate-[-4deg] print-drop">
+                  <img [src]="screens.print" alt="" loading="lazy" class="w-full aspect-[3/2] object-cover" />
+                  <p class="text-[9px] text-neutral-700 text-center mt-1.5 font-semibold">XV de Sofía · 14.06</p>
+                </div>
+                <p class="text-[11px] text-[var(--muted)] mt-4">Impresa · 10x15</p>
+              </div>
+              <!-- 5. Aviso -->
+              <div class="screen bg-[#0b0a18] flex flex-col justify-end p-3 gap-2" [class.is-active]="activeStep() === 4">
+                <div class="absolute top-0 inset-x-0 pt-7 pb-3 px-3 flex items-center gap-2 border-b border-white/10 bg-[#120f26]">
+                  <app-brand-mark size="sm" />
+                  <div class="min-w-0">
+                    <p class="text-[12px] font-semibold truncate">{{ brand().name }}</p>
+                    <p class="text-[10px] text-[var(--muted)]">Mesa de fotos</p>
+                  </div>
+                </div>
+                <div class="bubble">
+                  ¡Hola Camila! 🎉 Tu fotografía del evento <b>XV de Sofía</b> ya está impresa y lista para retirar en la mesa de fotos.
+                </div>
+                <p class="text-[10px] text-[var(--muted)] text-right pr-1">21:47 ✓✓</p>
+              </div>
+            </div>
+          </div>
+          <div class="phone-glow"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Muro en vivo: la pantalla se endereza al entrar -->
+  <section id="muro" class="py-24 sm:py-36 overflow-hidden" aria-labelledby="t-muro">
+    <div class="wrap grid lg:grid-cols-12 gap-14 items-center">
+      <div class="lg:col-span-4 space-y-6">
+        <h2 id="t-muro" class="section-title" appReveal="up">La pantalla del salón, siempre con fotos nuevas</h2>
+        <p class="text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="100">
+          Proyecta el muro desde cualquier navegador. Cada foto aprobada entra arriba y empuja a las demás, en segundos.
         </p>
-        <ul class="space-y-3 text-[15px]">
-          <li class="flex gap-3"><app-icon name="check" class="w-5 h-5 text-brand shrink-0 mt-0.5" /> Se abre en cualquier navegador o smart TV</li>
-          <li class="flex gap-3"><app-icon name="check" class="w-5 h-5 text-brand shrink-0 mt-0.5" /> Los invitados dan “me gusta” desde su celular</li>
-          <li class="flex gap-3"><app-icon name="check" class="w-5 h-5 text-brand shrink-0 mt-0.5" /> Incluye los videos 360° del evento</li>
+        <ul class="space-y-3 text-sm" appReveal="up" [revealDelay]="200">
+          <li class="flex gap-3"><app-icon name="check" class="w-4 h-4 mt-0.5 text-brand shrink-0" /> Moderación opcional antes de mostrar.</li>
+          <li class="flex gap-3"><app-icon name="check" class="w-4 h-4 mt-0.5 text-brand shrink-0" /> Los invitados dan me gusta desde su celular.</li>
+          <li class="flex gap-3"><app-icon name="check" class="w-4 h-4 mt-0.5 text-brand shrink-0" /> El QR para entrar, siempre en pantalla.</li>
         </ul>
       </div>
 
-      <div class="lg:col-span-8" aria-label="Ejemplo del muro en vivo">
-        <div class="rounded-[1.75rem] bg-[#0D0F17] p-3 shadow-[0_50px_100px_-40px_rgb(13_15_23/0.6)]">
-          <div class="rounded-2xl overflow-hidden bg-[#141726]">
-            <div class="flex items-center justify-between px-5 h-12 text-white">
-              <div class="flex items-center gap-2.5">
-                <app-brand-mark size="sm" />
-                <span class="font-display font-semibold text-sm">Ana y Luis</span>
+      <div class="lg:col-span-8 monitor-scene" appScrollProgress="enter" aria-hidden="true">
+        <div class="monitor">
+          <div class="monitor-screen">
+            @for (tile of wall(); track tile.key; let i = $index) {
+              <div class="wall-tile" [class.is-big]="i === 0" [class.is-fresh]="tile.fresh">
+                <img [src]="tile.src" alt="" />
               </div>
-              <span class="flex items-center gap-2 text-xs text-white/70"><span class="led w-2 h-2 rounded-full bg-rose-500"></span>En vivo</span>
-            </div>
-            <div class="grid grid-cols-3 grid-rows-2 gap-2 p-2 h-[420px]">
-              @for (tile of wall(); track tile.key; let i = $index) {
-                <div class="wall-tile relative overflow-hidden rounded-lg bg-white/5" [class.row-span-2]="i === 0" [class.fresh]="tile.fresh">
-                  <img [src]="tile.src" alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-                </div>
-              }
+            }
+            <div class="wall-qr">
+              <app-icon name="qr" class="w-7 h-7" />
+              <span>Escanea y súmate</span>
             </div>
           </div>
         </div>
-        <div class="mx-auto w-40 h-6 bg-gradient-to-b from-[#c9ccd6] to-[#e7e9ef] [clip-path:polygon(20%_0,80%_0,100%_100%,0_100%)]"></div>
+        <div class="monitor-neck"></div>
+        <div class="monitor-base"></div>
       </div>
     </div>
   </section>
 
-  <!-- Panel del operador -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-32 grid lg:grid-cols-12 gap-14 items-center">
-    <div class="lg:col-span-7 order-2 lg:order-1" aria-label="Ejemplo de la cola de impresión">
-      <div class="rounded-2xl bg-[#141726] ring-1 ring-white/10 overflow-hidden shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)]">
-        <div class="flex items-center gap-2 px-4 h-11 border-b border-white/10">
-          <span class="w-3 h-3 rounded-full bg-white/15"></span><span class="w-3 h-3 rounded-full bg-white/15"></span><span class="w-3 h-3 rounded-full bg-white/15"></span>
-          <span class="ml-3 text-xs text-white/50">Impresiones</span>
-        </div>
-        <div class="p-4 space-y-2.5">
-          @for (job of [
-            { name: 'Carla Méndez', state: 'Imprimiendo', tone: 'bg-amber-400/15 text-amber-300', img: img.print },
-            { name: 'Diego Rojas', state: 'En cola', tone: 'bg-white/10 text-white/70', img: img.birthday },
-            { name: 'Lucía Vargas', state: 'Impresa y avisada', tone: 'bg-emerald-400/15 text-emerald-300', img: img.wedding },
-            { name: 'Mateo Paz', state: 'Impresa y avisada', tone: 'bg-emerald-400/15 text-emerald-300', img: img.corporate }
-          ]; track job.name) {
-            <div class="flex items-center gap-4 p-3 rounded-xl bg-white/[0.03] ring-1 ring-white/5">
-              <img [src]="job.img" alt="" class="w-16 h-11 rounded-md object-cover" />
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-semibold truncate">{{ job.name }}</p>
-                <p class="text-xs text-white/45">Mesa de fotos, copia 10x15</p>
-              </div>
-              <span class="text-xs font-medium px-2.5 py-1 rounded-full {{ job.tone }}">{{ job.state }}</span>
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-    <div class="lg:col-span-5 order-1 lg:order-2 space-y-5">
-      <h2 class="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02]">La impresora trabaja sola. Tu equipo atiende a la gente.</h2>
-      <p class="text-lg text-white/65 leading-relaxed">
-        Un agente en la laptop de la mesa toma cada pedido, lo imprime a sangre completa y marca la copia como lista.
-        Si algo falla, vuelve a la cola con el motivo. Cada invitado tiene su límite de copias, así que nadie se lleva veinte.
-      </p>
-    </div>
-  </section>
-
-  <!-- Videos 360° -->
-  <section id="videos" class="relative overflow-hidden">
-    <img [src]="img.video" alt="" class="absolute inset-0 w-full h-full object-cover opacity-60" loading="lazy" />
-    <div class="absolute inset-0 bg-gradient-to-r from-[#0D0F17] via-[#0D0F17]/85 to-[#0D0F17]/30"></div>
-    <div class="relative max-w-7xl mx-auto px-5 sm:px-8 py-28 sm:py-40 grid lg:grid-cols-2 gap-10">
-      <div class="space-y-6">
-        <h2 class="font-display text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[0.98]">Videos 360° en cámara lenta, con un QR para llevárselos.</h2>
-        <p class="text-lg text-white/70 leading-relaxed max-w-xl">
-          Sube el video de la plataforma giratoria y le aplicamos el efecto del evento y tu logo. Muestras el QR en la pantalla
-          y el invitado lo descarga en su celular.
+  <!-- Impresión: la copia sale de la impresora cada vez que entras a la sección -->
+  <section id="impresion" class="py-24 sm:py-32" aria-labelledby="t-print">
+    <div class="wrap grid lg:grid-cols-12 gap-14 items-center">
+      <div class="lg:col-span-6 lg:order-2 space-y-6">
+        <h2 id="t-print" class="section-title" appReveal="up">Una copia de 10x15 lista para llevarse</h2>
+        <p class="text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="100">
+          La laptop de la mesa recibe cada pedido y lo imprime en la impresora térmica a 300 dpi, centrando las caras.
+          El texto del evento va en la foto y, si quieres, un fondo temático detrás de los invitados.
         </p>
-        <div class="flex flex-wrap gap-2">
-          <span class="h-9 px-4 inline-flex items-center rounded-full bg-white/10 ring-1 ring-white/15 text-sm">Cámara lenta</span>
-          <span class="h-9 px-4 inline-flex items-center rounded-full bg-white/10 ring-1 ring-white/15 text-sm">Boomerang</span>
-          <span class="h-9 px-4 inline-flex items-center rounded-full bg-white/10 ring-1 ring-white/15 text-sm">Logo de tu marca</span>
+        <p class="text-[var(--muted)] leading-relaxed" appReveal="up" [revealDelay]="180">
+          Tú decides cuántas copias puede pedir cada invitado. Cuando la foto está lista, le llega un WhatsApp.
+        </p>
+      </div>
+      <div class="lg:col-span-6 lg:order-1 printer-scene" appReveal="scale" aria-hidden="true">
+        <div class="printer">
+          <div class="printer-light"></div>
+          <div class="printer-slot"></div>
+        </div>
+        <div class="print-out">
+          <div class="print-paper">
+            <img [src]="img.print" alt="" loading="lazy" />
+            <p>Boda de Ana y Luis · 2026</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Lo que viene incluido -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-32">
-    <div class="grid lg:grid-cols-12 gap-14">
-      <div class="lg:col-span-4 space-y-5 lg:sticky lg:top-10 self-start">
-        <h2 class="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02]">Todo lo que pasa después del flash.</h2>
-        <div class="rounded-2xl overflow-hidden">
-          <img [src]="img.gallery" alt="Pared con fotos instantáneas de un evento" class="w-full aspect-[4/3] object-cover" loading="lazy" />
-        </div>
+  <!-- Videos 360°: tarjetas en abanico -->
+  <section class="py-24 sm:py-32 overflow-hidden" aria-labelledby="t-video">
+    <div class="wrap grid lg:grid-cols-12 gap-14 items-center">
+      <div class="lg:col-span-5 space-y-6">
+        <h2 id="t-video" class="section-title" appReveal="up">Videos 360° con tu logo encima</h2>
+        <p class="text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="100">
+          Sube los videos de la plataforma giratoria con cámara lenta o bumerán. El invitado escanea un QR y se lo lleva al celular.
+        </p>
       </div>
-      <dl class="lg:col-span-8 grid sm:grid-cols-2 gap-x-10 gap-y-12 content-start">
-        @for (f of features; track f.title) {
-          <div class="space-y-3 group">
-            <dt class="flex items-center gap-3">
-              <span class="w-10 h-10 rounded-xl bg-white/[0.06] ring-1 ring-white/10 flex items-center justify-center text-brand">
-                <app-icon [name]="f.icon" class="w-5 h-5" />
-              </span>
-              <span class="font-display text-xl font-semibold">{{ f.title }}</span>
-            </dt>
-            <dd class="text-white/60 leading-relaxed">{{ f.text }}</dd>
+      <div class="lg:col-span-7 fan" appReveal="none" aria-hidden="true">
+        @for (src of img.videos; track $index) {
+          <div class="fan-card" [style.--i]="$index - 1">
+            <img [src]="src" alt="" loading="lazy" />
+            <span class="fan-play"><svg viewBox="0 0 24 24" class="w-5 h-5 ml-0.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
           </div>
         }
-      </dl>
+      </div>
     </div>
   </section>
 
-  <!-- Para quién -->
-  <section id="eventos" class="bg-[#F5F6F9] text-[#141726] py-24 sm:py-32">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 space-y-14">
-      <h2 class="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02] max-w-2xl">Hecho para las noches que la gente quiere guardar en papel.</h2>
-      <div class="grid md:grid-cols-3 gap-5">
-        @for (c of [
-          { title: 'Bodas', text: 'Un recuerdo impreso para cada mesa y el álbum completo para los novios al día siguiente.', src: img.wedding },
-          { title: 'Quinceañeras y cumpleaños', text: 'El muro en vivo se vuelve parte del show. Los videos 360° vuelan por WhatsApp.', src: img.birthday },
-          { title: 'Eventos de empresa', text: 'Fotos con la marca del cliente en el marco y en el texto impreso.', src: img.corporate }
-        ]; track c.title) {
-          <article class="group relative rounded-3xl overflow-hidden aspect-[4/5] bg-[#141726]">
-            <img [src]="c.src" [alt]="c.title" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading="lazy" />
-            <div class="absolute inset-0 bg-gradient-to-t from-[#0D0F17] via-[#0D0F17]/30 to-transparent"></div>
-            <div class="absolute inset-x-0 bottom-0 p-7 text-white space-y-2">
-              <h3 class="font-display text-2xl font-bold">{{ c.title }}</h3>
-              <p class="text-sm text-white/75 leading-relaxed">{{ c.text }}</p>
+  <!-- Para quién: paneles inclinados que se abren -->
+  <section id="eventos" class="py-24 sm:py-32" aria-labelledby="t-eventos">
+    <div class="wrap">
+      <h2 id="t-eventos" class="section-title max-w-3xl mb-12" appReveal="up">Hecho para fiestas que se recuerdan en papel</h2>
+      <div class="panels" appReveal="up" [revealDelay]="100">
+        @for (c of img.useCases; track c.title) {
+          <article class="panel" tabindex="0">
+            <img [src]="c.src" alt="" loading="lazy" />
+            <div class="panel-copy">
+              <h3>{{ c.title }}</h3>
+              <p>{{ c.text }}</p>
             </div>
           </article>
         }
@@ -266,40 +261,51 @@
     </div>
   </section>
 
-  <!-- Contacto -->
-  <section id="contacto" class="max-w-7xl mx-auto px-5 sm:px-8 py-28 sm:py-36">
-    <div class="relative rounded-[2rem] overflow-hidden bg-[#141726] ring-1 ring-white/10 px-8 sm:px-16 py-16 sm:py-20">
-      <div class="absolute -right-24 -top-24 w-[28rem] h-[28rem] rounded-full bg-brand/25 blur-3xl"></div>
-      <div class="relative grid lg:grid-cols-12 gap-10 items-end">
-        <div class="lg:col-span-8 space-y-5">
-          <h2 class="font-display text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[0.98]">¿Tienes un evento en camino?</h2>
-          <p class="text-lg text-white/70 max-w-xl">
-            Cuéntanos la fecha y cuántos invitados esperas. Te mostramos el sistema funcionando y armamos la propuesta.
-          </p>
-        </div>
-        <div class="lg:col-span-4 flex flex-col gap-3">
-          @if (contactUrl(); as url) {
-            <a [href]="url" target="_blank" rel="noopener" class="h-14 px-7 inline-flex items-center justify-center gap-2 rounded-full bg-brand text-white font-semibold hover:brightness-110 transition">
-              <app-icon name="phone" class="w-4 h-4" /> Escribir por WhatsApp
-            </a>
-          }
-          @if (instagramUrl(); as ig) {
-            <a [href]="ig" target="_blank" rel="noopener" class="h-14 px-7 inline-flex items-center justify-center rounded-full border border-white/20 hover:bg-white/10 transition-colors">Ver trabajos en Instagram</a>
-          }
-          @if (brand().website; as web) {
-            <a [href]="web" target="_blank" rel="noopener" class="h-14 px-7 inline-flex items-center justify-center rounded-full border border-white/20 hover:bg-white/10 transition-colors">Visitar el sitio web</a>
-          }
-          @if (!contactUrl() && !instagramUrl() && !brand().website) {
-            <!-- Sin datos de contacto en la marca blanca: ofrecer probar la experiencia del invitado. -->
-            <a routerLink="/guest/event-join" class="h-14 px-7 inline-flex items-center justify-center rounded-full bg-brand text-white font-semibold hover:brightness-110 transition">Probar como invitado</a>
-          }
-        </div>
+  <!-- Funciones: la cuadrícula se ilumina bajo el cursor -->
+  <section class="py-24 sm:py-32" aria-labelledby="t-func">
+    <div class="wrap">
+      <h2 id="t-func" class="section-title max-w-3xl mb-12" appReveal="up">Todo lo que el operador necesita, en un panel</h2>
+      <div class="spot-grid" appPointerTilt appReveal="up" [revealDelay]="100">
+        @for (f of features; track f.title) {
+          <div class="spot-cell">
+            <app-icon [name]="f.icon" class="w-5 h-5 text-brand" />
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.text }}</p>
+          </div>
+        }
       </div>
     </div>
   </section>
 
-  <footer class="border-t border-white/10">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
+  <!-- Contacto -->
+  <section id="contacto" class="cta" aria-labelledby="t-cta">
+    <div class="cta-orb" aria-hidden="true"></div>
+    <div class="wrap relative text-center flex flex-col items-center gap-8">
+      <h2 id="t-cta" class="headline headline-cta" appReveal="blur">¿Tienes un evento en camino?</h2>
+      <p class="text-lg text-[var(--muted)] max-w-xl" appReveal="up" [revealDelay]="120">
+        Cuéntanos la fecha y cuántos invitados esperas. Te mostramos el sistema funcionando y armamos la propuesta.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3" appReveal="up" [revealDelay]="200">
+        @if (contactUrl(); as url) {
+          <a [href]="url" target="_blank" rel="noopener" class="btn-primary h-14 px-8 gap-2">
+            <app-icon name="phone" class="w-4 h-4" /> Escribir por WhatsApp
+          </a>
+        }
+        @if (instagramUrl(); as ig) {
+          <a [href]="ig" target="_blank" rel="noopener" class="btn-ghost h-14 px-7">Ver trabajos en Instagram</a>
+        }
+        @if (brand().website; as web) {
+          <a [href]="web" target="_blank" rel="noopener" class="btn-ghost h-14 px-7">Visitar el sitio web</a>
+        }
+        @if (!contactUrl() && !instagramUrl() && !brand().website) {
+          <a routerLink="/guest/event-join" class="btn-primary h-14 px-8">Probar como invitado</a>
+        }
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-[var(--line)]">
+    <div class="wrap py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--muted)]">
       <div class="flex items-center gap-3">
         <app-brand-mark size="sm" />
         <span>{{ brand().footerText || ('© ' + year + ' ' + brand().name) }}</span>
@@ -309,6 +315,6 @@
         <a routerLink="/login" class="hover:text-white transition-colors">Ingresar al panel</a>
       </div>
     </div>
-    <p class="max-w-7xl mx-auto px-5 sm:px-8 pb-8 text-[11px] text-white/30">Fotografías de ejemplo: Unsplash.</p>
+    <p class="wrap pb-8 text-[11px] text-white/30">Fotografías de ejemplo: Unsplash.</p>
   </footer>
 </div>

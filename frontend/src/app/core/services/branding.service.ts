@@ -17,7 +17,7 @@ export const DEFAULT_BRANDING: Branding = {
   name: 'gocam360',
   tagline: 'Experiencias 360° e impresión instantánea',
   logoUrl: null,
-  primaryColor: '#7C3AED',
+  primaryColor: '#6C5CFF',
   supportWhatsapp: null,
   website: null,
   instagram: null,

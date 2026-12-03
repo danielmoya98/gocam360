@@ -164,7 +164,7 @@ export class SettingsPage implements OnInit {
       return;
     }
     if (!/^#[0-9A-Fa-f]{6}$/.test(m.primaryColor)) {
-      this._toastService.error('Color no válido', 'Usa un color hexadecimal, p. ej. #7C3AED.');
+      this._toastService.error('Color no válido', 'Usa un color hexadecimal, p. ej. #6C5CFF.');
       return;
     }
     this.isSavingBrand.set(true);
