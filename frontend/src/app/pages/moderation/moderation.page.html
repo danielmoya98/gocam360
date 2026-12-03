@@ -1,0 +1,132 @@
+<div class="h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
+
+  <app-page-header
+    title="Moderación del Muro"
+    subtitle="Aprueba las fotos de los invitados antes de que se proyecten en el Muro en Vivo y aparezcan en la galería."
+    [badgeText]="photos().length && tab() === 'PENDING_REVIEW' ? photos().length + ' pendientes' : undefined"
+    badgeVariant="amber"
+  >
+    <ng-container actions>
+      <button type="button" (click)="reload()"
+        class="px-3.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer">
+        <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
+        <span>Actualizar</span>
+      </button>
+    </ng-container>
+  </app-page-header>
+
+  @if (events().length === 0) {
+    <div class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+      No tienes eventos activos o finalizados para moderar.
+    </div>
+  } @else {
+    <!-- Selector de evento + interruptor -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-border bg-card p-3 shrink-0">
+      <label class="flex items-center gap-2 text-xs font-bold text-foreground">
+        <app-icon name="events" class="w-4 h-4 text-primary" />
+        Evento
+        <select (change)="onEventSelectChange($event)"
+          class="h-8 rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground cursor-pointer">
+          @for (ev of events(); track ev.id) {
+            <option [value]="ev.id" [selected]="ev.id === selectedEventId()">{{ ev.name }} · {{ ev.status }}</option>
+          }
+        </select>
+      </label>
+
+      @if (selectedEvent(); as ev) {
+        <button type="button" (click)="toggleModeration()"
+          class="sm:ml-auto flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors"
+          [class]="ev.moderationEnabled ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500' : 'border-border bg-muted/40 text-muted-foreground'">
+          <app-icon name="shield" class="w-3.5 h-3.5" />
+          {{ ev.moderationEnabled ? 'Moderación activa' : 'Moderación desactivada (publicación directa)' }}
+        </button>
+      }
+    </div>
+
+    <!-- Pestañas -->
+    <div class="flex items-center gap-2 shrink-0">
+      @for (t of tabs; track t.id) {
+        <button type="button" (click)="setTab(t.id)"
+          class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-colors"
+          [class]="tab() === t.id ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-muted'">
+          {{ t.label }}
+        </button>
+      }
+
+      @if (tab() === 'PENDING_REVIEW' && photos().length > 1) {
+        <button type="button" (click)="approveAll()"
+          class="ml-auto px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer flex items-center gap-1.5">
+          <app-icon name="check" class="w-3.5 h-3.5" />
+          Aprobar todas ({{ photos().length }})
+        </button>
+      }
+    </div>
+
+    <!-- Grilla -->
+    @if (isLoading() && photos().length === 0) {
+      <div class="text-center text-xs text-muted-foreground py-10">Cargando fotos…</div>
+    } @else if (photos().length === 0) {
+      <div class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+        @switch (tab()) {
+          @case ('PENDING_REVIEW') { No hay fotos esperando revisión. Las nuevas aparecerán aquí en tiempo real. }
+          @case ('APPROVED') { Todavía no hay fotos aprobadas. }
+          @default { No hay fotos rechazadas. }
+        }
+      </div>
+    } @else {
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+        @for (photo of photos(); track photo.id) {
+          <div class="group relative rounded-xl overflow-hidden border border-border bg-card shadow-sm" [class.opacity-50]="isBusy(photo.id)">
+            <button type="button" class="block w-full aspect-square bg-black cursor-zoom-in" (click)="preview.set(photo)">
+              <img [src]="photo.thumbUrl" [alt]="'Foto de ' + photo.guestName" loading="lazy" class="w-full h-full object-cover" />
+            </button>
+            <div class="p-2 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-foreground truncate">{{ photo.guestName }}</span>
+                <span class="text-muted-foreground font-mono">{{ photo.uploadedAt | date: 'HH:mm' }}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                @if (photo.status !== 'APPROVED') {
+                  <button type="button" (click)="moderate([photo.id], 'APPROVED')" [disabled]="isBusy(photo.id)"
+                    class="py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-500 cursor-pointer disabled:cursor-wait"
+                    [class.col-span-2]="photo.status === 'REJECTED'">
+                    Aprobar
+                  </button>
+                }
+                @if (photo.status !== 'REJECTED') {
+                  <button type="button" (click)="moderate([photo.id], 'REJECTED')" [disabled]="isBusy(photo.id)"
+                    class="py-1.5 rounded-lg border border-rose-500/40 text-rose-500 text-[11px] font-bold hover:bg-rose-500/10 cursor-pointer disabled:cursor-wait"
+                    [class.col-span-2]="photo.status === 'APPROVED'">
+                    {{ photo.status === 'APPROVED' ? 'Quitar del muro' : 'Rechazar' }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- Vista ampliada -->
+  @if (preview(); as p) {
+    <div class="fixed inset-0 z-[100000] flex items-center justify-center p-4">
+      <div class="fixed inset-0 bg-black/80 backdrop-blur-sm" (click)="preview.set(null)"></div>
+      <div class="relative z-[100001] w-full max-w-3xl space-y-3">
+        <img [src]="p.fullUrl" [alt]="'Foto de ' + p.guestName" class="w-full max-h-[75vh] object-contain rounded-xl bg-black" />
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-bold text-white">{{ p.guestName }} · {{ p.uploadedAt | date: 'HH:mm' }}</span>
+          <div class="flex gap-2">
+            @if (p.status !== 'APPROVED') {
+              <button type="button" (click)="moderate([p.id], 'APPROVED')" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Aprobar</button>
+            }
+            @if (p.status !== 'REJECTED') {
+              <button type="button" (click)="moderate([p.id], 'REJECTED')" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Rechazar</button>
+            }
+            <button type="button" (click)="preview.set(null)" class="px-4 py-1.5 rounded-lg border border-white/30 text-white text-xs font-bold cursor-pointer">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

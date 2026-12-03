@@ -52,11 +52,6 @@ export class SidebarWidget {
     this._router.navigate([path]);
   }
 
-  onRoleChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    this._authService.switchRole(select.value as UserRole);
-  }
-
   navGroups(): NavGroup[] {
     const role = this.userRole();
     return [
@@ -99,6 +94,13 @@ export class SidebarWidget {
             label: 'Impresiones',
             icon: 'prints',
             route: '/dashboard/prints',
+            roles: ['SUPERADMIN', 'ADMIN'],
+            hasChevron: false,
+          },
+          {
+            label: 'Moderación',
+            icon: 'shield',
+            route: '/dashboard/moderation',
             roles: ['SUPERADMIN', 'ADMIN'],
             hasChevron: false,
           },

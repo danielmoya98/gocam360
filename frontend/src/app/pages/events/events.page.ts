@@ -120,6 +120,7 @@ export class EventsPage implements OnInit {
     maxPhotosPerGuest: 10,
     maxPrintsPerGuest: 1,
     galleryRetentionDays: 7,
+    moderationEnabled: false,
   });
 
   protected readonly eventForm = form(this.eventModel, (s) => {
@@ -503,6 +504,7 @@ export class EventsPage implements OnInit {
       maxPhotosPerGuest: 10,
       maxPrintsPerGuest: 1,
       galleryRetentionDays: 7,
+      moderationEnabled: false,
     });
     this.drawerMode.set('create');
     this.isFormDrawerOpen.set(true);
@@ -552,6 +554,7 @@ export class EventsPage implements OnInit {
       maxPhotosPerGuest: ev.maxPhotosPerGuest || 10,
       maxPrintsPerGuest: ev.maxPrintsPerGuest || 1,
       galleryRetentionDays: ev.galleryRetentionDays || 7,
+      moderationEnabled: ev.moderationEnabled === true,
     });
     this.drawerMode.set('edit');
     this.isFormDrawerOpen.set(true);
@@ -598,6 +601,7 @@ export class EventsPage implements OnInit {
           maxPhotosPerGuest: Number(formVal.maxPhotosPerGuest),
           maxPrintsPerGuest: Number(formVal.maxPrintsPerGuest),
           galleryRetentionDays: Number(formVal.galleryRetentionDays),
+          moderationEnabled: formVal.moderationEnabled === true,
         };
 
         if (formVal.adminId) payload.adminId = formVal.adminId;
@@ -640,6 +644,7 @@ export class EventsPage implements OnInit {
           maxPhotosPerGuest: Number(formVal.maxPhotosPerGuest),
           maxPrintsPerGuest: Number(formVal.maxPrintsPerGuest),
           galleryRetentionDays: Number(formVal.galleryRetentionDays),
+          moderationEnabled: formVal.moderationEnabled === true,
         };
 
         if (formVal.adminId) payload.adminId = formVal.adminId;

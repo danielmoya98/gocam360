@@ -40,6 +40,8 @@ export interface PublicEventDto {
   accessCode?: string;
   maxPhotosPerGuest?: number;
   maxPrintsPerGuest?: number;
+  /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
+  moderationEnabled?: boolean;
   status: string;
   frames: PublicFrameDto[];
 }
@@ -68,6 +70,8 @@ export interface EventItemResponseDto {
   galleryToken: string;
   maxPhotosPerGuest: number;
   maxPrintsPerGuest: number;
+  /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
+  moderationEnabled: boolean;
   galleryRetentionDays: number;
   primaryColor?: string;
   logoUrl?: string;
@@ -100,6 +104,8 @@ export interface CreateEventDto {
   endTime: string;
   maxPhotosPerGuest?: number;
   maxPrintsPerGuest?: number;
+  /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
+  moderationEnabled?: boolean;
   galleryRetentionDays?: number;
   primaryColor?: string;
   logoUrl?: string;
@@ -120,6 +126,8 @@ export interface UpdateEventDto {
   endTime?: string;
   maxPhotosPerGuest?: number;
   maxPrintsPerGuest?: number;
+  /** Si está activa, las fotos de invitados esperan aprobación antes del muro/galería. */
+  moderationEnabled?: boolean;
   galleryRetentionDays?: number;
   primaryColor?: string;
   logoUrl?: string;

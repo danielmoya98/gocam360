@@ -120,6 +120,7 @@ export class EventsService {
       maxPhotosPerGuest: event['max_photos_per_guest'] ?? event['maxPhotosPerGuest'] ?? 10,
       maxPrintsPerGuest: event['max_prints_per_guest'] ?? event['maxPrintsPerGuest'] ?? 1,
       galleryRetentionDays: event['gallery_retention_days'] ?? event['galleryRetentionDays'] ?? 7,
+      moderationEnabled: event['moderation_enabled'] === true,
       primaryColor: event['primary_color'] || event['primaryColor'] || '#6366f1',
       logoUrl: event['logo_url'] || event['logoUrl'] || null,
       createdAt: event['created_at'] || event['createdAt'],
@@ -212,6 +213,7 @@ export class EventsService {
         max_photos_per_guest: data.maxPhotosPerGuest ?? 10,
         max_prints_per_guest: data.maxPrintsPerGuest ?? 1,
         gallery_retention_days: data.galleryRetentionDays ?? 7,
+        moderation_enabled: data.moderationEnabled ?? false,
         primary_color: data.primaryColor || '#6366f1',
         logo_url: data.logoUrl || null,
         status: 'DRAFT',
@@ -262,6 +264,7 @@ export class EventsService {
       if (typeof data.maxPhotosPerGuest === 'number') updatePayload['max_photos_per_guest'] = data.maxPhotosPerGuest;
       if (typeof data.maxPrintsPerGuest === 'number') updatePayload['max_prints_per_guest'] = data.maxPrintsPerGuest;
       if (typeof data.galleryRetentionDays === 'number') updatePayload['gallery_retention_days'] = data.galleryRetentionDays;
+      if (typeof data.moderationEnabled === 'boolean') updatePayload['moderation_enabled'] = data.moderationEnabled;
       if (typeof data.primaryColor === 'string') updatePayload['primary_color'] = data.primaryColor;
       if (typeof data.logoUrl === 'string') updatePayload['logo_url'] = data.logoUrl;
       if (data.status) updatePayload['status'] = data.status;

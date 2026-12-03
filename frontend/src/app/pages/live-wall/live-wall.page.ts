@@ -139,70 +139,53 @@ export class LiveWallPage implements OnInit, OnDestroy {
     );
   }
 
-  private async handleIncomingRealtimePhoto(payload: any, eventId: string): Promise<void> {
-    if (payload.eventType === 'INSERT') {
-      const newRow = payload.new;
+  private async handleIncomingRealtimePhoto(payload: any, _eventId: string): Promise<void> {
+    const row = payload.new;
+    const currentWall = this.eventData();
+    if (!row?.id || !currentWall) return;
 
-      // Obtener el nombre del invitado si viene guest_id
-      let guestName = 'Invitado';
-      if (newRow.guest_id) {
-        const { data: guestRow } = await this._supabase
-          .from('guests')
-          .select('name')
-          .eq('id', newRow.guest_id)
-          .single();
-        if (guestRow?.name) {
-          guestName = guestRow.name;
-        }
+    const alreadyShown = currentWall.photos.some((p) => p.id === row.id);
+    // El muro puede proyectarse desde la sesión del operador, que también recibe
+    // fotos pendientes de moderación: solo se muestran las APPROVED.
+    const isApproved = (row.status ?? 'APPROVED') === 'APPROVED';
+
+    if (!isApproved) {
+      if (alreadyShown) {
+        this.eventData.set({ ...currentWall, photos: currentWall.photos.filter((p) => p.id !== row.id) });
+        if (this.currentPhoto()?.id === row.id) this.rotatePhoto();
       }
-
-      const newPhoto: LiveWallPhotoDto = {
-        id: newRow.id,
-        storagePath: newRow.storage_path || newRow.thumbnail_path || '',
-        guestName,
-        uploadedAt: newRow.uploaded_at || new Date(),
-        likesCount: newRow.likes_count || 0,
-      };
-
-      // 1. Anteponer la nueva foto al muro
-      const currentWall = this.eventData();
-      if (currentWall) {
-        const updatedPhotos = [newPhoto, ...currentWall.photos.filter((p) => p.id !== newPhoto.id)];
-        this.eventData.set({
-          ...currentWall,
-          photos: updatedPhotos,
-        });
-      }
-
-      // 2. Iluminar inmediatamente la foto recién capturada
-      this.activePhotoIndex.set(0);
-      this.currentPhoto.set(newPhoto);
-      this.isSpotlightNew.set(true);
-
-      setTimeout(() => {
-        this.isSpotlightNew.set(false);
-      }, 3500);
-
-      // 3. Reiniciar el timer para darle tiempo completo de visualización
-      this.startRotationTimer();
-    } else if (payload.eventType === 'UPDATE') {
-      const updatedRow = payload.new;
-      const currentWall = this.eventData();
-      if (currentWall) {
-        const updatedPhotos = currentWall.photos.map((p) =>
-          p.id === updatedRow.id
-            ? { ...p, likesCount: updatedRow.likes_count ?? p.likesCount }
-            : p
-        );
-        this.eventData.set({ ...currentWall, photos: updatedPhotos });
-
-        if (this.currentPhoto()?.id === updatedRow.id) {
-          this.currentPhoto.update((p) =>
-            p ? { ...p, likesCount: updatedRow.likes_count ?? p.likesCount } : null
-          );
-        }
-      }
+      return;
     }
+
+    if (alreadyShown) {
+      // Actualización de likes
+      const updatedPhotos = currentWall.photos.map((p) =>
+        p.id === row.id ? { ...p, likesCount: row.likes_count ?? p.likesCount } : p
+      );
+      this.eventData.set({ ...currentWall, photos: updatedPhotos });
+      if (this.currentPhoto()?.id === row.id) {
+        this.currentPhoto.update((p) => (p ? { ...p, likesCount: row.likes_count ?? p.likesCount } : null));
+      }
+      return;
+    }
+
+    // Foto nueva (insertada ya aprobada, o recién aprobada por el operador)
+    const newPhoto: LiveWallPhotoDto = {
+      id: row.id,
+      storagePath: row.storage_path || row.thumbnail_path || '',
+      guestName: row.guest_name || 'Invitado',
+      uploadedAt: row.uploaded_at || new Date(),
+      likesCount: row.likes_count || 0,
+    };
+
+    this.eventData.set({ ...currentWall, photos: [newPhoto, ...currentWall.photos] });
+
+    // Iluminar inmediatamente la foto nueva y reiniciar la rotación
+    this.activePhotoIndex.set(0);
+    this.currentPhoto.set(newPhoto);
+    this.isSpotlightNew.set(true);
+    setTimeout(() => this.isSpotlightNew.set(false), 3500);
+    this.startRotationTimer();
   }
 
   private rotatePhoto(): void {

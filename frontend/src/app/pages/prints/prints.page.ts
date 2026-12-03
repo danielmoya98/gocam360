@@ -43,7 +43,7 @@ export class PrintsPage implements OnInit, OnDestroy {
   protected readonly eventsList = signal<EventItemResponseDto[]>([]);
   protected readonly printRequests = signal<PrintRequestItemDto[]>([]);
 
-  protected readonly previewState = signal<{ isOpen: boolean; url: string }>({
+  protected readonly previewState = signal<{ isOpen: boolean; url: string; fileName?: string }>({
     isOpen: false,
     url: '',
   });
@@ -238,6 +238,37 @@ export class PrintsPage implements OnInit, OnDestroy {
     const cleanPhone = guest.phone.replace(/\D/g, '');
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');
     this._toastService.success('WhatsApp Abierto', `Mensaje listo para enviar a ${guest.name}`);
+  }
+
+  /**
+   * Abre la vista previa con la versión de impresión (10x15, 300 dpi, marco aplicado).
+   */
+  openPrintPreview(item: PrintRequestItemDto): void {
+    const url = item.photo.renderedPath || item.photo.storagePath;
+    const guest = (item.photo.guest?.name || 'invitado').replace(/[^a-z0-9]+/gi, '_');
+    this.previewState.set({ isOpen: true, url, fileName: `10x15_${guest}_${item.id.substring(0, 6)}.jpg` });
+  }
+
+  /**
+   * Descarga el JPG listo para la impresora DNP/Fuji.
+   */
+  async downloadPrintFile(): Promise<void> {
+    const { url, fileName } = this.previewState();
+    if (!url) return;
+    try {
+      const blob = await fetch(url).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.blob();
+      });
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = fileName || 'foto_10x15.jpg';
+      a.click();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      this._toastService.error('Descarga fallida', 'No se pudo generar la versión de impresión. Revisa que el marco exista en Cloudinary.');
+    }
   }
 
   openPreviewModal(url: string): void {

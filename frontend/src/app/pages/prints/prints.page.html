@@ -126,7 +126,7 @@
 
         <div class="flex items-start gap-3">
           <!-- Photo Thumbnail con Preview Trigger -->
-          <div (click)="openPreviewModal(item.photo.storagePath)"
+          <div (click)="openPrintPreview(item)"
             class="relative w-20 h-20 rounded-lg overflow-hidden border border-border bg-muted shrink-0 cursor-pointer group/img">
             <img [src]="item.photo.storagePath" [alt]="item.photo.guest.name"
               class="w-full h-full object-cover group-hover/img:scale-105 transition-transform" />
@@ -176,7 +176,7 @@
 
         <!-- Botones de Acción -->
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
-          <button type="button" (click)="openPreviewModal(item.photo.storagePath)"
+          <button type="button" (click)="openPrintPreview(item)"
             class="px-2.5 py-1.5 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground flex items-center gap-1 cursor-pointer">
             <app-icon name="eye" class="w-3.5 h-3.5" /> Ver
           </button>
@@ -245,7 +245,7 @@
             <td class="py-2.5 px-4">
               <div class="flex items-center gap-3">
                 <img [src]="item.photo.storagePath || item.photo.thumbnailPath || item.photo.originalPath" [alt]="item.photo.guest.name"
-                  (click)="openPreviewModal(item.photo.storagePath)"
+                  (click)="openPrintPreview(item)"
                   class="w-10 h-10 rounded-xl object-cover ring-1 ring-border/80 shadow-xs cursor-pointer shrink-0 hover:scale-105 transition-transform" />
                 <span class="font-bold text-foreground group-hover:text-primary transition-colors leading-tight">{{
                   item.photo.guest.name }}</span>
@@ -278,7 +278,7 @@
             </td>
             <td class="py-2.5 px-4 text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <button (click)="openPreviewModal(item.photo.storagePath)"
+                <button (click)="openPrintPreview(item)"
                   class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer">
                   <app-icon name="eye" class="w-4 h-4" />
                 </button>
@@ -330,7 +330,7 @@
     <div
       class="relative bg-popover-solid text-popover-foreground border border-border rounded-2xl shadow-2xl p-4 w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-3 z-[100001] animate-in zoom-in-95 duration-200 no-scrollbar">
       <div class="flex items-center justify-between border-b border-border/60 pb-2">
-        <h3 class="text-sm font-bold text-foreground">Vista Previa de Impresión HD</h3>
+        <h3 class="text-sm font-bold text-foreground">Vista Previa de Impresión 10x15 · 300 dpi</h3>
         <button (click)="closePreviewModal()"
           class="text-muted-foreground hover:text-foreground cursor-pointer text-xs">✕</button>
       </div>
@@ -340,7 +340,14 @@
         <img [src]="previewState().url" alt="Preview Foto HD" class="w-full h-full object-contain" />
       </div>
 
-      <div class="flex justify-end pt-1">
+      <div class="flex justify-end gap-2 pt-1">
+        @if (previewState().fileName) {
+          <button (click)="downloadPrintFile()"
+            class="px-4 py-1.5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer flex items-center gap-1.5">
+            <app-icon name="download" class="w-3.5 h-3.5" />
+            Descargar para imprimir
+          </button>
+        }
         <button (click)="closePreviewModal()"
           class="px-4 py-1.5 text-xs font-bold rounded-lg border border-border bg-card hover:bg-muted text-foreground cursor-pointer">
           Cerrar

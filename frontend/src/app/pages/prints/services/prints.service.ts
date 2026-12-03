@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, from, of, tap } from 'rxjs';
 import { SupabaseService } from '../../../core/services/supabase.service';
+import { CloudinaryService } from '../../../core/services/cloudinary.service';
 import {
   PrintRequestItemDto,
   PrintStatus,
@@ -16,6 +17,7 @@ export type { PrintRequestItemDto, PrintStatus, PrintRequestPhotoDto, PrintReque
 })
 export class PrintsService {
   private readonly _supabase = inject(SupabaseService);
+  private readonly _cloudinary = inject(CloudinaryService);
 
   private readonly _prints = signal<PrintRequestItemDto[] | null>(null);
   readonly prints = this._prints.asReadonly();
@@ -46,6 +48,12 @@ export class PrintsService {
         storagePath: photo['storage_path'] || photo['storagePath'] || photo['original_path'] || '',
         originalPath: photo['storage_path'] || '',
         thumbnailPath: photo['thumbnail_path'] || photo['storage_path'] || '',
+        // Versión lista para imprimir: 10x15 a 300 dpi, marco aplicado, JPG q95.
+        renderedPath: this._cloudinary.buildPrintUrl(photo['storage_path'] || '', {
+          frameOverlayUrl: frame['overlay_image'],
+          width: photo['width'],
+          height: photo['height'],
+        }),
         width: photo['width'] || 1080,
         height: photo['height'] || 1920,
         guest: {
@@ -92,10 +100,14 @@ export class PrintsService {
             height,
             event:events(id, name),
             guest:guests(id, name, phone),
-            frame:frames(id, name)
+            frame:frames(id, name, overlay_image)
           )
         `)
         .order('requested_at', { ascending: false });
+
+      if (eventId && eventId !== 'ALL') {
+        query = query.eq('event_id', eventId);
+      }
 
       const { data, error } = await query;
 
@@ -103,13 +115,7 @@ export class PrintsService {
         throw new Error(error.message || 'Error al obtener la cola de impresiones');
       }
 
-      let mapped = ((data as Record<string, any>[]) || []).map((row) => this.mapPrintRow(row));
-
-      if (eventId && eventId !== 'ALL') {
-        mapped = mapped.filter((r) => r.eventId === eventId);
-      }
-
-      return mapped;
+      return ((data as Record<string, any>[]) || []).map((row) => this.mapPrintRow(row));
     };
 
     return from(fetchPromise()).pipe(
@@ -153,7 +159,7 @@ export class PrintsService {
             height,
             event:events(id, name),
             guest:guests(id, name, phone),
-            frame:frames(id, name)
+            frame:frames(id, name, overlay_image)
           )
         `)
         .single();
@@ -197,7 +203,8 @@ export class PrintsService {
       'print_requests',
       () => {
         onNewOrUpdatedPrint();
-      }
+      },
+      eventId && eventId !== 'ALL' ? `event_id=eq.${eventId}` : undefined
     );
   }
 }

@@ -505,6 +505,7 @@
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Código de Acceso</span><span class="font-mono font-bold text-foreground">{{ ev.uniqueCode }}</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Fecha del Evento</span><span class="font-mono text-foreground">{{ ev.date | date:'mediumDate' }}</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Límites por Invitado</span><span class="font-mono font-bold text-foreground">{{ ev.maxPhotosPerGuest || 10 }} Fotos / {{ ev.maxPrintsPerGuest || 1 }} Imp.</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Moderación del Muro</span><span class="font-bold text-foreground">{{ ev.moderationEnabled ? 'Activa' : 'Desactivada' }}</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Fotografías</span><span class="font-mono font-bold text-primary">{{ ev.totalPhotos }}</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Impresiones</span><span class="font-mono font-bold text-amber-500">{{ ev.totalPrints }}</span></div>
         </div>
@@ -681,7 +682,7 @@
           <!-- PESTAÑA 2: MARCOS / OVERLAYS (SUBIDA REAL CON CLOUDINARY & ORIENTACIÓN) -->
           @if (activeDrawerTab() === 'frames') {
             <div class="space-y-3 animate-in fade-in duration-200">
-              <input type="file" #frameFileInput accept="image/png,image/svg+xml" (change)="onFrameFileSelected($event)" class="hidden" />
+              <input type="file" #frameFileInput accept="image/png" (change)="onFrameFileSelected($event)" class="hidden" />
               
               <div (click)="frameFileInput.click()" class="border-2 border-dashed border-primary/40 rounded-xl p-5 text-center hover:bg-primary/5 transition-colors cursor-pointer group space-y-2">
                 <div class="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
@@ -785,6 +786,14 @@
                 <input type="number" hlmInput [formField]="eventForm.galleryRetentionDays" class="h-9 rounded-md text-xs font-mono" />
                 <p class="text-[10px] text-muted-foreground">Días que permanecerán las fotos disponibles para descarga pública por QR.</p>
               </div>
+
+              <label class="flex items-start gap-2.5 pt-2 cursor-pointer">
+                <input type="checkbox" [formField]="eventForm.moderationEnabled" class="mt-0.5 h-4 w-4 accent-primary cursor-pointer" />
+                <span class="space-y-0.5">
+                  <span class="block text-xs font-bold text-foreground">Moderar fotos antes del Muro en Vivo</span>
+                  <span class="block text-[10px] text-muted-foreground">Las fotos de invitados quedan en revisión y solo se proyectan o publican en la galería cuando un operador las aprueba en <strong>Moderación</strong>.</span>
+                </span>
+              </label>
             </div>
           }
 

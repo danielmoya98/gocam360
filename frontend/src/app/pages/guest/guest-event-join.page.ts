@@ -181,7 +181,11 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
     });
   }
 
-  private compressAndDetectOrientation(file: File, maxWidth = 1080, quality = 0.85): Promise<{ base64: string; orientation: 'PORTRAIT' | 'LANDSCAPE' | 'SQUARE' }> {
+  /**
+   * Redimensiona a 2400 px en el lado largo (suficiente para 10x15 a 300 dpi
+   * = 1844×1240 con margen para recorte) y detecta la orientación.
+   */
+  private compressAndDetectOrientation(file: File, maxLongSide = 2400, quality = 0.9): Promise<{ base64: string; orientation: 'PORTRAIT' | 'LANDSCAPE' | 'SQUARE' }> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -201,9 +205,11 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
             ? 'LANDSCAPE'
             : 'PORTRAIT';
 
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
+          const longSide = Math.max(width, height);
+          if (longSide > maxLongSide) {
+            const scale = maxLongSide / longSide;
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
           }
 
           canvas.width = width;
@@ -284,7 +290,12 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
       next: () => {
         this.isUploading.set(false);
         this.photosUploaded.update((n) => n + 1);
-        this._toast.success('Foto Guardada', 'Tu foto fue guardada en el álbum digital y proyectada en el Muro en Vivo.');
+        this._toast.success(
+          'Foto Guardada',
+          this.eventData()?.moderationEnabled
+            ? 'Tu foto se guardó y aparecerá en el Muro en Vivo cuando el operador la apruebe.'
+            : 'Tu foto fue guardada en el álbum digital y proyectada en el Muro en Vivo.'
+        );
         this.openMyPhotos();
       },
       error: (err) => {

@@ -176,48 +176,43 @@ export class GalleryPage implements OnInit, OnDestroy {
     );
   }
 
-  private async handleRealtimeEvent(payload: any, eventId: string): Promise<void> {
-    if (payload.eventType === 'INSERT') {
-      const newRow = payload.new;
-      let guestName = 'Invitado';
-      if (newRow.guest_id) {
-        const { data } = await this._supabase
-          .from('guests')
-          .select('name')
-          .eq('id', newRow.guest_id)
-          .single();
-        if (data?.name) guestName = data.name;
+  private async handleRealtimeEvent(payload: any, _eventId: string): Promise<void> {
+    const row = payload.new;
+    if (!row?.id) return;
+
+    const alreadyShown = this.photos().some((p) => p.id === row.id);
+    const isApproved = (row.status ?? 'APPROVED') === 'APPROVED';
+
+    if (!isApproved) {
+      if (alreadyShown) {
+        this.photos.update((list) => list.filter((p) => p.id !== row.id));
       }
-
-      const newPhoto: PublicGalleryPhotoDto = {
-        id: newRow.id,
-        storagePath: newRow.storage_path || newRow.thumbnail_path || '',
-        thumbnailPath: newRow.thumbnail_path || newRow.storage_path || '',
-        uploadedAt: newRow.uploaded_at || new Date(),
-        likesCount: newRow.likes_count || 0,
-        guestName,
-        width: newRow.width,
-        height: newRow.height,
-      };
-
-      this.photos.update((list) => [newPhoto, ...list.filter((p) => p.id !== newPhoto.id)]);
-      this._toast.info('Nueva Foto', 'Se ha agregado una fotografía al álbum.');
-    } else if (payload.eventType === 'UPDATE') {
-      const updatedRow = payload.new;
-      this.photos.update((list) =>
-        list.map((p) =>
-          p.id === updatedRow.id
-            ? { ...p, likesCount: updatedRow.likes_count ?? p.likesCount }
-            : p
-        )
-      );
-
-      if (this.lightboxPhoto()?.id === updatedRow.id) {
-        this.lightboxPhoto.update((p) =>
-          p ? { ...p, likesCount: updatedRow.likes_count ?? p.likesCount } : null
-        );
-      }
+      return;
     }
+
+    if (alreadyShown) {
+      this.photos.update((list) =>
+        list.map((p) => (p.id === row.id ? { ...p, likesCount: row.likes_count ?? p.likesCount } : p))
+      );
+      if (this.lightboxPhoto()?.id === row.id) {
+        this.lightboxPhoto.update((p) => (p ? { ...p, likesCount: row.likes_count ?? p.likesCount } : null));
+      }
+      return;
+    }
+
+    const newPhoto: PublicGalleryPhotoDto = {
+      id: row.id,
+      storagePath: row.storage_path || row.thumbnail_path || '',
+      thumbnailPath: row.thumbnail_path || row.storage_path || '',
+      uploadedAt: row.uploaded_at || new Date(),
+      likesCount: row.likes_count || 0,
+      guestName: row.guest_name || 'Invitado',
+      width: row.width,
+      height: row.height,
+    };
+
+    this.photos.update((list) => [newPhoto, ...list]);
+    this._toast.info('Nueva Foto', 'Se ha agregado una fotografía al álbum.');
   }
 
   // Lightbox Navigation

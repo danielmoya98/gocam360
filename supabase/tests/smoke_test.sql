@@ -20,7 +20,11 @@ declare
   v_n     int;
   v_ok    boolean;
 
-  procedure_dummy int;
+  v_anon1 uuid;
+  v_anon2 uuid;
+  v_guest2 uuid;
+  v_photo2 uuid;
+  v_txt   text;
 begin
   -- ---------- datos base (como postgres) ----------
   v_super := public._create_auth_user('smoke-super@example.test', 'Sm0keTest!pass', 'Smoke Super', 'SUPER_ADMIN');
@@ -35,7 +39,7 @@ begin
   values ('Marco smoke', 'https://x.test/p.png', 'https://x.test/o.png', 'PORTRAIT') returning id into v_frame;
   insert into public.event_frames (event_id, frame_id, display_order) values (v_event, v_frame, 1);
 
-  -- ---------- invitado anónimo ----------
+  -- ---------- visitante sin sesión (rol anon) ----------
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   set local role anon;
 
@@ -48,62 +52,125 @@ begin
   exception when others then v_log := v_log || E'\n[OK] comodín % rechazado: ' || sqlerrm; end;
 
   begin
+    perform public.join_event('SMOKE1', 'Sin Sesion', '+591 70000009');
+    v_log := v_log || E'\n[FALLA] join sin sesión permitido';
+  exception when others then v_log := v_log || E'\n[OK] join sin sesión rechazado: ' || sqlerrm; end;
+
+  begin
+    insert into public.photos (event_id, storage_path) values (v_event, 'https://res.cloudinary.com/x/0.jpg');
+    v_log := v_log || E'\n[FALLA] anon sin sesión subió foto';
+  exception when others then v_log := v_log || E'\n[OK] anon sin sesión no sube fotos'; end;
+
+  begin
+    perform name from public.guests limit 1;
+    v_log := v_log || E'\n[FALLA] anon leyó guests';
+  exception when others then v_log := v_log || E'\n[OK] anon no lee guests'; end;
+
+  begin
+    perform 1 from public.events limit 1;
+    v_log := v_log || E'\n[FALLA] anon leyó events';
+  exception when others then v_log := v_log || E'\n[OK] anon no lee events'; end;
+  reset role;
+
+  -- ---------- invitado 1 con sesión anónima ----------
+  insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', true, now(), now())
+  returning id into v_anon1;
+  insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', true, now(), now())
+  returning id into v_anon2;
+
+  perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub',v_anon1,'is_anonymous',true)::text, true);
+  set local role authenticated;
+
+  begin
     perform public.join_event('DRAFT1', 'Ana', '+591 70000001');
     v_log := v_log || E'\n[FALLA] join en evento DRAFT permitido';
   exception when others then v_log := v_log || E'\n[OK] join en DRAFT rechazado: ' || sqlerrm; end;
 
   v_json  := public.join_event('SMOKE1', 'Ana', '+591 70000001');
   v_guest := (v_json->>'guestId')::uuid;
-  v_log := v_log || format(E'\n[OK] join_event → guestId=%s', left(v_guest::text, 8));
+  v_log := v_log || format(E'\n[OK] join_event con sesión anónima → guestId=%s', left(v_guest::text, 8));
 
+  -- El cliente manda un guest_id falso: el trigger lo reemplaza por el de la sesión.
   insert into public.photos (event_id, guest_id, frame_id, storage_path, likes_count)
-  values (v_event, v_guest, v_frame, 'https://res.cloudinary.com/x/1.jpg', 999) returning id, likes_count into v_photo, v_n;
-  v_log := v_log || format(E'\n[%s] foto insertada; likes_count forzado a 0 (=%s)', case when v_n = 0 then 'OK' else 'FALLA' end, v_n);
+  values (v_event, gen_random_uuid(), v_frame, 'https://res.cloudinary.com/x/1.jpg', 999)
+  returning id, likes_count, guest_id = v_guest, guest_name into v_photo, v_n, v_ok, v_txt;
+  v_log := v_log || format(E'\n[%s] foto: guest_id tomado de la sesión=%s, likes=%s, guest_name=%s',
+    case when v_ok and v_n = 0 and v_txt = 'Ana' then 'OK' else 'FALLA' end, v_ok, v_n, v_txt);
 
   begin
-    insert into public.photos (event_id, guest_id, storage_path) values (v_event, v_guest, 'data:image/png;base64,AAA');
+    insert into public.photos (event_id, storage_path) values (v_event, 'data:image/png;base64,AAA');
     v_log := v_log || E'\n[FALLA] base64 aceptado';
   exception when others then v_log := v_log || E'\n[OK] base64 rechazado'; end;
 
+  insert into public.photos (event_id, storage_path) values (v_event, 'https://res.cloudinary.com/x/3.jpg');
   begin
-    insert into public.photos (event_id, guest_id, storage_path) values (v_event, gen_random_uuid(), 'https://res.cloudinary.com/x/2.jpg');
-    v_log := v_log || E'\n[FALLA] foto con guest ajeno aceptada';
-  exception when others then v_log := v_log || E'\n[OK] guest no inscrito rechazado: ' || sqlerrm; end;
-
-  insert into public.photos (event_id, guest_id, storage_path) values (v_event, v_guest, 'https://res.cloudinary.com/x/3.jpg');
-  begin
-    insert into public.photos (event_id, guest_id, storage_path) values (v_event, v_guest, 'https://res.cloudinary.com/x/4.jpg');
+    insert into public.photos (event_id, storage_path) values (v_event, 'https://res.cloudinary.com/x/4.jpg');
     v_log := v_log || E'\n[FALLA] cupo de fotos (2) superado';
   exception when others then v_log := v_log || E'\n[OK] cupo de fotos: ' || sqlerrm; end;
 
-  insert into public.print_requests (photo_id, guest_id, status, quantity)
-  values (v_photo, v_guest, 'PRINTED', 5) returning id, quantity into v_print, v_n;
+  insert into public.print_requests (photo_id, status, quantity)
+  values (v_photo, 'PRINTED', 5) returning id, quantity into v_print, v_n;
   select status::text = 'PENDING' into v_ok from public.print_requests where id = v_print;
   v_log := v_log || format(E'\n[%s] impresión creada como PENDING x%s (pidió PRINTED x5)', case when v_ok and v_n = 1 then 'OK' else 'FALLA' end, v_n);
 
   begin
-    insert into public.print_requests (photo_id, guest_id) values (v_photo, v_guest);
+    insert into public.print_requests (photo_id) values (v_photo);
     v_log := v_log || E'\n[FALLA] cupo de impresiones (1) superado';
   exception when others then v_log := v_log || E'\n[OK] cupo de impresiones: ' || sqlerrm; end;
 
-  begin
-    perform phone from public.guests limit 1;
-    v_log := v_log || E'\n[FALLA] anon leyó teléfonos';
-  exception when others then v_log := v_log || E'\n[OK] anon no lee teléfonos'; end;
+  select count(*) into v_n from public.guests;
+  v_log := v_log || format(E'\n[%s] invitado ve %s fila(s) de guests (solo la suya)', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
+  select count(*) into v_n from public.events;
+  v_log := v_log || format(E'\n[%s] invitado ve %s eventos por REST (esperado 0)', case when v_n = 0 then 'OK' else 'FALLA' end, v_n);
+  reset role;
+
+  -- ---------- moderación activada; invitado 2 ----------
+  update public.events set moderation_enabled = true where id = v_event;
+
+  perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub',v_anon2,'is_anonymous',true)::text, true);
+  set local role authenticated;
+  v_json   := public.join_event('SMOKE1', 'Beto', '+591 70000002');
+  v_guest2 := (v_json->>'guestId')::uuid;
 
   begin
-    perform 1 from public.events limit 1;
-    v_log := v_log || E'\n[FALLA] anon leyó events';
-  exception when others then v_log := v_log || E'\n[OK] anon no lee events'; end;
+    insert into public.print_requests (photo_id) values (v_photo);
+    v_log := v_log || E'\n[FALLA] invitado 2 imprimió foto ajena';
+  exception when others then v_log := v_log || E'\n[OK] suplantación bloqueada: ' || sqlerrm; end;
 
+  insert into public.photos (event_id, storage_path) values (v_event, 'https://res.cloudinary.com/x/5.jpg')
+  returning id, status::text into v_photo2, v_txt;
+  v_log := v_log || format(E'\n[%s] con moderación la foto entra como %s', case when v_txt = 'PENDING_REVIEW' then 'OK' else 'FALLA' end, v_txt);
+
+  select count(*) into v_n from public.photos where id = v_photo2;
+  v_log := v_log || format(E'\n[%s] el autor ve su foto pendiente (%s)', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
+  reset role;
+
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+  v_json := public.get_public_gallery('smoke1');
+  v_log := v_log || format(E'\n[%s] galería oculta la pendiente → %s fotos (esperado 2)', case when json_array_length(v_json->'photos') = 2 then 'OK' else 'FALLA' end, json_array_length(v_json->'photos'));
+  select count(*) into v_n from public.photos where id = v_photo2;
+  v_log := v_log || format(E'\n[%s] anon no ve la pendiente por REST/Realtime (%s)', case when v_n = 0 then 'OK' else 'FALLA' end, v_n);
+  reset role;
+
+  -- Operador aprueba
+  perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub',v_op)::text, true);
+  set local role authenticated;
+  update public.photos set status = 'APPROVED' where id = v_photo2;
+  select moderated_by = v_op and moderated_at is not null into v_ok from public.photos where id = v_photo2;
+  v_log := v_log || format(E'\n[%s] aprobación registra moderated_by/at', case when v_ok then 'OK' else 'FALLA' end);
+  reset role;
+
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
   v_n := public.like_photo(v_photo);
   v_log := v_log || format(E'\n[%s] like_photo → %s', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
-
   v_json := public.get_public_gallery('smoke1');
-  v_log := v_log || format(E'\n[OK?] galería → %s fotos', json_array_length(v_json->'photos'));
+  v_log := v_log || format(E'\n[%s] galería tras aprobar → %s fotos', case when json_array_length(v_json->'photos') = 3 then 'OK' else 'FALLA' end, json_array_length(v_json->'photos'));
   v_json := public.get_live_wall(v_event::text);
   v_log := v_log || format(E'\n[OK?] muro → %s fotos, guest=%s', json_array_length(v_json->'photos'), v_json->'photos'->0->'guest'->>'name');
-
   reset role;
 
   -- ---------- operador asignado ----------
@@ -114,7 +181,7 @@ begin
   v_log := v_log || format(E'\n[%s] operador ve %s eventos (esperado 2)', case when v_n = 2 then 'OK' else 'FALLA' end, v_n);
 
   select count(*) into v_n from public.guests where phone is not null;
-  v_log := v_log || format(E'\n[%s] operador ve teléfono de su invitado (%s)', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
+  v_log := v_log || format(E'\n[%s] operador ve teléfono de sus invitados (%s)', case when v_n = 2 then 'OK' else 'FALLA' end, v_n);
 
   update public.print_requests set status = 'PRINTED' where id = v_print;
   select printed_by = v_op and printed_at is not null into v_ok from public.print_requests where id = v_print;

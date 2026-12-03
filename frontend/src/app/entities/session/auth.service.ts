@@ -34,7 +34,7 @@ export class AuthService {
       if (event === 'SIGNED_OUT' || !session) {
         this.clearSession();
       } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        if (session.access_token) {
+        if (session.access_token && !session.user?.is_anonymous) {
           localStorage.setItem('gocam360_token', session.access_token);
         }
       }
@@ -75,16 +75,20 @@ export class AuthService {
         localStorage.setItem('gocam360_token', token);
       }
 
-      // Obtener el perfil extendido desde public.users
+      // Solo entran usuarios con perfil activo en public.users (staff).
       const { data: profile } = await this._supabase
         .from('users')
         .select('*')
         .eq('id', data.user.id)
         .maybeSingle();
 
-      const userRole = this.normalizeRole(
-        profile?.role || data.user.user_metadata?.['role'] || 'ADMIN'
-      );
+      if (!profile || profile.status === false) {
+        await this._supabase.auth.signOut();
+        throw new Error('Tu cuenta no tiene acceso al panel o está desactivada.');
+      }
+
+      // El rol se lee SOLO del perfil: user_metadata lo puede editar el propio usuario.
+      const userRole = this.normalizeRole(profile.role);
       const fullName =
         profile?.full_name ||
         data.user.user_metadata?.['full_name'] ||
@@ -189,9 +193,11 @@ export class AuthService {
       }
 
       const authUser = sessionData.session.user;
-      const token = sessionData.session.access_token;
-      if (token) {
-        localStorage.setItem('gocam360_token', token);
+
+      // Una sesión anónima es de un invitado: no abre el dashboard.
+      if (authUser.is_anonymous) {
+        this.clearSession();
+        return null;
       }
 
       // Obtener datos del perfil en public.users
@@ -201,9 +207,18 @@ export class AuthService {
         .eq('id', authUser.id)
         .maybeSingle();
 
-      const userRole = this.normalizeRole(
-        profile?.role || authUser.user_metadata?.['role'] || 'ADMIN'
-      );
+      if (!profile || profile.status === false) {
+        this.clearSession();
+        return null;
+      }
+
+      const token = sessionData.session.access_token;
+      if (token) {
+        localStorage.setItem('gocam360_token', token);
+      }
+
+      // El rol se lee SOLO del perfil: user_metadata lo puede editar el propio usuario.
+      const userRole = this.normalizeRole(profile.role);
       const fullName =
         profile?.full_name ||
         authUser.user_metadata?.['full_name'] ||
@@ -373,17 +388,6 @@ export class AuthService {
         error: () => this._isLoading.set(false),
       })
     );
-  }
-
-  /**
-   * Cambiar de rol en caliente para pruebas en desarrollo
-   */
-  switchRole(role: UserRole): void {
-    const current = this._currentUser();
-    if (current) {
-      const updated = { ...current, role: this.normalizeRole(role) };
-      this.setSessionUser(updated);
-    }
   }
 
   getToken(): string | null {

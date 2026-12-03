@@ -46,6 +46,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/prints/prints.page').then((m) => m.PrintsPage),
       },
       {
+        path: 'moderation',
+        canActivate: [roleGuard(['SUPERADMIN', 'ADMIN'])],
+        loadComponent: () => import('./pages/moderation/moderation.page').then((m) => m.ModerationPage),
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile.page').then((m) => m.ProfilePage),
       },

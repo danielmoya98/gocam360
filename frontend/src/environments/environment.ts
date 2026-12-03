@@ -7,6 +7,5 @@ export const environment = {
   },
   cloudinary: {
     cloudName: 'dvw5h3ccw',
-    uploadPreset: 'gocam360_preset',
   },
 };

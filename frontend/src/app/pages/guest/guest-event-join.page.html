@@ -566,7 +566,18 @@
                   <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
 
                   <div class="relative z-10 space-y-1.5 w-full">
-                    @if (photo.isPrinted) {
+                    @if (photo.isPendingReview) {
+                      <span class="w-full py-1 rounded-xl bg-sky-500/90 text-white font-black text-[9px] uppercase tracking-wider text-center block shadow-xs backdrop-blur-md">
+                        👀 En revisión para el muro
+                      </span>
+                    } @else if (photo.isRejected) {
+                      <span class="w-full py-1 rounded-xl bg-rose-500/90 text-white font-black text-[9px] uppercase tracking-wider text-center block shadow-xs backdrop-blur-md">
+                        No publicada en el muro
+                      </span>
+                    }
+                    @if (photo.isRejected) {
+                      <!-- Una foto rechazada no se puede imprimir -->
+                    } @else if (photo.isPrinted) {
                       <span class="w-full py-1 rounded-xl bg-emerald-500/90 text-white font-black text-[9px] uppercase tracking-wider text-center block shadow-xs backdrop-blur-md">
                         ✓ Impreso en Papel
                       </span>

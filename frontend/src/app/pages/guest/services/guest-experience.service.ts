@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, from, of } from 'rxjs';
+import { Observable, firstValueFrom, from } from 'rxjs';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { CloudinaryService } from '../../../core/services/cloudinary.service';
 import { PublicEventDto, PublicFrameDto } from '../../../shared/models/event.model';
@@ -31,6 +31,9 @@ export interface MyPhotoDto {
   isPrinted: boolean;
   isPendingPrint: boolean;
   hasPrintRequest: boolean;
+  /** Moderación: la foto aún no aparece en el muro ni en la galería. */
+  isPendingReview: boolean;
+  isRejected: boolean;
 }
 
 @Injectable({
@@ -83,6 +86,7 @@ export class GuestExperienceService {
         accessCode: eventRow['access_code'] || eventRow['accessCode'] || undefined,
         maxPhotosPerGuest: eventRow['max_photos_per_guest'] ?? 10,
         maxPrintsPerGuest: eventRow['max_prints_per_guest'] ?? 1,
+        moderationEnabled: eventRow['moderation_enabled'] === true,
         status: eventRow['status'] || 'ACTIVE',
         frames,
       };
@@ -92,10 +96,27 @@ export class GuestExperienceService {
   }
 
   /**
+   * Garantiza una sesión de Supabase para el invitado. Si no hay ninguna, inicia
+   * una sesión anónima: la base identifica al invitado por auth.uid(), no por el
+   * guestId que envíe el navegador.
+   */
+  private async ensureGuestSession(): Promise<void> {
+    const { data } = await this._supabase.auth.getSession();
+    if (data.session) return;
+
+    const { error } = await this._supabase.auth.signInAnonymously();
+    if (error) {
+      throw new Error('No se pudo iniciar tu sesión de invitado. Intenta de nuevo en unos segundos.');
+    }
+  }
+
+  /**
    * Registra o conecta al invitado al evento usando la RPC segura en Supabase
    */
   joinEvent(payload: JoinEventPayload): Observable<any> {
     const joinPromise = async () => {
+      await this.ensureGuestSession();
+
       const { data, error } = await this._supabase.rpc('join_event', {
         p_event_code: payload.eventCode.trim(),
         p_guest_name: payload.guestName.trim(),
@@ -113,58 +134,60 @@ export class GuestExperienceService {
   }
 
   /**
-   * Sube foto capturada a Cloudinary y la registra en public.photos + public.print_requests
+   * Sube la foto a Cloudinary (carpeta del evento, firma del servidor) y la
+   * registra en public.photos. El invitado, el cupo y el estado de moderación
+   * los resuelven los triggers de la base.
+   */
+  private async uploadAndRegisterPhoto(payload: UploadPhotoPayload): Promise<any> {
+    const uploadRes = await firstValueFrom(
+      this._cloudinary.uploadImage(payload.photoBase64, `gocam360/events/${payload.eventId}/photos`, [
+        'guest_photo',
+        payload.eventId,
+      ])
+    );
+
+    const frameIdParam = payload.frameId && payload.frameId.length > 10 ? payload.frameId : null;
+
+    const { data: photoRow, error: photoError } = await this._supabase
+      .from('photos')
+      .insert({
+        event_id: payload.eventId,
+        guest_id: payload.guestId,
+        frame_id: frameIdParam,
+        storage_path: uploadRes.secureUrl,
+        thumbnail_path: uploadRes.secureUrl,
+        original_path: uploadRes.secureUrl,
+        public_id: uploadRes.publicId,
+        width: uploadRes.width,
+        height: uploadRes.height,
+        file_size: uploadRes.bytes || 0,
+        mime_type: `image/${uploadRes.format || 'jpeg'}`,
+      })
+      .select('*')
+      .single();
+
+    if (photoError || !photoRow) {
+      throw new Error(photoError?.message || 'Error al guardar la fotografía en la base de datos');
+    }
+
+    return photoRow;
+  }
+
+  /**
+   * Sube la foto y además la envía a la cola de impresión.
    */
   uploadPhoto(payload: UploadPhotoPayload): Observable<any> {
     const uploadPromise = async () => {
-      // 1. Subir a Cloudinary
-      const uploadRes = await new Promise<any>((resolve, reject) => {
-        this._cloudinary.uploadImage(payload.photoBase64, 'gocam360/photos', ['guest_photo', payload.eventId]).subscribe({
-          next: (res) => resolve(res),
-          error: (err) => reject(err),
-        });
-      });
+      const photoRow = await this.uploadAndRegisterPhoto(payload);
 
-      const frameIdParam = payload.frameId && payload.frameId.length > 10 ? payload.frameId : null;
-
-      // 2. Guardar en public.photos
-      const { data: photoRow, error: photoError } = await this._supabase
-        .from('photos')
-        .insert({
-          event_id: payload.eventId,
-          guest_id: payload.guestId,
-          frame_id: frameIdParam,
-          storage_path: uploadRes.secureUrl,
-          thumbnail_path: uploadRes.secureUrl,
-          original_path: uploadRes.secureUrl,
-          width: uploadRes.width || 1080,
-          height: uploadRes.height || 1920,
-          file_size: uploadRes.bytes || 0,
-          likes_count: 0,
-        })
-        .select('*')
-        .single();
-
-      if (photoError || !photoRow) {
-        throw new Error(photoError?.message || 'Error al guardar la fotografía en la base de datos');
-      }
-
-      // 3. Crear solicitud en public.print_requests
       const { error: printError } = await this._supabase
         .from('print_requests')
-        .insert({
-          photo_id: photoRow.id,
-          guest_id: payload.guestId,
-          status: 'PENDING',
-          quantity: 1,
-        });
+        .insert({ photo_id: photoRow.id, guest_id: payload.guestId });
 
       if (printError) {
-        console.warn('Aviso al registrar orden de impresión:', printError.message);
+        // La foto quedó guardada; el cupo de impresión pudo haberse agotado.
+        throw new Error(`Tu foto se guardó, pero no se pudo enviar a imprimir: ${printError.message}`);
       }
-
-      // 4. Incrementar contadores en event_guests
-      await this.incrementEventGuestCounters(payload.eventId, payload.guestId, true, true);
 
       return photoRow;
     };
@@ -173,48 +196,10 @@ export class GuestExperienceService {
   }
 
   /**
-   * Sube foto a Cloudinary y la registra en public.photos (Sólo Galería Digital)
+   * Sube la foto solo a la galería digital (sin imprimir).
    */
   uploadPhotoOnly(payload: UploadPhotoPayload): Observable<any> {
-    const uploadPromise = async () => {
-      // 1. Subir a Cloudinary
-      const uploadRes = await new Promise<any>((resolve, reject) => {
-        this._cloudinary.uploadImage(payload.photoBase64, 'gocam360/photos', ['guest_photo', payload.eventId]).subscribe({
-          next: (res) => resolve(res),
-          error: (err) => reject(err),
-        });
-      });
-
-      const frameIdParam = payload.frameId && payload.frameId.length > 10 ? payload.frameId : null;
-
-      // 2. Guardar en public.photos
-      const { data: photoRow, error: photoError } = await this._supabase
-        .from('photos')
-        .insert({
-          event_id: payload.eventId,
-          guest_id: payload.guestId,
-          frame_id: frameIdParam,
-          storage_path: uploadRes.secureUrl,
-          thumbnail_path: uploadRes.secureUrl,
-          width: uploadRes.width || 1080,
-          height: uploadRes.height || 1920,
-          file_size: uploadRes.bytes || 0,
-          likes_count: 0,
-        })
-        .select('*')
-        .single();
-
-      if (photoError || !photoRow) {
-        throw new Error(photoError?.message || 'Error al guardar la fotografía');
-      }
-
-      // 3. Incrementar contador de fotos en event_guests
-      await this.incrementEventGuestCounters(payload.eventId, payload.guestId, true, false);
-
-      return photoRow;
-    };
-
-    return from(uploadPromise());
+    return from(this.uploadAndRegisterPhoto(payload));
   }
 
   /**
@@ -224,7 +209,7 @@ export class GuestExperienceService {
     const fetchPromise = async (): Promise<MyPhotoDto[]> => {
       const { data, error } = await this._supabase
         .from('photos')
-        .select('id, storage_path, uploaded_at, print_requests(id, status)')
+        .select('id, storage_path, uploaded_at, status, print_requests(id, status)')
         .eq('event_id', eventId)
         .eq('guest_id', guestId)
         .order('uploaded_at', { ascending: false });
@@ -246,6 +231,8 @@ export class GuestExperienceService {
           isPrinted,
           isPendingPrint,
           hasPrintRequest,
+          isPendingReview: row.status === 'PENDING_REVIEW',
+          isRejected: row.status === 'REJECTED',
         };
       });
     };
@@ -263,8 +250,6 @@ export class GuestExperienceService {
         .insert({
           photo_id: payload.photoId,
           guest_id: payload.guestId,
-          status: 'PENDING',
-          quantity: 1,
         })
         .select('*')
         .single();
@@ -272,8 +257,6 @@ export class GuestExperienceService {
       if (error) {
         throw new Error(error.message || 'No se pudo enviar la solicitud de impresión');
       }
-
-      await this.incrementEventGuestCounters(payload.eventId, payload.guestId, false, true);
 
       return data;
     };
@@ -306,42 +289,5 @@ export class GuestExperienceService {
     };
 
     return from(quotePromise());
-  }
-
-  /**
-   * Helper para incrementar contadores en event_guests
-   */
-  private async incrementEventGuestCounters(
-    eventId: string,
-    guestId: string,
-    photoIncrement: boolean,
-    printIncrement: boolean
-  ): Promise<void> {
-    try {
-      const { data: current } = await this._supabase
-        .from('event_guests')
-        .select('photos_uploaded, prints_requested')
-        .eq('event_id', eventId)
-        .eq('guest_id', guestId)
-        .single();
-
-      if (current) {
-        const updateObj: Record<string, number> = {};
-        if (photoIncrement) {
-          updateObj['photos_uploaded'] = (current.photos_uploaded || 0) + 1;
-        }
-        if (printIncrement) {
-          updateObj['prints_requested'] = (current.prints_requested || 0) + 1;
-        }
-
-        await this._supabase
-          .from('event_guests')
-          .update(updateObj)
-          .eq('event_id', eventId)
-          .eq('guest_id', guestId);
-      }
-    } catch (e) {
-      console.warn('No se pudieron actualizar los contadores del invitado:', e);
-    }
   }
 }
