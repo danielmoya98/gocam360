@@ -113,26 +113,16 @@ export class GalleryPage implements OnInit, OnDestroy {
   private async loadGalleryData(tokenOrCode: string): Promise<void> {
     try {
       this.isLoading.set(true);
-      const cleanToken = tokenOrCode.trim();
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanToken);
+      // RPC: busca por gallery_token o código exacto y devuelve evento + fotos.
+      const { data: gallery, error: galleryError } = await this._supabase.rpc('get_public_gallery', {
+        p_token: tokenOrCode.trim(),
+      });
 
-      let eventQuery = this._supabase
-        .from('events')
-        .select('id, name, description, cover_image, logo_url, host_name, event_date, location, access_code, gallery_token');
-
-      if (isUuid) {
-        eventQuery = eventQuery.or(`id.eq.${cleanToken},gallery_token.eq.${cleanToken}`);
-      } else {
-        eventQuery = eventQuery.or(
-          `gallery_token.eq.${cleanToken},access_code.ilike.${cleanToken},qr_token.eq.${cleanToken}`
-        );
+      if (galleryError || !gallery?.event) {
+        throw new Error(galleryError?.message || 'Galería no encontrada o código expirado');
       }
 
-      const { data: eventRow, error: eventError } = await eventQuery.single();
-
-      if (eventError || !eventRow) {
-        throw new Error(eventError?.message || 'Galería no encontrada o código expirado');
-      }
+      const eventRow = gallery.event;
 
       const event: PublicGalleryEventDto = {
         id: eventRow.id,
@@ -149,25 +139,7 @@ export class GalleryPage implements OnInit, OnDestroy {
 
       this.eventData.set(event);
 
-      // Cargar fotografías aprobadas del evento
-      const { data: photoRows, error: photosError } = await this._supabase
-        .from('photos')
-        .select(`
-          id,
-          storage_path,
-          thumbnail_path,
-          uploaded_at,
-          likes_count,
-          width,
-          height,
-          guest:guests(name)
-        `)
-        .eq('event_id', event.id)
-        .order('uploaded_at', { ascending: false });
-
-      if (photosError) {
-        console.warn('Aviso fotos de galería:', photosError.message);
-      }
+      const photoRows: any[] = gallery.photos || [];
 
       const photos: PublicGalleryPhotoDto[] = (photoRows || []).map((row: any) => ({
         id: row.id,

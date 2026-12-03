@@ -29,11 +29,11 @@ Esta guía documenta exhaustivamente la arquitectura del sistema, el nuevo esque
 
 * **Organización Supabase**: `daniel` (`wagnriylesonhzdtmunw`)
 * **Nombre del Proyecto**: `gocam360`
-* **Project Reference ID**: `rbhkgldugjrkihajwjey`
-* **Project URL**: `https://rbhkgldugjrkihajwjey.supabase.co`
+* **Project Reference ID**: `azlqivppzpgflbrjljoy`
+* **Project URL**: `https://azlqivppzpgflbrjljoy.supabase.co`
 * **Región**: `us-east-1`
 * **Anon Key (Pública para Frontend)**:
-  `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJiaGtnbGR1Z2pya2loYWp3amV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2ODcxNTcsImV4cCI6MjEwMzI2MzE1N30.35lBGbR6OwKhOCiURiE-vjq3MBOKxPPaMZGIuq9kmew`
+  `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6bHFpdnBwenBnZmxicmpsam95Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDg2MjYsImV4cCI6MjExMTg4NDYyNn0.4W5F_oEN-gJ9fFgBq-dXuRaKR9PFtKkankZ3F9UR0gk`
 
 ---
 
@@ -70,7 +70,7 @@ Todas las tablas cuentan con **Row Level Security (RLS) ACTIVO**:
 
 ```sql
 -- Resumen de Tablas en Supabase:
--- 1. users (id, full_name, email, password_hash, role, status, last_login_at)
+-- 1. users (id, full_name, email, role, avatar_url, status, last_login_at)
 -- 2. events (id, admin_id, name, description, host_name, host_phone, host_email, location, cover_image, event_date, start_time, end_time, access_code, qr_token, gallery_token, max_photos_per_guest, max_prints_per_guest, gallery_retention_days, primary_color, logo_url, status)
 -- 3. frames (id, name, preview_image, overlay_image, orientation, created_by, active)
 -- 4. guests (id, phone, name)
@@ -158,7 +158,7 @@ this.supabase
 
      constructor() {
        this.client = createClient(
-         'https://rbhkgldugjrkihajwjey.supabase.co',
+         'https://azlqivppzpgflbrjljoy.supabase.co',
          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
        );
      }

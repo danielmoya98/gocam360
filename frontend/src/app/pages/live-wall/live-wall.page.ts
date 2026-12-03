@@ -81,45 +81,16 @@ export class LiveWallPage implements OnInit, OnDestroy {
     try {
       this.isLoading.set(true);
 
-      const cleanParam = idOrCode.trim();
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanParam);
-
-      let eventQuery = this._supabase
-        .from('events')
-        .select('id, name, access_code, qr_token, primary_color, logo_url');
-
-      if (isUuid) {
-        eventQuery = eventQuery.eq('id', cleanParam);
-      } else {
-        eventQuery = eventQuery.or(
-          `access_code.ilike.${cleanParam},qr_token.eq.${cleanParam},gallery_token.eq.${cleanParam}`
-        );
-      }
-
-      const { data: eventRow, error: eventError } = await eventQuery.single();
+      // 1. RPC: evento (por id, código o qr_token) + últimas 100 fotos
+      const { data: eventRow, error: eventError } = await this._supabase.rpc('get_live_wall', {
+        p_code: idOrCode.trim(),
+      });
 
       if (eventError || !eventRow) {
         throw new Error(eventError?.message || 'Evento no encontrado');
       }
 
-      // 2. Cargar fotografías existentes en orden cronológico inverso
-      const { data: photoRows, error: photosError } = await this._supabase
-        .from('photos')
-        .select(`
-          id,
-          storage_path,
-          thumbnail_path,
-          uploaded_at,
-          likes_count,
-          guest:guests(name)
-        `)
-        .eq('event_id', eventRow.id)
-        .order('uploaded_at', { ascending: false })
-        .limit(100);
-
-      if (photosError) {
-        console.warn('Aviso al recuperar fotos del Muro:', photosError.message);
-      }
+      const photoRows: any[] = eventRow.photos || [];
 
       const photos: LiveWallPhotoDto[] = (photoRows || []).map((row: any) => ({
         id: row.id,

@@ -41,8 +41,8 @@ export class SetupPage {
       return;
     }
 
-    if (this.password().length < 6) {
-      this._toast.error('Contraseña Corta', 'La contraseña debe tener al menos 6 caracteres.');
+    if (this.password().length < 8) {
+      this._toast.error('Contraseña Corta', 'La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 

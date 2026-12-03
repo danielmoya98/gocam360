@@ -51,22 +51,7 @@ export class CloudinaryService {
         const data = await response.json();
 
         if (!response.ok || data.error) {
-          // Si Cloudinary preset no está configurado, podemos usar un fallback seguro
-          const errorMessage = data?.error?.message || 'Error en la subida a Cloudinary';
-          console.warn('Cloudinary upload warning:', errorMessage);
-          
-          // Si era una cadena base64 o Data URL, retornamos fallback
-          if (typeof fileOrBase64 === 'string' && fileOrBase64.startsWith('data:')) {
-            return {
-              secureUrl: fileOrBase64,
-              publicId: `local_${Date.now()}`,
-              width: 1080,
-              height: 1920,
-              format: 'png',
-              bytes: fileOrBase64.length,
-            };
-          }
-          throw new Error(errorMessage);
+          throw new Error(data?.error?.message || 'Error en la subida a Cloudinary');
         }
 
         return {
@@ -78,17 +63,7 @@ export class CloudinaryService {
           bytes: data.bytes,
         };
       } catch (err: any) {
-        // Fallback para desarrollo offline si es base64
-        if (typeof fileOrBase64 === 'string' && fileOrBase64.startsWith('data:')) {
-          return {
-            secureUrl: fileOrBase64,
-            publicId: `offline_${Date.now()}`,
-            width: 1080,
-            height: 1920,
-            format: 'png',
-            bytes: fileOrBase64.length,
-          };
-        }
+        // Sin fallback a base64: la base solo acepta URLs https de Cloudinary.
         throw new Error(err?.message || 'No se pudo conectar con el servidor de medios.');
       }
     };

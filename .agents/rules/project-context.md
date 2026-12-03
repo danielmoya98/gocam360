@@ -6,7 +6,7 @@ trigger: always_on
 
 - **Platform Overview**: SaaS platform for 360° photo booths, Live Wall projections, and physical thermal print stations (10x15 DNP/Fuji).
 - **Stack**: Angular v22+ (Signals, Standalone), Supabase (PostgreSQL 17, RLS, Realtime, pgmq, pg_cron), Cloudinary (media & overlays).
-- **Supabase Project**: `gocam360` (Ref: `rbhkgldugjrkihajwjey`, URL: `https://rbhkgldugjrkihajwjey.supabase.co`).
+- **Supabase Project**: `gocam360` (Ref: `azlqivppzpgflbrjljoy`, URL: `https://azlqivppzpgflbrjljoy.supabase.co`).
 - **Roles**:
   - `SUPER_ADMIN`: Only one who creates/deletes events and manages operators. Assigns events to operators. Manages Canva frames (with orientation tagging).
   - `ADMIN` (Operator): Only views and operates assigned events (`admin_id = current_user_id`). Operates Print Station, sends WhatsApp alerts, projects Live Wall, downloads ZIP for host.

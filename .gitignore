@@ -1,0 +1,33 @@
+# Dependencias
+node_modules/
+
+# Builds y caché de Angular
+dist/
+.angular/
+out-tsc/
+coverage/
+
+# Supabase CLI (estado local)
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editores y SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Playwright / e2e
+test-results/
+playwright-report/

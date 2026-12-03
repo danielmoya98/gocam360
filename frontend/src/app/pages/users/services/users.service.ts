@@ -167,7 +167,7 @@ export class UsersService {
         p_full_name: data.fullName ? data.fullName.trim() : null,
         p_role: roleParam,
         p_status: typeof data.status === 'boolean' ? data.status : null,
-        p_password: data.password && data.password.length >= 6 ? data.password : null,
+        p_password: data.password && data.password.length >= 8 ? data.password : null,
       });
 
       if (error) {

@@ -20,11 +20,11 @@ This document serves as the single source of truth for the **gocam360** platform
 
 * **Organization**: `daniel` (`wagnriylesonhzdtmunw`)
 * **Project Name**: `gocam360`
-* **Project Reference ID**: `rbhkgldugjrkihajwjey`
-* **Project URL**: `https://rbhkgldugjrkihajwjey.supabase.co`
+* **Project Reference ID**: `azlqivppzpgflbrjljoy`
+* **Project URL**: `https://azlqivppzpgflbrjljoy.supabase.co`
 * **Region**: `us-east-1`
 * **Anon Key (Public Client)**:
-  `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJiaGtnbGR1Z2pya2loYWp3amV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2ODcxNTcsImV4cCI6MjEwMzI2MzE1N30.35lBGbR6OwKhOCiURiE-vjq3MBOKxPPaMZGIuq9kmew`
+  `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6bHFpdnBwenBnZmxicmpsam95Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDg2MjYsImV4cCI6MjExMTg4NDYyNn0.4W5F_oEN-gJ9fFgBq-dXuRaKR9PFtKkankZ3F9UR0gk`
 
 ---
 
@@ -41,6 +41,8 @@ This document serves as the single source of truth for the **gocam360** platform
 
 ## 🗃️ Database Schema & Active Policies
 
+> **Source of truth: `supabase/migrations/`.** Never change the schema from the dashboard; add a new migration and run `npx supabase db push --remote`. Security smoke test (rolls back, leaves no data): `npx supabase db query --remote -f supabase/tests/smoke_test.sql`.
+
 ### Tables in PostgreSQL (`public`):
 1. **`users`**: Admins & Super Admins.
 2. **`events`**: Events config, dates, tokens (`qr_token`, `gallery_token`, `access_code`), quotas (`max_photos_per_guest`, `max_prints_per_guest`), retention (`gallery_retention_days`), branding.
@@ -49,17 +51,20 @@ This document serves as the single source of truth for the **gocam360** platform
 5. **`guests`**: Guest registry (unique phone, full name).
 6. **`event_guests`**: Quotas and activity tracking per event-guest pair.
 7. **`photos`**: Cloudinary URLs, dimensions, likes, guest and frame links.
-8. **`print_requests`**: Physical print queue (`PENDING`, `PRINTING`, `PRINTED`, `CANCELLED`).
+8. **`print_requests`**: Physical print queue (`PENDING`, `PRINTING`, `PRINTED`, `CANCELLED`). Has denormalized `event_id` (set by trigger) — always filter queries/Realtime by it.
 9. **`crm_leads`**: Inbound commercial sales inquiries from party attendees.
-10. **`audit_logs`**: System audit trail (Superadmin only).
+10. **`audit_logs`**: System audit trail (Superadmin only), written automatically by triggers.
 11. **`notifications`**: System notifications for users.
+12. **`system_settings`**: Single row `id = 'global_config'`.
+13. **`storage_purge_queue`**: Cloudinary assets of expired events pending deletion (to be processed by an Edge Function).
 
 ### Security (RLS) Status:
-* **All tables have RLS ENABLED** with security helper functions:
-  * `public.is_super_admin()`
-  * `public.is_admin_or_super()`
-  * `public.is_event_operator(event_uuid)`
-* Guests (`anon`) have restricted write access (only their photos/prints/leads) and read access to active public event data.
+* **All tables have RLS ENABLED** + explicit minimal GRANTs (Supabase defaults revoked). Helpers: `is_super_admin()`, `is_admin_or_super()`, `is_event_operator(event_uuid)`, `is_event_public(event_uuid)`.
+* **Business rules live in the DB, not the browser**: triggers enforce `max_photos_per_guest` / `max_prints_per_guest` (row-locked), guest-belongs-to-event, photo ownership on print, `PENDING` status for guest prints, `https://` URLs only (no base64).
+* **Guests (`anon`) never read `events` directly**: use RPCs `get_public_event(code)`, `join_event(...)`, `get_public_gallery(token)`, `get_live_wall(code)`, `like_photo(id)`. Codes match exactly (no wildcards). `anon` sees only `guests(id, name)` — never phones.
+* Roles are read from `public.users.role`, **never** from `user_metadata` (user-editable). Operators cannot reassign events, change codes, or change their own role/status (guard triggers).
+* User management only via RPCs: `setup_first_admin` (only while no SUPER_ADMIN exists), `create_operator_user`, `admin_update_user`, `admin_delete_user`.
+* Known residual risk (phase 2): guest identity is the `guestId` returned by `join_event` (anyone who knows a phone can obtain it); move to `signInAnonymously()`. Photos/prints of ACTIVE/FINISHED events are readable by `anon` (needed for Realtime `postgres_changes`).
 
 ### Realtime Subscriptions Active:
 * `supabase_realtime` publication includes: `photos`, `print_requests`, `events`, `notifications`.

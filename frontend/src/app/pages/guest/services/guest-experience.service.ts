@@ -45,13 +45,10 @@ export class GuestExperienceService {
    */
   getPublicEvent(code: string): Observable<PublicEventDto> {
     const fetchPromise = async (): Promise<PublicEventDto> => {
-      const cleanCode = code.trim();
-
-      const { data, error } = await this._supabase
-        .from('events')
-        .select('*, event_frames(display_order, frame:frames(*))')
-        .or(`access_code.ilike.${cleanCode},qr_token.eq.${cleanCode},gallery_token.eq.${cleanCode}`)
-        .single();
+      // RPC con coincidencia exacta: anon no lee la tabla events directamente.
+      const { data, error } = await this._supabase.rpc('get_public_event', {
+        p_code: code.trim(),
+      });
 
       if (error || !data) {
         throw new Error(error?.message || 'Evento no encontrado o código inválido');
