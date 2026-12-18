@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { BrandingService } from '../../core/services/branding.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { AuthService } from '../../entities/session/auth.service';
 import { ThemeService } from '../../shared/services/theme.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -26,6 +28,8 @@ export class SetupPage {
   protected readonly themeService = inject(ThemeService);
   private readonly _router = inject(Router);
   private readonly _toast = inject(ToastService);
+  private readonly _branding = inject(BrandingService);
+  private readonly _settings = inject(SettingsService);
 
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
@@ -54,7 +58,8 @@ export class SetupPage {
       email: this.email(),
       password: this.password(),
     }).subscribe({
-      next: () => {
+      next: async () => {
+        await this.saveBusinessName();
         this.isSubmitting.set(false);
         this._toast.success('Cuenta creada', 'Ya puedes crear tu primer evento.');
         this._router.navigate(['/dashboard']);
@@ -65,5 +70,17 @@ export class SetupPage {
         this._toast.error('No se pudo crear la cuenta', msg);
       },
     });
+  }
+
+  /** El nombre del negocio es el de la marca blanca. Si falla, la cuenta ya existe: solo se avisa. */
+  private async saveBusinessName(): Promise<void> {
+    const name = this.companyName().trim();
+    if (!name) return;
+    try {
+      const current = await this._branding.load();
+      await this._settings.updateBranding({ ...current, name });
+    } catch {
+      this._toast.error('No se guardó el nombre del negocio', 'Ponlo en Configuración → Marca blanca.');
+    }
   }
 }

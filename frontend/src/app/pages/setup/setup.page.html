@@ -85,6 +85,7 @@
               hlmInput
               [value]="companyName()"
               (input)="companyName.set($any($event.target).value)"
+              maxlength="40"
               placeholder="Ej. Mi Photo Booth"
               class="h-11 w-full !pl-10 !pr-4 rounded-xl text-xs bg-muted/20 border-border/80 focus:bg-background transition-all"
             />
