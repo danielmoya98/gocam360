@@ -1,6 +1,6 @@
 <div [attr.data-refreshing]="phase.refreshing() || null" class="refresh-root space-y-6 pb-4">
   
-  <app-page-header title="Resumen" subtitle="Cómo van tus eventos y el servidor hoy.">
+  <app-page-header title="Resumen" [subtitle]="ownServer ? 'Cómo van tus eventos y el servidor hoy.' : 'Cómo van tus eventos hoy.'">
     <div actions class="flex flex-wrap items-center gap-2">
       <div class="relative">
         <button
@@ -85,7 +85,11 @@
     }
   }
 
-  <app-server-health [showServer]="isVisible('server')" [showStorage]="isVisible('storage')" />
+  @if (ownServer) {
+    <app-server-health [showServer]="isVisible('server')" [showStorage]="isVisible('storage')" />
+  } @else if (isVisible('storage')) {
+    <app-media-storage [usage]="mediaUsage()" [failed]="mediaUsageFailed()" />
+  }
 
   <!-- OPERACIÓN -->
   @if (isVisible('operations') && infraHealth(); as health) {

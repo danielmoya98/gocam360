@@ -13,7 +13,9 @@ import { PrintsService, PrintRequestItemDto } from '../../prints/services/prints
 import { UsersService, AdminUserResponseDto } from '../../users/services/users.service';
 import { AuthService } from '../../../entities/session/auth.service';
 import { SettingsService } from '../../../core/services/settings.service';
-import { DASHBOARD_SECTIONS, DashboardSection, ServerService } from '../../../core/services/server.service';
+import { AVAILABLE_SECTIONS, DASHBOARD_SECTIONS, DashboardSection, MediaUsage, ServerService, formatBytes } from '../../../core/services/server.service';
+import { OWN_SERVER } from '../../../core/services/storage-media.service';
+import { MediaStorageComponent } from './media-storage.component';
 import { ServerHealthComponent } from './server-health.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
@@ -22,7 +24,7 @@ import { loadPhases } from '../../../shared/utils/load-phases';
 @Component({
   selector: 'app-superadmin-view',
   standalone: true,
-  imports: [IconComponent, DatePipe, RouterLink, ServerHealthComponent, PageHeaderComponent, EmptyStateComponent],
+  imports: [IconComponent, DatePipe, RouterLink, ServerHealthComponent, MediaStorageComponent, PageHeaderComponent, EmptyStateComponent],
   host: { '(document:click)': 'sectionsMenuOpen.set(false)' },
   templateUrl: './superadmin-view.component.html',
   styleUrl: './superadmin-view.component.css',
@@ -47,7 +49,10 @@ export class SuperadminViewComponent implements OnInit {
 
   // Secciones visibles (public.server_settings.dashboard_sections, compartido por los dueños).
   private readonly _server = inject(ServerService);
-  protected readonly sectionOptions = DASHBOARD_SECTIONS;
+  protected readonly ownServer = OWN_SERVER;
+  protected readonly sectionOptions = AVAILABLE_SECTIONS;
+  protected readonly mediaUsage = signal<MediaUsage | null>(null);
+  protected readonly mediaUsageFailed = signal(false);
   protected readonly sectionsMenuOpen = signal(false);
   private readonly _sections = signal<ReadonlySet<DashboardSection>>(new Set(DASHBOARD_SECTIONS.map((s) => s.id)));
 
@@ -57,7 +62,9 @@ export class SuperadminViewComponent implements OnInit {
 
   /** La única sección marcada no se puede quitar: el inicio nunca queda vacío. */
   protected isLastVisible(id: DashboardSection): boolean {
-    return this._sections().size === 1 && this._sections().has(id);
+    // Solo cuentan las de este despliegue ("Servidor" puede seguir marcada y no verse en la nube).
+    const shown = AVAILABLE_SECTIONS.filter((s) => this._sections().has(s.id));
+    return shown.length === 1 && shown[0].id === id;
   }
 
   protected async toggleSection(id: DashboardSection): Promise<void> {
@@ -78,15 +85,28 @@ export class SuperadminViewComponent implements OnInit {
   private async loadSections(): Promise<void> {
     try {
       const saved = (await this._server.settings()).dashboard_sections ?? [];
-      if (saved.length) this._sections.set(new Set(saved));
+      if (AVAILABLE_SECTIONS.some((s) => saved.includes(s.id))) this._sections.set(new Set(saved));
     } catch {
       /* stack sin server_settings: se muestran todas */
+    }
+  }
+
+  private async loadMediaUsage(): Promise<void> {
+    if (this.ownServer) return;
+    this.mediaUsageFailed.set(false);
+    try {
+      this.mediaUsage.set(await this._server.mediaUsage());
+    } catch {
+      this.mediaUsage.set(null);
+      this.mediaUsageFailed.set(true);
     }
   }
 
   /** Las cuatro tarjetas de arriba: mismo diseño, lenguaje simple. */
   protected readonly kpiCards = computed(() => {
     const c = this.metrics()?.cards;
+    const usage = this.mediaUsage();
+    const cloudSpace = usage ? formatBytes(usage.bytes) : '—';
     const muted = 'text-muted-foreground';
     const good = 'text-emerald-500';
     return [
@@ -106,7 +126,7 @@ export class SuperadminViewComponent implements OnInit {
         label: 'Fotos', icon: 'camera' as IconName, link: '/dashboard/events',
         value: c?.photos?.total ?? 0,
         accent: `${c?.photos?.today ?? 0} hoy`, accentClass: (c?.photos?.today ?? 0) > 0 ? good : muted,
-        footLabel: 'Espacio usado', footValue: `${c?.storage?.usedGB ?? 0} GB`,
+        footLabel: 'Espacio usado', footValue: this.ownServer ? `${c?.storage?.usedGB ?? 0} GB` : cloudSpace,
       },
       {
         label: 'Impresiones', icon: 'printer' as IconName, link: '/dashboard/prints',
@@ -194,6 +214,7 @@ export class SuperadminViewComponent implements OnInit {
 
   loadMetrics(): void {
     this.isLoading.set(true);
+    void this.loadMediaUsage();
     this._dashboardService.getSuperAdminMetrics().subscribe({
       next: (data) => {
         this.metrics.set(data);
@@ -313,6 +334,7 @@ export class SuperadminViewComponent implements OnInit {
     const eventActive = cards?.events?.active ?? eventsList.filter((e) => e.status === 'ACTIVE').length;
     const eventFinished = cards?.events?.finished ?? eventTotal - eventActive;
 
+    const usage = this.mediaUsage();
     const storageUsed = cards?.storage?.usedGB ?? 0;
     const storageLimit = cards?.storage?.limitGB ?? 10;
     const storagePercent = cards?.storage?.storageUsedPercent ?? 0;
@@ -328,7 +350,9 @@ export class SuperadminViewComponent implements OnInit {
         ['Eventos', `${eventTotal} eventos`, `${eventActive} en vivo • ${eventFinished} finalizados`],
         ['Fotos', `${totalPhotos} fotos`, `Fotos guardadas`],
         ['Impresiones Entregadas', `${totalPrints} impresiones`, `Pedidos ya impresos`],
-        ['Espacio usado', `${storageUsed} GB de ${storageLimit} GB`, `${storagePercent}% del espacio disponible`],
+        this.ownServer
+          ? ['Espacio usado', `${storageUsed} GB de ${storageLimit} GB`, `${storagePercent}% del espacio disponible`]
+          : ['Espacio usado', usage ? formatBytes(usage.bytes) : '—', usage ? `${usage.files} archivos` : 'Sin datos en este momento'],
       ],
       headStyles: { fillColor: [30, 27, 75], textColor: 255, fontStyle: 'bold', fontSize: 9 },
       bodyStyles: { fontSize: 8.5 },

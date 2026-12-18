@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { OWN_SERVER } from './storage-media.service';
 import { SupabaseService } from './supabase.service';
 
 /** Secciones del dashboard del dueño que se pueden mostrar u ocultar. */
@@ -11,6 +12,19 @@ export const DASHBOARD_SECTIONS = [
   { id: 'recent', label: 'Últimos movimientos', description: 'Actividad reciente y accesos rápidos.' },
 ] as const;
 export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number]['id'];
+
+/** Secciones que existen en este despliegue: en la nube no hay VPS que mostrar. */
+export const AVAILABLE_SECTIONS = DASHBOARD_SECTIONS.filter((s) => OWN_SERVER || s.id !== 'server');
+
+/** Espacio de las imágenes en la nube (Edge Function `media-usage`). */
+export interface MediaUsage {
+  bytes: number;
+  files: number;
+  /** Hay más archivos de los que se contaron. */
+  truncated: boolean;
+  topEvents: { eventId: string; name?: string | null; bytes: number; files: number }[];
+  planUsedPercent: number | null;
+}
 
 export interface HostMetrics {
   cpuPercent: number;
@@ -81,6 +95,16 @@ export class ServerService {
     const { data, error } = await this._supabase.rpc('get_server_health');
     if (error) throw new Error(error.message);
     return data as ServerHealth;
+  }
+
+  /** Solo modo nube: lo que ocupan las imágenes donde se guardan, con el nombre de cada evento. */
+  async mediaUsage(): Promise<MediaUsage> {
+    const { data, error } = await this._supabase.client.functions.invoke<MediaUsage>('media-usage', { body: {} });
+    if (error || !data) throw new Error('No se pudo leer el espacio usado');
+    if (!data.topEvents.length) return data;
+    const { data: events } = await this._supabase.from('events').select('id, name').in('id', data.topEvents.map((e) => e.eventId));
+    const names = new Map((events ?? []).map((e: { id: string; name: string }) => [e.id, e.name]));
+    return { ...data, topEvents: data.topEvents.map((e) => ({ ...e, name: names.get(e.eventId) ?? null })) };
   }
 
   async settings(): Promise<ServerSettings> {

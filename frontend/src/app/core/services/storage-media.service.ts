@@ -8,6 +8,12 @@ export type MediaProvider = 'cloudinary' | 'storage';
 export const MEDIA_PROVIDER: MediaProvider =
   (environment as { media?: { provider?: MediaProvider } }).media?.provider ?? 'cloudinary';
 
+/**
+ * true = servidor propio (VPS). En la nube (demo) se oculta lo que depende de él:
+ * sección "Servidor" del inicio y tiras de fotos. Ver docs/PLAN_MIGRACION_VPS.md.
+ */
+export const OWN_SERVER = MEDIA_PROVIDER === 'storage';
+
 export const MEDIA_BUCKET = 'media';
 const PUBLIC_MARKER = `/storage/v1/object/public/${MEDIA_BUCKET}/`;
 /** Servicio de imágenes propio (infra/media), mismo dominio que Supabase. */

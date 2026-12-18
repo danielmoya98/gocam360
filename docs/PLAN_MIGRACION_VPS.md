@@ -145,6 +145,43 @@ Checklist automatizada donde sea posible (Playwright) y manual en lo demás:
 - Monitoreo externo gratuito (UptimeRobot o similar) y snapshots semanales de Hostinger.
 - Runbook en `infra/README.md` con todos los comandos.
 
+## Pendientes (por hacer)
+
+Anotados el 2026-12-18, al quitar los respaldos propios.
+
+**Antes de salir a producción**
+- [ ] Confirmar en Hostinger (hPanel → VPS → Copias de seguridad) que las copias estén activas y cada cuánto se hacen. Son el único respaldo: lo posterior a la última copia se pierde si falla el servidor.
+- [ ] Probar una vez la restauración desde Hostinger en el VPS, antes de tener eventos reales.
+- [ ] Crear una instantánea a mano antes de cada actualización.
+
+**Demo en la nube** (temporal; se apaga al terminar)
+- [x] Crear la cuenta del dueño en `/setup` (hecho el 2026-12-18).
+- [ ] Revisar con esa cuenta que Configuración y el inicio no muestren nada de respaldos.
+- [ ] Poner la dirección de la demo en Supabase → Auth → URL Configuration (Site URL y Redirect URLs).
+- [ ] Probar la subida completa en la demo: portada y marco desde el panel, foto de un invitado desde el celular, impresión y ZIP del álbum (Cloudinary puede bloquear la entrega de ZIP en cuentas gratuitas: Settings → Security → "PDF and ZIP files delivery").
+- [ ] Correr `supabase/tests/smoke_test.sql` en la nube tras la migración 21 (deshace sus datos al terminar).
+
+**Pruebas**
+- [ ] Correr las pruebas de punta a punta: `07-zip-purga` cambió y no se ha ejecutado desde entonces (`frontend/e2e/README.md`).
+
+**Limpieza opcional en la PC**
+- [ ] Borrar las copias viejas de `infra/backups` (tienen datos reales) y las variables `BACKUP_*` y `RCLONE_REMOTE` de `infra/supabase/.env`, que ya no se usan.
+
+## Qué se oculta en la demo en la nube
+
+No se borró nada: con `media.provider = 'storage'` (VPS) todo vuelve a verse solo, sin cambiar código.
+El interruptor es `OWN_SERVER` (`core/services/storage-media.service.ts`).
+
+| Parte | Demo en la nube | VPS |
+|---|---|---|
+| Inicio → sección "Servidor" (CPU, RAM, disco, servicios) | Oculta, también en "Personalizar" | Visible |
+| Inicio → "Almacenamiento" y "Espacio usado" | Espacio real en Cloudinary (función `media-usage`) | Disco y Storage del servidor |
+| Evento → "Ofrecer tiras de fotos" | Oculta (las arma el servicio `media`) | Visible |
+
+**Por hacer al pasar al VPS**
+- [ ] Comprobar que reaparecen "Servidor" y las tiras de fotos.
+- [ ] "Espacio usado" de la tarjeta Fotos y del PDF sale de `get_dashboard_metrics`, con un límite fijo de 25 GB pensado para Cloudinary: cambiarlo por el espacio real del disco.
+
 ## Esfuerzo total estimado
 
 | Fase | Tiempo |

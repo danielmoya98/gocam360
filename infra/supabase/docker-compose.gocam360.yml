@@ -111,6 +111,7 @@ services:
       - ../../supabase/functions/event-archive:/home/deno/functions/event-archive:ro,z
       - ../../supabase/functions/whatsapp-notify:/home/deno/functions/whatsapp-notify:ro,z
       - ../../supabase/functions/admin-recovery-link:/home/deno/functions/admin-recovery-link:ro,z
+      - ../../supabase/functions/media-usage:/home/deno/functions/media-usage:ro,z
     environment:
       INTERNAL_FN_SECRET: ${INTERNAL_FN_SECRET}
       MEDIA_INTERNAL_URL: http://media:3000
