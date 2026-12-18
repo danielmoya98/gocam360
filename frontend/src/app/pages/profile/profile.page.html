@@ -134,7 +134,7 @@
 
         <div class="space-y-1">
           <label class="font-bold text-foreground">Nueva Contraseña *</label>
-          <input type="password" hlmInput [formField]="passwordForm.newPassword" placeholder="Mínimo 6 caracteres" class="h-9 rounded-md text-xs w-full" />
+          <input type="password" hlmInput [formField]="passwordForm.newPassword" placeholder="Mínimo 8 caracteres" class="h-9 rounded-md text-xs w-full" />
           @if (passwordForm.newPassword().touched() && passwordForm.newPassword().errors().length) {
             <p class="text-[10px] text-rose-500 font-medium">{{ passwordForm.newPassword().errors()[0].message }}</p>
           }

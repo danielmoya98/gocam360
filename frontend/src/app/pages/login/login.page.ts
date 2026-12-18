@@ -70,7 +70,7 @@ export class LoginPage {
     required(s.email, { message: 'Por favor ingresa tu correo electrónico' });
     email(s.email, { message: 'Ingresa un correo electrónico válido' });
     required(s.password, { message: 'La contraseña es obligatoria' });
-    minLength(s.password, 6, { message: 'Debe tener al menos 6 caracteres' });
+    minLength(s.password, 8, { message: 'Debe tener al menos 8 caracteres' });
   });
 
   onSubmit(): void {

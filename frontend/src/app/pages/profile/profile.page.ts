@@ -2,7 +2,7 @@ import { RouterLink } from '@angular/router';
 import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { SlicePipe } from '@angular/common';
-import { form, FormField, submit, required } from '@angular/forms/signals';
+import { form, FormField, submit, required, minLength } from '@angular/forms/signals';
 import { AuthService } from '../../entities/session/auth.service';
 import { UsersService } from '../users/services/users.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -46,6 +46,7 @@ export class ProfilePage implements OnInit {
   protected readonly passwordForm = form(this.passwordModel, (s) => {
     required(s.currentPassword, { message: 'Debes ingresar tu contraseña actual' });
     required(s.newPassword, { message: 'Debes ingresar la nueva contraseña' });
+    minLength(s.newPassword, 8, { message: 'Debe tener al menos 8 caracteres' });
     required(s.confirmPassword, { message: 'Confirma la nueva contraseña' });
   });
 
