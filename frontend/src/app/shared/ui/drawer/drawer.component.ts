@@ -1,10 +1,11 @@
 import { Component, EventEmitter, Input, Output, signal, HostListener } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-drawer',
   standalone: true,
-  imports: [A11yModule],
+  imports: [A11yModule, IconComponent],
   host: {
     class: 'contents',
   },

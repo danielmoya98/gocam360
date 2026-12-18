@@ -52,7 +52,7 @@ export class HelpSupportPage {
     {
       id: 'f1',
       question: '¿Cómo funciona la captura móvil de invitados mediante código QR?',
-      answer: 'Cada evento genera un código QR exclusivo. Cuando los invitados lo escanean con sus teléfonos, acceden a la vista web móvil de invitados donde registran su teléfono con código OTP y pueden subir o grabar videos 360°.',
+      answer: 'Cada evento genera un código QR exclusivo. Cuando los invitados lo escanean con sus teléfonos, acceden a la vista web móvil de invitados donde registran su teléfono con código OTP y pueden tomar fotos, armar tiras y pedir su impresión.',
       category: 'MOBILE',
     },
     {

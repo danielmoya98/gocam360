@@ -1,0 +1,240 @@
+<div class="legal" [attr.data-theme]="landingTheme()">
+  <header class="legal-nav">
+    <nav class="legal-wrap h-16 sm:h-20 flex items-center justify-between gap-4" aria-label="Principal">
+      <a routerLink="/" class="flex items-center gap-3 min-w-0" aria-label="Inicio">
+        <app-brand-mark size="sm" />
+        <span class="font-display font-bold text-lg tracking-tight truncate" translate="no">{{ brand().name }}</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button type="button" class="icon-btn" (click)="toggleTheme()"
+          [attr.aria-label]="landingTheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'">
+          <app-icon [name]="landingTheme() === 'dark' ? 'sun' : 'moon'" class="w-[18px] h-[18px]" />
+        </button>
+        <a routerLink="/" class="btn-outline h-10 px-4 text-sm gap-1.5">
+          <app-icon name="chevron-left" class="w-4 h-4" /> Volver
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="legal-wrap legal-body">
+    <header class="legal-head">
+      <h1 class="legal-title">{{ title() }}</h1>
+      <p class="legal-meta">Última actualización: {{ updated }}</p>
+      <p class="legal-lead">
+        @if (doc() === 'privacidad') {
+          Te contamos en palabras simples qué datos usamos en {{ brand().name }}, para qué y cómo pedir que los borremos.
+        } @else {
+          Estas son las reglas para contratar {{ brand().name }} y para participar como invitado en un evento.
+        }
+      </p>
+    </header>
+
+    <nav class="legal-toc" aria-label="Contenido">
+      <p class="legal-toc-h">Contenido</p>
+      <ol>
+        @for (item of toc(); track item.id) {
+          <li><a [href]="'#' + item.id" (click)="goTo($event, item.id)">{{ item.label }}</a></li>
+        }
+      </ol>
+    </nav>
+
+    <article class="legal-text">
+      @if (doc() === 'privacidad') {
+        <section id="responsable">
+          <h2>Quién es responsable</h2>
+          <p>
+            Los datos los trata <strong translate="no">{{ brand().name }}</strong>, el negocio que presta el servicio de fotos
+            impresas en eventos. Para cualquier consulta sobre tus datos, escríbenos
+            @if (whatsappUrl(); as wa) {
+              por <a [href]="wa" target="_blank" rel="noopener">WhatsApp</a>.
+            } @else {
+              a través de los canales de contacto de la página principal.
+            }
+          </p>
+        </section>
+
+        <section id="datos">
+          <h2>Qué datos recogemos</h2>
+          <h3>Si solo visitas esta página</h3>
+          <p>Ninguno. No hay formularios, no usamos analítica ni píxeles de publicidad, y no ponemos cookies de seguimiento.</p>
+          <h3>Si participas como invitado en un evento</h3>
+          <ul>
+            <li>Tu nombre y tu número de WhatsApp, que escribes al entrar.</li>
+            <li>Las fotos que subes y, si lo pides, la foto impresa.</li>
+            <li>Los "me gusta" que das en el álbum.</li>
+            <li>Una sesión anónima de tu navegador, para reconocer tus fotos sin crearte una cuenta.</li>
+          </ul>
+          <h3>Si pides una cotización</h3>
+          <p>Tu nombre y tu WhatsApp, solo cuando confirmas que quieres que te escribamos.</p>
+        </section>
+
+        <section id="uso">
+          <h2>Para qué los usamos</h2>
+          <ul>
+            <li>Dejarte entrar al evento y guardar tus fotos.</li>
+            <li>Imprimir las fotos que pides.</li>
+            <li>Avisarte por WhatsApp cuando tu foto impresa está lista.</li>
+            <li>Mostrar las fotos aprobadas en la pantalla del evento y en su álbum.</li>
+            <li>Escribirte con una cotización, solo si la pediste.</li>
+          </ul>
+          <p>
+            <strong>No vendemos tus datos</strong> ni usamos las fotos de los invitados para publicidad o redes sociales.
+            Las fotos son para el evento y su álbum.
+          </p>
+        </section>
+
+        <section id="compartir">
+          <h2>Con quién se comparten</h2>
+          <ul>
+            <li><strong>Los invitados y el anfitrión del evento</strong> ven las fotos aprobadas en la pantalla y en el álbum. El álbum lo puede abrir cualquier persona que tenga su enlace.</li>
+            <li><strong>WhatsApp (Meta)</strong> recibe tu número y tu nombre para enviarte el aviso de la foto impresa.</li>
+            <li><strong>Los proveedores de alojamiento</strong> donde funciona el sistema guardan los datos por nosotros y no los usan para nada más.</li>
+          </ul>
+          <p>Nadie más recibe tus datos, salvo que una ley o una autoridad lo exija.</p>
+        </section>
+
+        <section id="tiempo">
+          <h2>Cuánto tiempo se guardan</h2>
+          <ul>
+            <li><strong>Fotos y álbum:</strong> hasta que vence el álbum del evento (el anfitrión conoce la fecha). Después se borran solas.</li>
+            <li><strong>Nombre y WhatsApp:</strong> se guardan para reconocerte si vuelves a otro evento, hasta que pidas borrarlos.</li>
+            <li><strong>Sesión anónima del navegador:</strong> se borra sola a los 30 días.</li>
+            <li><strong>Pedidos de cotización:</strong> mientras sigamos en contacto, o hasta que pidas borrarlos.</li>
+          </ul>
+        </section>
+
+        <section id="menores">
+          <h2>Menores de edad</h2>
+          <p>
+            En fiestas como los XV años participan menores. Un menor debe usar el servicio con permiso de sus padres
+            o del anfitrión del evento, y sus padres pueden pedirnos que borremos sus fotos y datos en cualquier momento.
+          </p>
+        </section>
+
+        <section id="derechos">
+          <h2>Tus derechos</h2>
+          <p>
+            Puedes pedirnos ver qué datos tenemos tuyos, corregirlos o borrarlos, incluida cualquier foto en la que aparezcas.
+            Escríbenos
+            @if (whatsappUrl(); as wa) {
+              por <a [href]="wa" target="_blank" rel="noopener">WhatsApp</a>
+            } @else {
+              por los canales de contacto de la página principal
+            }
+            indicando el evento y, si se trata de una foto, cuál es. Respondemos lo antes posible.
+          </p>
+        </section>
+
+        <section id="cookies">
+          <h2>Cookies y almacenamiento</h2>
+          <p>
+            No usamos cookies de seguimiento, analítica ni publicidad, así que no hay nada que aceptar ni rechazar.
+            Tu navegador solo guarda lo necesario para que la página funcione:
+          </p>
+          <ul>
+            <li>El tema que eliges (claro u oscuro).</li>
+            <li>El nombre y el logo del negocio, para que la página cargue más rápido.</li>
+            <li>Si participas en un evento, tu sesión anónima y los "me gusta" que diste.</li>
+          </ul>
+          <p>Puedes borrarlo cuando quieras desde la configuración de tu navegador (borrar datos del sitio).</p>
+          <p>
+            Las fotos de ejemplo de esta página se cargan desde Unsplash, un banco de imágenes; al mostrarlas, tu navegador se conecta a su servidor.
+          </p>
+        </section>
+
+        <section id="cambios">
+          <h2>Cambios a esta política</h2>
+          <p>Si cambiamos algo importante, lo publicaremos aquí con una nueva fecha de actualización.</p>
+        </section>
+      } @else {
+        <section id="servicio">
+          <h2>El servicio</h2>
+          <p>
+            <strong translate="no">{{ brand().name }}</strong> lleva a tu evento una estación de fotos: los invitados escanean un
+            código QR, toman o eligen sus fotos, las ven en una pantalla en vivo, piden su foto impresa con el marco del evento
+            y, al final, el anfitrión recibe el álbum completo.
+          </p>
+        </section>
+
+        <section id="contratacion">
+          <h2>Contratación y pago</h2>
+          <ul>
+            <li>El servicio se contrata hablando directamente con nosotros por WhatsApp, donde acordamos fecha, horario, lugar y precio.</li>
+            <li>No hay pagos por internet ni anticipos en esta página.</li>
+            <li>El pago se hace al terminar el evento, una vez prestado el servicio.</li>
+            <li>Si necesitas cancelar o cambiar la fecha antes del evento, avísanos lo antes posible: cancelar antes del evento no tiene costo.</li>
+          </ul>
+        </section>
+
+        <section id="evento">
+          <h2>Durante el evento</h2>
+          <p>
+            Enviamos a una persona encargada que controla la estación durante todo el evento: atiende a los invitados,
+            maneja la impresora y revisa que todo funcione. Si el anfitrión lo pide, las fotos pasan por una revisión
+            antes de aparecer en la pantalla y en el álbum.
+          </p>
+        </section>
+
+        <section id="uso-aceptable">
+          <h2>Uso aceptable</h2>
+          <p>Al participar como invitado te comprometes a no subir fotos:</p>
+          <ul>
+            <li>ofensivas, violentas, sexuales o que inciten al odio;</li>
+            <li>ilegales o que muestren a alguien en una situación que no quiere que se vea;</li>
+            <li>que no sean tuyas o de las que no tengas permiso.</li>
+          </ul>
+          <p>La persona encargada o el anfitrión pueden quitar cualquier foto que no cumpla estas reglas.</p>
+        </section>
+
+        <section id="fotos">
+          <h2>Tus fotos</h2>
+          <p>
+            Las fotos siguen siendo de quien las toma. Al subirlas nos das permiso para mostrarlas en la pantalla del evento,
+            guardarlas en su álbum e imprimirlas, solo para ese evento. No las usamos para publicidad.
+          </p>
+        </section>
+
+        <section id="album">
+          <h2>El álbum</h2>
+          <p>
+            El álbum del evento está disponible por un tiempo limitado y luego se borra junto con las fotos.
+            Descárgalo antes de que venza. Cualquier persona con el enlace del álbum puede verlo, así que compártelo con cuidado.
+          </p>
+        </section>
+
+        <section id="responsabilidad">
+          <h2>Límites de responsabilidad</h2>
+          <p>
+            Hacemos todo lo posible para que el servicio funcione sin problemas, pero no respondemos por fallas ajenas a
+            nosotros, como cortes de internet o de luz en el lugar del evento. Si algo falla de nuestro lado, lo
+            resolvemos en el momento o lo conversamos con el anfitrión.
+          </p>
+        </section>
+
+        <section id="ley">
+          <h2>Ley aplicable y contacto</h2>
+          <p>
+            Estos términos se rigen por las leyes del Estado Plurinacional de Bolivia. Para cualquier consulta, escríbenos
+            @if (whatsappUrl(); as wa) {
+              por <a [href]="wa" target="_blank" rel="noopener">WhatsApp</a>.
+            } @else {
+              a través de los canales de contacto de la página principal.
+            }
+            Cómo tratamos tus datos está en la <a routerLink="/privacidad">política de privacidad</a>.
+          </p>
+        </section>
+      }
+    </article>
+  </main>
+
+  <footer class="legal-foot">
+    <div class="legal-wrap py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px]">
+      <span>© {{ year }} <span translate="no">{{ brand().name }}</span></span>
+      <span class="flex gap-5">
+        <a routerLink="/privacidad">Privacidad</a>
+        <a routerLink="/terminos">Términos</a>
+      </span>
+    </div>
+  </footer>
+</div>

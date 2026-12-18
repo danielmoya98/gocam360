@@ -11,6 +11,7 @@ import { EventsService, EventItemResponseDto } from '../events/services/events.s
 import { PrintsService, PrintRequestItemDto, PrintStatus } from './services/prints.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { loadPhases } from '../../shared/utils/load-phases';
 
 @Component({
   selector: 'app-prints-page',
@@ -36,6 +37,7 @@ export class PrintsPage implements OnInit, OnDestroy {
   private realtimeSubscription?: RealtimeChannel;
 
   protected readonly isLoading = signal(true);
+  protected readonly phase = loadPhases(this.isLoading);
   protected readonly viewMode = signal<'cards' | 'table'>('cards');
   protected readonly activeStatusTab = signal<'TODAS' | 'PENDING' | 'PRINTING' | 'PRINTED'>('TODAS');
   protected readonly selectedEventId = signal<string>('ALL');
@@ -123,7 +125,7 @@ export class PrintsPage implements OnInit, OnDestroy {
   setupRealtimeSubscription(): void {
     this.realtimeSubscription = this._printsService.subscribeToPrints(() => {
       this.playDingSound();
-      this._toastService.info('Nueva Solicitud', '🔔 Se ha recibido una orden de impresión en vivo.');
+      this._toastService.info('Nueva Solicitud', 'Se ha recibido una orden de impresión en vivo.');
       this.loadAllData(false);
     });
   }
@@ -147,7 +149,7 @@ export class PrintsPage implements OnInit, OnDestroy {
             this.printRequests.set(prints);
             this.isLoading.set(false);
             if (notify) {
-              this._toastService.info('Sincronización Completa', 'Cola de impresión actualizada desde la base de datos');
+              this._toastService.info('Cola actualizada', 'Ya ves los pedidos más recientes.');
             }
           },
           error: () => {

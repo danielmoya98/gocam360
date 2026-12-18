@@ -94,3 +94,67 @@ export function publicIdFromUrl(url: string | null | undefined): string | null {
   if (/^v\d+$/.test(segments[0])) segments.shift();
   return decodeURIComponent(segments.join('/').replace(/\.[a-z0-9]+$/i, ''));
 }
+
+// ---------------------------------------------------------------------------
+// Supabase Storage (servidor propio): bucket público `media`
+// ---------------------------------------------------------------------------
+export const MEDIA_BUCKET = 'media';
+/** `/storage/v1/object/public/media/{ruta}`. */
+const MEDIA_URL_RE = /\/storage\/v1\/object\/public\/media\/([^?#]+)/;
+
+/** Ruta dentro del bucket `media` si la URL es de Storage (si no, null). */
+export function storagePathFromUrl(url: string | null | undefined): string | null {
+  const m = url ? MEDIA_URL_RE.exec(url) : null;
+  return m ? decodeURIComponent(m[1]) || null : null;
+}
+
+/** Id de la foto si la URL es una tira de fotos del servicio media (`/media/v1/strip/{id}.jpg`), o null. */
+export function stripIdFromUrl(url: string | null | undefined): string | null {
+  return (url && /\/media\/v1\/strip\/([0-9a-f-]{36})\.jpg/i.exec(url)?.[1]) || null;
+}
+
+/**
+ * Borra la caché del servicio media (impresiones, tiras) bajo un
+ * prefijo `events/{id}[/photos/{archivo}]`. Sin MEDIA_INTERNAL_URL
+ * (nube) no hace nada. Best-effort: la caché igual caduca por antigüedad.
+ */
+export async function purgeMediaCache(prefix: string): Promise<void> {
+  const base = Deno.env.get('MEDIA_INTERNAL_URL');
+  const secret = Deno.env.get('INTERNAL_FN_SECRET');
+  if (!base || !secret) return;
+  await fetch(`${base}/media/v1/internal/purge`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-internal-secret': secret },
+    body: JSON.stringify({ prefix: prefix.replace(/\.[a-z0-9]+$/i, '') }),
+  })
+    .then((r) => r.body?.cancel())
+    .catch(() => {});
+}
+
+/** Todos los objetos bajo un prefijo (recorre subcarpetas). */
+export async function listStorageTree(db: SupabaseClient, prefix: string): Promise<string[]> {
+  const out: string[] = [];
+  const dirs = [prefix.replace(/\/$/, '')];
+  while (dirs.length) {
+    const dir = dirs.pop()!;
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await db.storage.from(MEDIA_BUCKET).list(dir, { limit: 1000, offset });
+      if (error) throw new Error(error.message);
+      for (const item of data ?? []) {
+        // Las "carpetas" vienen sin id.
+        if (item.id) out.push(`${dir}/${item.name}`);
+        else dirs.push(`${dir}/${item.name}`);
+      }
+      if (!data || data.length < 1000) break;
+    }
+  }
+  return out;
+}
+
+/** Borra objetos de `media` en lotes (los que no existen se ignoran). */
+export async function removeStorageObjects(db: SupabaseClient, paths: string[]): Promise<void> {
+  for (let i = 0; i < paths.length; i += 1000) {
+    const { error } = await db.storage.from(MEDIA_BUCKET).remove(paths.slice(i, i + 1000));
+    if (error) throw new Error(error.message);
+  }
+}

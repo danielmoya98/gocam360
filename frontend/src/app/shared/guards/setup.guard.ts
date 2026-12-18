@@ -4,36 +4,20 @@ import { map, catchError, of } from 'rxjs';
 import { AuthService } from '../../entities/session/auth.service';
 
 /**
- * Guard de inicio de aplicación (Root Entry Guard):
- * Evalúa si la base de datos ya cuenta con al menos un SuperAdmin.
- * - Si NO hay SuperAdmin (isInstalled === false): redirige a /setup.
- * - Si YA hay SuperAdmin (isInstalled === true): redirige a /login (o /dashboard si la sesión está activa).
+ * Guard de la ruta raíz (la landing):
+ * - Si la base aún no tiene SuperAdmin: lleva a /splash, que guía a /setup.
+ * - Si ya está instalado: muestra la landing (desde ahí se entra al login o al panel).
+ * Ante un error de red se muestra la landing igual.
  */
 export const rootEntryGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  // Si el usuario ya está autenticado en sesión, redirigir al dashboard
-  if (authService.isAuthenticated()) {
-    router.navigate(['/dashboard']);
-    return false;
-  }
+  if (authService.isAuthenticated()) return true;
 
   return authService.checkSetupStatus().pipe(
-    map((res) => {
-      // Si NO está instalado (no hay SuperAdmin), muestra la animación /splash que guía a /setup
-      if (!res.isInstalled) {
-        router.navigate(['/splash']);
-        return false;
-      }
-      // Si YA hay un SuperAdmin en la BD, entra DIRECTO a /login sin mostrar el splash
-      router.navigate(['/login']);
-      return false;
-    }),
-    catchError(() => {
-      router.navigate(['/login']);
-      return of(false);
-    })
+    map((res) => (res.isInstalled ? true : router.createUrlTree(['/splash']))),
+    catchError(() => of(true))
   );
 };
 

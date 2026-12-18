@@ -19,6 +19,7 @@ export class ConfirmDialogComponent {
 
   @Input() title = '¿Estás seguro?';
   @Input() message = 'Esta acción no se puede deshacer.';
+  @Input() confirmLabel = 'Eliminar';
 
   @Input()
   set isOpen(value: boolean) {

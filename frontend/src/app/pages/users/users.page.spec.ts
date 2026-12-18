@@ -1,76 +1,77 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../entities/session/auth.service';
 import { UsersPage } from './users.page';
-import { UsersService, AdminUserResponseDto } from './services/users.service';
-import { environment } from '../../../environments/environment';
+import { UsersService } from './services/users.service';
+import { SupabaseService } from '../../core/services/supabase.service';
+import { FakeSupabase } from '../../../testing/fake-supabase';
 
 describe('UsersPage Component Unit Tests', () => {
   let component: UsersPage;
   let fixture: ComponentFixture<UsersPage>;
-  let httpMock: HttpTestingController;
+  let fake: FakeSupabase;
 
-  const mockAdmins: AdminUserResponseDto[] = [
+  const mockAdmins = [
     {
       id: 'usr-1',
-      fullName: 'Gabriel SuperAdmin',
+      full_name: 'Gabriel SuperAdmin',
       email: 'gabriel@gocam360.io',
       role: 'SUPER_ADMIN',
       status: true,
-      lastLoginAt: '2026-08-10T12:00:00Z',
-      createdAt: '2026-08-01T10:00:00Z',
+      last_login_at: '2026-08-10T12:00:00Z',
+      created_at: '2026-08-01T10:00:00Z',
     },
     {
       id: 'usr-2',
-      fullName: 'Sofía Admin',
+      full_name: 'Sofía Admin',
       email: 'sofia@gocam360.io',
       role: 'ADMIN',
       status: true,
-      lastLoginAt: '2026-08-11T15:00:00Z',
-      createdAt: '2026-08-02T11:00:00Z',
+      last_login_at: '2026-08-11T15:00:00Z',
+      created_at: '2026-08-02T11:00:00Z',
     },
     {
       id: 'usr-3',
-      fullName: 'Diego Inactivo',
+      full_name: 'Diego Inactivo',
       email: 'diego@gocam360.io',
       role: 'ADMIN',
       status: false,
-      lastLoginAt: null,
-      createdAt: '2026-08-03T09:00:00Z',
+      last_login_at: null,
+      created_at: '2026-08-03T09:00:00Z',
     },
   ];
 
   beforeEach(async () => {
+    fake = new FakeSupabase();
+    localStorage.clear();
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [UsersPage],
       providers: [
         UsersService,
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        { provide: SupabaseService, useValue: fake },
+        { provide: AuthService, useValue: { currentUser: signal(null) } },
         provideRouter([]),
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(UsersPage);
     component = fixture.componentInstance;
-    httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  /** Primer render (ngOnInit → findAll) y espera a que la consulta resuelva. */
+  async function init() {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+  }
 
   it('should create the component and fetch users on init', async () => {
-    fixture.detectChanges();
+    fake.onTable('users', { data: mockAdmins });
+    await init();
 
-    const req = httpMock.expectOne(`${environment.apiUrl}/users`);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockAdmins);
-
-    await fixture.whenStable();
-
+    expect(fake.callsTo('table', 'users').length).toBe(1);
     expect(component).toBeTruthy();
     expect((component as any).totalAdminsCount()).toBe(3);
     expect((component as any).activeAdminsCount()).toBe(2);
@@ -79,9 +80,8 @@ describe('UsersPage Component Unit Tests', () => {
   });
 
   it('should filter admins reactively by search query', async () => {
-    fixture.detectChanges();
-    httpMock.expectOne(`${environment.apiUrl}/users`).flush(mockAdmins);
-    await fixture.whenStable();
+    fake.onTable('users', { data: mockAdmins });
+    await init();
 
     (component as any).onSearchInput('Sofía');
     await fixture.whenStable();
@@ -92,9 +92,8 @@ describe('UsersPage Component Unit Tests', () => {
   });
 
   it('should filter admins by status (ACTIVE / INACTIVE)', async () => {
-    fixture.detectChanges();
-    httpMock.expectOne(`${environment.apiUrl}/users`).flush(mockAdmins);
-    await fixture.whenStable();
+    fake.onTable('users', { data: mockAdmins });
+    await init();
 
     (component as any).setStatusFilter('INACTIVE');
     await fixture.whenStable();
@@ -111,22 +110,20 @@ describe('UsersPage Component Unit Tests', () => {
   });
 
   it('should filter admins by role (SUPER_ADMIN / ADMIN)', async () => {
-    fixture.detectChanges();
-    httpMock.expectOne(`${environment.apiUrl}/users`).flush(mockAdmins);
-    await fixture.whenStable();
+    fake.onTable('users', { data: mockAdmins });
+    await init();
 
     (component as any).setRoleFilter('SUPER_ADMIN');
     await fixture.whenStable();
 
     const filtered = (component as any).filteredAdmins();
     expect(filtered.length).toBe(1);
-    expect(filtered[0].role).toBe('SUPER_ADMIN');
+    expect(filtered[0].email).toBe('gabriel@gocam360.io'); // el servicio normaliza SUPER_ADMIN → SUPERADMIN
   });
 
   it('should handle select all and bulk delete selections', async () => {
-    fixture.detectChanges();
-    httpMock.expectOne(`${environment.apiUrl}/users`).flush(mockAdmins);
-    await fixture.whenStable();
+    fake.onTable('users', { data: mockAdmins });
+    await init();
 
     expect((component as any).isAllSelected()).toBe(false);
 
@@ -139,11 +136,8 @@ describe('UsersPage Component Unit Tests', () => {
   });
 
   it('should handle API error state gracefully', async () => {
-    fixture.detectChanges();
-    const req = httpMock.expectOne(`${environment.apiUrl}/users`);
-    req.flush('Internal Server Error', { status: 500, statusText: 'Server Error' });
-
-    await fixture.whenStable();
+    fake.onTable('users', { error: { message: 'Internal Server Error' } });
+    await init();
 
     expect((component as any).hasError()).toBe(true);
     expect((component as any).isLoading()).toBe(false);

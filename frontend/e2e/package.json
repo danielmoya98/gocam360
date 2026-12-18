@@ -1,0 +1,21 @@
+{
+  "name": "gocam360-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Pruebas de punta a punta contra el stack autoalojado (infra/). Ver README.md.",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "carga": "node scripts/carga-fotos.mjs",
+    "demo": "node scripts/demo-evento.mjs",
+    "demo:muro": "node scripts/demo-muro.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "jsqr": "^1.4.0"
+  }
+}

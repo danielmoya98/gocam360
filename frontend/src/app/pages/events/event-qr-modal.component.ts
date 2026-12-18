@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output, signal, HostListener, computed } from '@angular/core';
+import { qrDataUrl } from '../../shared/utils/qr';
 
 export interface EventItem {
   id: string;
@@ -68,7 +69,7 @@ export interface EventItem {
               target="_blank"
               class="w-full h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-decoration-none"
             >
-              <span>📱 Abrir Vista Mobile Invitados</span>
+              <span>Abrir Vista Mobile Invitados</span>
             </a>
 
             <button
@@ -76,7 +77,7 @@ export interface EventItem {
               (click)="copyLink()"
               class="w-full h-9 rounded-xl border border-border bg-background hover:bg-muted font-extrabold text-xs transition-all active:scale-95 cursor-pointer text-foreground"
             >
-              🔗 Copiar Enlace Directo
+              Copiar Enlace Directo
             </button>
           </div>
         </div>
@@ -101,8 +102,7 @@ export class EventQrModalComponent {
     if (this.event?.qrCodeUrl && this.event.qrCodeUrl.startsWith('http')) {
       return this.event.qrCodeUrl;
     }
-    const dataUrl = encodeURIComponent(this.guestJoinUrl());
-    return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${dataUrl}`;
+    return qrDataUrl(this.guestJoinUrl());
   });
 
   @Input()

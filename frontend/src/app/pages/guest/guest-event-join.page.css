@@ -1,6 +1,275 @@
-/* Estilos específicos para la vista Web Mobile de Invitado (Guest Event Join) */
+/* Página del invitado: cada evento se ve como su propia invitación.
+   --ev / --ev-ink llegan desde el template (color del evento y texto legible encima). */
 :host {
   display: block;
   width: 100%;
+  min-height: 100%;
+}
+
+.guest {
+  --ev: #6c5cff;
+  --ev-ink: #fff;
+  --ink: #f4f2fb;
+  --ink-soft: rgb(244 242 251 / 0.68);
+  --ink-faint: rgb(244 242 251 / 0.42);
+  --paper: #0a0914;
+  --card: rgb(255 255 255 / 0.055);
+  --line: rgb(255 255 255 / 0.1);
+  color: var(--ink);
+  background: var(--paper);
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.display {
+  font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+/* Botón principal en el color del evento */
+.btn-ev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3.25rem;
+  width: 100%;
+  border-radius: 1rem;
+  background: var(--ev);
+  color: var(--ev-ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--ev) 80%, transparent);
+  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+  cursor: pointer;
+}
+.btn-ev:hover { filter: brightness(1.06); }
+.btn-ev:active { transform: scale(0.98); }
+.btn-ev:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3.25rem;
+  width: 100%;
+  border-radius: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background 0.15s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+.btn-ghost:hover { background: rgb(255 255 255 / 0.09); }
+.btn-ghost:active { transform: scale(0.98); }
+.btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.field {
+  width: 100%;
+  height: 3.25rem;
+  border-radius: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding-inline: 1rem;
+  font-size: 1rem; /* 16 px: iOS no hace zoom al enfocar */
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field::placeholder { color: var(--ink-faint); }
+.field:focus,
+.field-wrap:focus-within {
+  border-color: var(--ev);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ev) 28%, transparent);
+}
+.field-wrap {
+  display: flex;
+  align-items: center;
+  border-radius: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Disparador: el elemento memorable de la pantalla de inicio */
+.shutter {
+  position: relative;
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--ev) 30%, transparent), transparent 70%);
+}
+.shutter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px solid color-mix(in srgb, var(--ev) 70%, white 10%);
+  box-shadow: 0 0 40px -6px color-mix(in srgb, var(--ev) 70%, transparent);
+}
+.shutter-core {
+  width: 7.25rem;
+  height: 7.25rem;
+  border-radius: 9999px;
+  background: var(--ev);
+  color: var(--ev-ink);
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+.shutter:hover .shutter-core { transform: scale(1.04); }
+.shutter:active .shutter-core { transform: scale(0.92); }
+.shutter:focus-visible { outline: 3px solid var(--ev); outline-offset: 6px; }
+.shutter-ring {
+  position: absolute;
+  inset: -0.75rem;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--ev) 35%, transparent);
+  animation: shutter-breathe 2.8s ease-in-out infinite;
+}
+@keyframes shutter-breathe {
+  0%, 100% { transform: scale(0.96); opacity: 0.2; }
+  50% { transform: scale(1.04); opacity: 0.8; }
+}
+
+/* Rollo: un cuadrito por foto del cupo */
+.roll {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.roll span {
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ev) 85%, white 0%);
+}
+.roll span.used { background: rgb(255 255 255 / 0.14); }
+
+/* Fila de lista (Mis fotos, Muro, Álbum) */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.row:hover { background: rgb(255 255 255 / 0.04); }
+.row + .row { border-top: 1px solid var(--line); }
+.row-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.875rem;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ev) 16%, transparent);
+  color: color-mix(in srgb, var(--ev) 70%, white);
+  flex-shrink: 0;
+}
+
+/* Miniaturas elegibles (marcos / efectos) */
+.pick {
+  border-radius: 0.875rem;
+  overflow: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  background: rgb(255 255 255 / 0.06);
+  transition: outline-color 0.15s ease, transform 0.15s ease;
+}
+.pick.on { outline-color: var(--ev); }
+button:active > .pick { transform: scale(0.96); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.625rem;
+  padding-inline: 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgb(0 0 0 / 0.45);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(8px);
+}
+
+.seal {
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px var(--paper), 0 12px 30px -8px rgb(0 0 0 / 0.6);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+/* Check de "listo" */
+.done-mark {
+  width: 6rem;
+  height: 6rem;
+  border-radius: 9999px;
+  background: var(--ev);
+  color: var(--ev-ink);
+  display: grid;
+  place-items: center;
+  animation: done-pop 0.5s cubic-bezier(0.3, 0.7, 0.4, 1.5) both;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--ev) 18%, transparent);
+}
+@keyframes done-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Tira de fotos: disparo de la ráfaga, cuenta regresiva y flash */
+.strip-shutter {
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: 9999px;
+  padding: 0.3rem;
+  border: 3px solid color-mix(in srgb, var(--ev) 70%, white 10%);
+  cursor: pointer;
+}
+.strip-shutter > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
   height: 100%;
+  border-radius: inherit;
+  background: var(--ev);
+  color: var(--ev-ink);
+  transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+.strip-shutter:active > span { transform: scale(0.9); }
+.strip-shutter:disabled { opacity: 0.45; cursor: default; }
+.strip-shutter:focus-visible { outline: 3px solid var(--ev); outline-offset: 4px; }
+.strip-count {
+  font-size: clamp(6rem, 30vw, 11rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 6px 40px rgb(0 0 0 / 0.6);
+  animation: strip-count 0.9s ease-out both;
+}
+@keyframes strip-count {
+  from { transform: scale(1.35); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: scale(0.9); opacity: 0.85; }
+}
+.strip-flash { animation: strip-flash 0.18s ease-out both; }
+@keyframes strip-flash { from { opacity: 0.9; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-count, .strip-flash { animation: none; }
+  .shutter-ring, .done-mark { animation: none; }
+  .shutter-core, .btn-ev, .btn-ghost { transition: none; }
 }

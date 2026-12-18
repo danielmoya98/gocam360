@@ -7,6 +7,7 @@ import { TablePaginationComponent } from '../../shared/ui/table-pagination/table
 import { ToastService } from '../../shared/services/toast.service';
 import { AuditLogsService } from './services/audit-logs.service';
 import { AuditLogDto } from '../../shared/models/audit.model';
+import { loadPhases } from '../../shared/utils/load-phases';
 
 export type { AuditLogDto };
 
@@ -28,6 +29,7 @@ export class AuditLogsPage implements OnInit {
   private readonly _toast = inject(ToastService);
 
   protected readonly isLoading = this._auditService.isLoading;
+  protected readonly phase = loadPhases(this.isLoading);
   protected readonly filterQuery = signal('');
 
   protected readonly currentPage = signal(1);
@@ -89,7 +91,7 @@ export class AuditLogsPage implements OnInit {
         },
         error: () => {
           this.hasError.set(true);
-          this._toast.error('Error de Sincronización', 'No se pudieron recuperar los registros de auditoría.');
+          this._toast.error('No se pudo actualizar', 'No se pudo cargar la bitácora. Revisa tu conexión.');
         },
       });
   }

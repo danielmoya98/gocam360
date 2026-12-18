@@ -106,9 +106,15 @@ export class CommandPaletteComponent {
 
     const actions: Command[] = [
       themeCmd('light', 'Claro', 'sun'),
-      themeCmd('dark', 'Oscuro', 'moon'),
       themeCmd('darkroom', 'Revelado', 'aperture'),
-      themeCmd('system', 'Sistema', 'monitor'),
+      {
+        id: 'event-mode',
+        group: 'Acciones',
+        label: 'Activar o desactivar modo noche de evento',
+        icon: 'zap',
+        keywords: 'evento noche contraste grande salon operador',
+        run: () => this._theme.toggleEventMode(),
+      },
       {
         id: 'tour',
         group: 'Acciones',
@@ -228,6 +234,8 @@ export class CommandPaletteComponent {
   }
 
   protected onGlobalKey(event: KeyboardEvent): void {
+    // El autocompletado del navegador dispara keydown sin `key`.
+    if (typeof event.key !== 'string') return;
     const key = event.key.toLowerCase();
 
     if ((event.ctrlKey || event.metaKey) && key === 'k') {

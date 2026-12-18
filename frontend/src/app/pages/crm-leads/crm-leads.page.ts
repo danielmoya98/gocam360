@@ -10,6 +10,7 @@ import { TablePaginationComponent } from '../../shared/ui/table-pagination/table
 import { ToastService } from '../../shared/services/toast.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { CrmLeadsService, CrmLeadDto, LeadStatus } from './services/crm-leads.service';
+import { loadPhases } from '../../shared/utils/load-phases';
 
 @Component({
   selector: 'app-crm-leads-page',
@@ -31,6 +32,7 @@ export class CrmLeadsPage implements OnInit {
   private readonly _toast = inject(ToastService);
 
   protected readonly isLoading = this._crmService.isLoading;
+  protected readonly phase = loadPhases(this.isLoading);
   protected readonly leads = this._crmService.leads;
 
   protected readonly searchFilter = signal('');
@@ -76,7 +78,7 @@ export class CrmLeadsPage implements OnInit {
   loadLeads(notify = false): void {
     this._crmService.loadLeads().subscribe({
       next: () => {
-        if (notify) this._toast.info('Sincronización Exitosa', 'Lista de leads actualizada.');
+        if (notify) this._toast.info('Clientes potenciales actualizados', 'Ya ves los datos más recientes.');
       },
     });
   }

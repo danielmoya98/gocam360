@@ -43,12 +43,29 @@
                   "maximumError": "20kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": [
+                    "ai/**"
+                  ]
+                }
+              ]
             },
             "development": {
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "selfhost": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.selfhost.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -61,6 +78,9 @@
             },
             "development": {
               "buildTarget": "angular-setup-ai:build:development"
+            },
+            "selfhost": {
+              "buildTarget": "angular-setup-ai:build:development,selfhost"
             }
           },
           "defaultConfiguration": "development"

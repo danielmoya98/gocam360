@@ -30,7 +30,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                 <h3 class="text-base font-extrabold text-foreground leading-tight">
                   Reporte Ejecutivo de Cierre
                 </h3>
-                <p class="text-xs text-muted-foreground font-mono">
+                <p class="text-xs text-muted-foreground tabular-nums">
                   {{ brand().name }} • Balance Analítico del Evento
                 </p>
               </div>
@@ -61,7 +61,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
           <div class="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
             @if (isLoading()) {
               <div class="py-16 text-center space-y-3">
-                <app-icon name="refresh" class="w-8 h-8 animate-spin text-primary mx-auto" />
+                <app-icon name="refresh" class="flex w-8 h-8 animate-spin text-primary mx-auto" />
                 <p class="font-bold text-foreground">Generando analíticas del evento...</p>
               </div>
             } @else if (report(); as rep) {
@@ -70,17 +70,17 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                 <div>
                   <div class="flex items-center gap-2">
                     <h4 class="text-sm font-black text-foreground">{{ rep.eventName }}</h4>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                       {{ rep.status }}
                     </span>
                   </div>
                   <p class="text-xs text-muted-foreground mt-0.5">
-                    👤 Anfitrión: <strong class="text-foreground">{{ rep.hostName || 'Cliente' }}</strong>
-                    • 📅 Fecha: <strong class="text-foreground">{{ rep.eventDate | date:'fullDate' }}</strong>
+                    Anfitrión: <strong class="text-foreground">{{ rep.hostName || 'Cliente' }}</strong>
+                    • Fecha: <strong class="text-foreground">{{ rep.eventDate | date:'fullDate' }}</strong>
                   </p>
                 </div>
 
-                <div class="text-right sm:text-right font-mono text-[11px] text-muted-foreground">
+                <div class="text-right sm:text-right tabular-nums text-[11px] text-muted-foreground">
                   <span>Código: <strong class="text-foreground">{{ rep.accessCode }}</strong></span>
                 </div>
               </div>
@@ -91,7 +91,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   <span class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block">Fotos 360°</span>
                   <div class="flex items-center gap-1.5 text-primary">
                     <app-icon name="camera" class="w-4 h-4" />
-                    <span class="text-xl font-black font-mono text-foreground">{{ rep.totalPhotos }}</span>
+                    <span class="text-xl font-black tabular-nums text-foreground">{{ rep.totalPhotos }}</span>
                   </div>
                   <span class="text-[10px] text-muted-foreground">Capturas totales</span>
                 </div>
@@ -100,7 +100,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   <span class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block">Impresiones</span>
                   <div class="flex items-center gap-1.5 text-amber-500">
                     <app-icon name="printer" class="w-4 h-4" />
-                    <span class="text-xl font-black font-mono text-foreground">{{ rep.totalPrints }}</span>
+                    <span class="text-xl font-black tabular-nums text-foreground">{{ rep.totalPrints }}</span>
                   </div>
                   <span class="text-[10px] text-muted-foreground">Papel térmico 10x15</span>
                 </div>
@@ -109,16 +109,15 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   <span class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block">Invitados</span>
                   <div class="flex items-center gap-1.5 text-indigo-400">
                     <app-icon name="users" class="w-4 h-4" />
-                    <span class="text-xl font-black font-mono text-foreground">{{ rep.totalGuests }}</span>
+                    <span class="text-xl font-black tabular-nums text-foreground">{{ rep.totalGuests }}</span>
                   </div>
                   <span class="text-[10px] text-muted-foreground">Contactos registrados</span>
                 </div>
 
                 <div class="p-3.5 rounded-xl bg-card border border-border/80 shadow-xs space-y-1">
-                  <span class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block">Engagement</span>
-                  <div class="flex items-center gap-1.5 text-rose-500">
-                    <span>❤️</span>
-                    <span class="text-xl font-black font-mono text-foreground">{{ rep.totalLikes }}</span>
+                  <span class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block">Me gusta</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xl font-black tabular-nums text-foreground">{{ rep.totalLikes }}</span>
                   </div>
                   <span class="text-[10px] text-muted-foreground">Me gusta en galería</span>
                 </div>
@@ -136,12 +135,12 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
                       <span class="text-muted-foreground">Promedio de fotos por invitado:</span>
-                      <span class="font-bold font-mono text-foreground">{{ rep.avgPhotosPerGuest }} fotos / pers.</span>
+                      <span class="font-bold tabular-nums text-foreground">{{ rep.avgPhotosPerGuest }} fotos / pers.</span>
                     </div>
 
                     <div class="flex items-center justify-between">
                       <span class="text-muted-foreground">Tasa de fotos impresas en papel:</span>
-                      <span class="font-bold font-mono text-emerald-400">{{ rep.printRatePct }}%</span>
+                      <span class="font-bold tabular-nums text-emerald-400">{{ rep.printRatePct }}%</span>
                     </div>
 
                     <div class="w-full bg-muted rounded-full h-2 overflow-hidden">
@@ -164,8 +163,8 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                       }
                       <div class="min-w-0 flex-1">
                         <p class="font-bold text-foreground truncate">{{ frame.name }}</p>
-                        <p class="text-[10px] text-muted-foreground font-mono">Orientación: {{ frame.orientation }}</p>
-                        <span class="text-[11px] font-black text-primary font-mono mt-0.5 block">
+                        <p class="text-[10px] text-muted-foreground tabular-nums">Orientación: {{ frame.orientation }}</p>
+                        <span class="text-[11px] font-black text-primary tabular-nums mt-0.5 block">
                           {{ frame.usage_count }} fotos capturadas
                         </span>
                       </div>
@@ -187,14 +186,14 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   <div class="flex items-end gap-2 h-24 pt-4 px-2">
                     @for (hour of rep.hourlyActivity; track hour.hour_label) {
                       <div class="flex-1 flex flex-col items-center gap-1 h-full justify-end group">
-                        <span class="text-[9px] font-mono font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span class="text-[9px] tabular-nums font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
                           {{ hour.count }}
                         </span>
                         <div
                           class="w-full rounded-t-md bg-gradient-to-t from-primary/60 to-primary transition-all duration-300 group-hover:brightness-125"
                           [style.height.%]="getHourBarHeight(hour.count)"
                         ></div>
-                        <span class="text-[9px] font-mono text-muted-foreground whitespace-nowrap">
+                        <span class="text-[9px] tabular-nums text-muted-foreground whitespace-nowrap">
                           {{ hour.hour_label }}
                         </span>
                       </div>
@@ -293,7 +292,7 @@ export class EventReportModalComponent {
       `• 🖨️ *Fotos impresas en papel:* ${rep.totalPrints}\n` +
       `• 👥 *Invitados que participaron:* ${rep.totalGuests}\n` +
       `• ❤️ *Me gusta en la galería:* ${rep.totalLikes}\n` +
-      (rep.topFrame ? `• 🎨 *Marco preferido:* ${rep.topFrame.name}\n\n` : '\n') +
+      (rep.topFrame ? `• *Marco preferido:* ${rep.topFrame.name}\n\n` : '\n') +
       `🔗 *Enlace de la Galería Oficial:* ${galleryUrl}\n\n` +
       `¡Muchas gracias por confiar en *${this.brand().name}* para tu evento! ✨`;
 

@@ -2,8 +2,8 @@
   
   <!-- Standardized Page Title Header -->
   <app-page-header
-    title="Ayuda, FAQ y Soporte Comercial"
-    subtitle="Encuentra respuestas rápidas para la configuración de eventos 360°, impresoras térmicas y asistencia personalizada."
+    title="Ayuda"
+    subtitle="Respuestas rápidas sobre eventos, impresoras y el muro en vivo."
   >
     <ng-container actions>
       @if (supportLink(); as link) {
@@ -110,7 +110,7 @@
       } @empty {
         <div class="p-10 text-center text-muted-foreground">
           <div class="max-w-xs mx-auto space-y-2.5">
-            <app-icon name="help" class="w-8 h-8 text-muted-foreground/60 mx-auto" />
+            <app-icon name="help" class="flex w-8 h-8 text-muted-foreground/60 mx-auto" />
             <h4 class="text-sm font-bold text-foreground">No encontramos esa respuesta</h4>
             <p class="text-xs text-muted-foreground">Prueba con otra palabra clave en el buscador o contacta al soporte por WhatsApp.</p>
             <button

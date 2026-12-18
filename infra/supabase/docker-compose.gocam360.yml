@@ -1,0 +1,164 @@
+# Capa propia de gocam360 sobre el docker-compose oficial de Supabase autoalojado.
+# No se editan los archivos oficiales (así `update.sh` sigue funcionando): todo lo
+# nuestro vive aquí. Se carga solo porque `.env` define:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.gocam360.yml
+#   COMPOSE_PATH_SEPARATOR=:
+#
+# Cambios respecto al oficial:
+#   - Caddy es la única entrada (PC: http://localhost:8000; VPS: 80/443 con HTTPS)
+#     y enruta /media/* al servicio de imágenes y el resto a Supabase.
+#   - Gateway y Postgres escuchan solo en 127.0.0.1 (Docker se salta el firewall
+#     del VPS; nada debe quedar expuesto salvo Caddy).
+#   - Servicio `media` (infra/media): efectos, impresión 10x15 y tiras de fotos.
+#   - Servicio `backup` (infra/backup): respaldos diarios, copia externa y alertas.
+#   - Edge Functions de gocam360 montadas desde supabase/functions (sin deploy).
+#   - Secretos de las funciones (Cloudinary, WhatsApp, secreto interno).
+#   - Invitados anónimos con límite alto (los salones comparten una IP).
+
+services:
+  caddy:
+    container_name: gocam360-caddy
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      api-gw:
+        condition: service_healthy
+      media:
+        condition: service_healthy
+    ports:
+      - ${CADDY_BIND:-127.0.0.1}:${CADDY_HTTP_PORT:-8000}:${CADDY_LISTEN_HTTP:-8000}
+      - ${CADDY_BIND:-127.0.0.1}:${CADDY_HTTPS_PORT:-8443}:443
+    environment:
+      PROXY_DOMAIN: ${PROXY_DOMAIN}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL}
+    command: ["caddy", "run", "--config", "/etc/caddy/${CADDYFILE:-Caddyfile.local}", "--adapter", "caddyfile"]
+    volumes:
+      - ../caddy:/etc/caddy:ro
+      # Build del frontend (solo lo usa el Caddyfile del VPS).
+      - ../../frontend/dist/angular-setup-ai/browser:/srv/app:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  api-gw:
+    # Detrás de Caddy. Queda en 127.0.0.1:8100 para Studio (por túnel SSH en el VPS).
+    ports: !override
+      - 127.0.0.1:${API_GW_HTTP_PORT:-8100}:8000/tcp
+
+  supavisor:
+    ports: !override
+      - 127.0.0.1:${DB_HOST_PORT:-54322}:5432
+      - 127.0.0.1:${POOLER_HOST_PORT_TRANSACTION:-54329}:6543
+
+  auth:
+    environment:
+      GOTRUE_RATE_LIMIT_ANONYMOUS_USERS: ${AUTH_RATE_LIMIT_ANONYMOUS:-500}
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+
+  storage:
+    environment:
+      # El bucket `media` admite hasta 500 MB por archivo (ZIP del álbum; ver migración media_storage).
+      FILE_SIZE_LIMIT: 524288000
+
+  media:
+    container_name: gocam360-media
+    build: ../media
+    image: gocam360/media:local
+    restart: unless-stopped
+    mem_limit: ${MEDIA_MEMORY_LIMIT:-2g}
+    depends_on:
+      storage:
+        condition: service_healthy
+      rest:
+        condition: service_started
+    environment:
+      PORT: 3000
+      REST_URL: http://rest:3000
+      STORAGE_URL: http://storage:5000
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      INTERNAL_FN_SECRET: ${INTERNAL_FN_SECRET}
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      CACHE_MAX_AGE_DAYS: ${MEDIA_CACHE_MAX_AGE_DAYS:-30}
+    volumes:
+      - media-cache:/cache
+
+  backup:
+    # Respaldos (infra/backup): pg_dump diario con rotación, copia fuera del
+    # servidor con rclone, alerta de disco y restauración (infra/scripts/restore.mjs).
+    container_name: gocam360-backup
+    build: ../backup
+    image: gocam360/backup:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${BACKUP_TZ:-America/La_Paz}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGUSER: supabase_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      BACKUP_CRON: ${BACKUP_CRON:-30 3 * * *}
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-7}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-3}
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-}
+      BACKUP_STORAGE_FILES: ${BACKUP_STORAGE_FILES:-false}
+      DISK_ALERT_PERCENT: ${DISK_ALERT_PERCENT:-80}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    volumes:
+      - ../backups:/backups
+      # Lectura para copiar; escritura solo al restaurar archivos (metadatos).
+      - ./volumes/storage:/storage:z
+      # Clave raíz del Vault (pgsodium_root.key): va dentro de cada respaldo.
+      - db-config:/pgconfig:ro
+      # rclone.conf (git lo ignora): docker compose run --rm --entrypoint rclone backup config
+      - ../backup/rclone:/config/rclone
+
+  monitor:
+    # Monitor del servidor (infra/monitor): CPU, RAM, disco del VPS y estado de cada
+    # contenedor, una vez por minuto → public.system_metrics (sección "Servidor" del
+    # dashboard) y avisos a los SUPER_ADMIN. Lee el socket de Docker solo con GET.
+    container_name: gocam360-monitor
+    build: ../monitor
+    image: gocam360/monitor:local
+    restart: unless-stopped
+    depends_on:
+      rest:
+        condition: service_started
+    environment:
+      REST_URL: http://rest:3000
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      MONITOR_INTERVAL_SECONDS: ${MONITOR_INTERVAL_SECONDS:-60}
+      MEM_ALERT_PERCENT: ${MEM_ALERT_PERCENT:-90}
+      CPU_ALERT_PERCENT: ${CPU_ALERT_PERCENT:-90}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../backups:/backups:ro
+
+  functions:
+    volumes:
+      - ../../supabase/functions/_shared:/home/deno/functions/_shared:ro,z
+      - ../../supabase/functions/cloudinary-sign:/home/deno/functions/cloudinary-sign:ro,z
+      - ../../supabase/functions/cloudinary-purge:/home/deno/functions/cloudinary-purge:ro,z
+      - ../../supabase/functions/event-archive:/home/deno/functions/event-archive:ro,z
+      - ../../supabase/functions/whatsapp-notify:/home/deno/functions/whatsapp-notify:ro,z
+      - ../../supabase/functions/admin-recovery-link:/home/deno/functions/admin-recovery-link:ro,z
+    environment:
+      INTERNAL_FN_SECRET: ${INTERNAL_FN_SECRET}
+      MEDIA_INTERNAL_URL: http://media:3000
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_TEMPLATE: ${WHATSAPP_TEMPLATE:-foto_impresa}
+      WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-es}
+      WHATSAPP_DEFAULT_COUNTRY: ${WHATSAPP_DEFAULT_COUNTRY:-}
+      WHATSAPP_API_BASE: ${WHATSAPP_API_BASE:-}
+
+volumes:
+  media-cache:
+  caddy-data:
+  caddy-config:

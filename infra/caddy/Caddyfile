@@ -1,0 +1,43 @@
+# VPS: un dominio con HTTPS automático (Let's Encrypt) para todo gocam360.
+#   API de Supabase  → gateway (api-gw)
+#   /media/*         → servicio de imágenes
+#   resto            → frontend Angular (build en frontend/dist, montado en /srv/app)
+# Studio no se publica: se usa por túnel SSH al puerto 127.0.0.1:8100 del VPS.
+{
+	email {$CERTBOT_EMAIL}
+	admin off
+}
+
+{$PROXY_DOMAIN} {
+	encode zstd gzip
+
+	@supabase path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /functions/v1/* /graphql/v1*
+	handle @supabase {
+		reverse_proxy api-gw:8000
+	}
+
+	# Solo para las Edge Functions, por la red interna de Docker.
+	handle /media/v1/internal/* {
+		respond 404
+	}
+
+	handle /media/* {
+		reverse_proxy media:3000
+	}
+
+	handle {
+		root * /srv/app
+		@assets path *.js *.css *.woff2 *.png *.jpg *.svg *.webp *.ico
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		-server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}

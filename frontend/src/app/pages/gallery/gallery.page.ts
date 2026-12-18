@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
@@ -6,6 +6,8 @@ import { SupabaseService } from '../../core/services/supabase.service';
 import { CloudinaryService } from '../../core/services/cloudinary.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { BrandingService } from '../../core/services/branding.service';
+import { inkOn, safeEventColor } from '../../shared/utils/event-color';
 
 export interface PublicGalleryPhotoDto {
   id: string;
@@ -16,9 +18,6 @@ export interface PublicGalleryPhotoDto {
   guestName: string;
   width?: number;
   height?: number;
-  mediaType?: 'IMAGE' | 'VIDEO';
-  /** Solo videos 360°: URL con efecto y marca de agua del evento */
-  playbackUrl?: string;
 }
 
 export interface PublicGalleryEventDto {
@@ -32,13 +31,13 @@ export interface PublicGalleryEventDto {
   eventDate?: string | Date;
   accessCode?: string;
   galleryToken?: string;
-  videoEffect?: string;
+  primaryColor?: string;
 }
 
 @Component({
   selector: 'app-gallery-page',
   standalone: true,
-  imports: [IconComponent, DatePipe],
+  imports: [IconComponent, DatePipe, RouterLink],
   templateUrl: './gallery.page.html',
   styleUrl: './gallery.page.css',
 })
@@ -47,6 +46,7 @@ export class GalleryPage implements OnInit, OnDestroy {
   private readonly _supabase = inject(SupabaseService);
   private readonly _toast = inject(ToastService);
   private readonly _cloudinary = inject(CloudinaryService);
+  protected readonly brand = inject(BrandingService).brand;
 
   private realtimeChannel?: RealtimeChannel;
 
@@ -61,6 +61,28 @@ export class GalleryPage implements OnInit, OnDestroy {
   // Estado de descarga ZIP
   protected readonly isGeneratingZip = signal(false);
   protected readonly zipProgressText = signal('');
+
+  /** Color del evento (lo elige el operador) y el texto legible encima. */
+  protected readonly eventColor = computed(() =>
+    safeEventColor(this.eventData()?.primaryColor, safeEventColor(this.brand().primaryColor))
+  );
+  protected readonly eventInk = computed(() => inkOn(this.eventColor()));
+
+  /** Portada: la foto principal del evento o, si no tiene, la primera foto horizontal del álbum. */
+  protected readonly heroImage = computed(() => {
+    const cover = this.eventData()?.coverImage;
+    if (cover) return this._cloudinary.getOptimizedUrl(cover, { width: 2000 });
+    const list = this.photos();
+    const wide = list.find((p) => (p.width ?? 0) > (p.height ?? 0)) ?? list[0];
+    return wide ? this._cloudinary.getOptimizedUrl(wide.storagePath, { width: 2000 }) : '';
+  });
+  protected readonly heroLoaded = signal(false);
+
+  /** Posición de la foto abierta en el visor ("3 de 16"). */
+  protected readonly lightboxIndex = computed(() => {
+    const p = this.lightboxPhoto();
+    return p ? this.photos().findIndex((x) => x.id === p.id) + 1 : 0;
+  });
 
   protected readonly totalLikes = computed(() =>
     this.photos().reduce((acc, p) => acc + (p.likesCount || 0), 0)
@@ -140,7 +162,7 @@ export class GalleryPage implements OnInit, OnDestroy {
         eventDate: eventRow.event_date,
         accessCode: eventRow.access_code,
         galleryToken: eventRow.gallery_token,
-        videoEffect: eventRow.video_effect,
+        primaryColor: eventRow.primary_color,
       };
 
       this.eventData.set(event);
@@ -152,7 +174,7 @@ export class GalleryPage implements OnInit, OnDestroy {
       this.photos.set(photos);
       this.isLoading.set(false);
 
-      // Enlace directo a una foto o video (p. ej. QR del video 360° en la cabina)
+      // Enlace directo a una foto (?item={id})
       const itemId = this._route.snapshot.queryParamMap.get('item');
       const item = itemId ? photos.find((p) => p.id === itemId) : null;
       if (item) this.openLightbox(item);
@@ -205,38 +227,35 @@ export class GalleryPage implements OnInit, OnDestroy {
     const newPhoto = this.mapRow(row);
 
     this.photos.update((list) => [newPhoto, ...list]);
-    this._toast.info('Nueva Foto', 'Se ha agregado una fotografía al álbum.');
+    this._toast.info('Foto nueva', 'Se agregó una foto al álbum.');
   }
 
-  /** Fila de la RPC o de Realtime → DTO (los videos usan póster y URL con efecto). */
+  /** Fila de la RPC o de Realtime → DTO. */
   private mapRow(row: any): PublicGalleryPhotoDto {
-    const isVideo = row.media_type === 'VIDEO';
     const storagePath = row.storage_path || row.thumbnail_path || '';
     return {
       id: row.id,
       storagePath,
-      thumbnailPath: isVideo
-        ? this._cloudinary.videoPosterUrl(storagePath)
-        : row.thumbnail_path || row.storage_path || '',
+      thumbnailPath: this._cloudinary.getOptimizedUrl(storagePath, { width: 800 }),
       uploadedAt: row.uploaded_at || new Date(),
       likesCount: row.likes_count || 0,
       guestName: row.guest?.name || row.guest_name || 'Invitado',
       width: row.width,
       height: row.height,
-      mediaType: isVideo ? 'VIDEO' : 'IMAGE',
-      playbackUrl: isVideo
-        ? this._cloudinary.videoUrl(storagePath, {
-            effect: this.eventData()?.videoEffect,
-            logoUrl: this.eventData()?.logoUrl,
-            maxWidth: 1080,
-          })
-        : undefined,
     };
   }
 
   // Lightbox Navigation
   openLightbox(photo: PublicGalleryPhotoDto): void {
     this.lightboxPhoto.set(photo);
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(e: KeyboardEvent): void {
+    if (!this.lightboxPhoto()) return;
+    if (e.key === 'Escape') this.closeLightbox();
+    else if (e.key === 'ArrowRight') this.navigateLightbox('next');
+    else if (e.key === 'ArrowLeft') this.navigateLightbox('prev');
   }
 
   closeLightbox(): void {
@@ -266,7 +285,7 @@ export class GalleryPage implements OnInit, OnDestroy {
 
     const alreadyLiked = this.likedPhotoIds().has(photo.id);
     if (alreadyLiked) {
-      this._toast.info('Ya diste Me Gusta', 'Ya has reaccionado a esta fotografía ❤️');
+      this._toast.info('Ya te gusta esta foto', 'Solo se cuenta un me gusta por foto.');
       return;
     }
 
@@ -287,7 +306,6 @@ export class GalleryPage implements OnInit, OnDestroy {
 
     try {
       await this._supabase.rpc('like_photo', { p_photo_id: photo.id });
-      this._toast.success('¡Reacción enviada!', '❤️');
     } catch {
       // Revert in case of error
       this.photos.update((list) =>
@@ -302,14 +320,14 @@ export class GalleryPage implements OnInit, OnDestroy {
 
     try {
       this._toast.info('Descargando', 'Iniciando descarga en alta definición...');
-      const response = await fetch(photo.mediaType === 'VIDEO' ? photo.playbackUrl || photo.storagePath : photo.storagePath);
+      const response = await fetch(photo.storagePath);
       if (!response.ok) throw new Error('Error al obtener la imagen');
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
 
       const a = document.createElement('a');
       a.href = url;
-      a.download = `gocam360_${photo.guestName.replace(/\s+/g, '_')}_${Date.now()}.${photo.mediaType === 'VIDEO' ? 'mp4' : 'jpg'}`;
+      a.download = `gocam360_${photo.guestName.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

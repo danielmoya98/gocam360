@@ -1,18 +1,19 @@
-<div class="h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
+<div [attr.data-refreshing]="phase.refreshing() || null" class="refresh-root h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
   
   <!-- Top Title Header -->
   <app-page-header
-    title="Registro de Auditoría de Seguridad"
-    subtitle="Supervisa todas las acciones clave realizadas por administradores u operadores en el sistema."
+    title="Auditoría"
+    subtitle="Quién hizo qué y cuándo: cuentas, eventos, impresiones y configuración."
   >
     <ng-container actions>
       <button
         type="button"
         (click)="loadAuditLogs(true)"
-        class="px-3.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer"
+        class="ui-btn-secondary ui-btn-icon"
+        aria-label="Actualizar bitácora"
+        title="Actualizar bitácora"
       >
         <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
-        <span>Actualizar Bitácora</span>
       </button>
     </ng-container>
   </app-page-header>
@@ -27,7 +28,7 @@
         (searchInput)="onSearchChange($event)"
       />
     </div>
-    <div class="text-xs font-mono text-muted-foreground text-right shrink-0 ml-auto">
+    <div class="text-xs tabular-nums text-muted-foreground text-right shrink-0 ml-auto">
       Total de registros: <span class="font-bold text-foreground">{{ totalCount() }}</span>
     </div>
   </div>
@@ -35,18 +36,18 @@
   <!-- Tabla Sólida 100% Opaca con Skeleton y Empty States -->
   <div class="rounded-xl border border-border/80 bg-popover-solid text-popover-foreground overflow-hidden shadow-none flex-1 flex flex-col">
     <div class="overflow-x-auto flex-1 bg-popover-solid">
-      <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+      <table class="ui-table w-full text-xs text-left border-collapse min-w-[700px]">
         <thead class="bg-popover-solid text-muted-foreground border-b border-border/60 font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs">
           <tr>
             <th class="px-4 py-3 bg-popover-solid">Fecha y Hora</th>
             <th class="px-4 py-3 bg-popover-solid">Usuario / Email</th>
             <th class="px-4 py-3 bg-popover-solid">Acción Registrada</th>
             <th class="px-4 py-3 bg-popover-solid">Entidad</th>
-            <th class="px-4 py-3 bg-popover-solid">Detalle Operacional</th>
+            <th class="px-4 py-3 bg-popover-solid">Detalle</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-border/40 font-mono bg-popover-solid">
-          @if (isLoading()) {
+        <tbody class="divide-y divide-border/40 tabular-nums bg-popover-solid">
+          @if (phase.initial()) {
             @for (item of [1,2,3,4,5]; track item) {
               <tr class="animate-pulse bg-muted/20">
                 <td class="px-4 py-3.5"><div class="h-3.5 bg-muted/60 rounded w-24"></div></td>
@@ -92,7 +93,7 @@
               <tr>
                 <td colspan="5" class="p-12 text-center text-muted-foreground text-xs font-sans">
                   <div class="max-w-xs mx-auto space-y-2">
-                    <app-icon name="shield" class="w-9 h-9 text-muted-foreground/60 mx-auto" />
+                    <app-icon name="shield" class="flex w-9 h-9 text-muted-foreground/60 mx-auto" />
                     <p class="font-bold text-foreground">No se encontraron registros de auditoría</p>
                     <p class="text-[11px] text-muted-foreground">No existen acciones registradas que coincidan con "{{ filterQuery() }}".</p>
                     @if (filterQuery()) {

@@ -24,6 +24,7 @@ Guarda además una copia local de cada JPG en `impresiones/<CODIGO>/`.
      Get-Printer | Select-Object Name
      ```
    - **`PAPER_NAME`** (opcional): parte del nombre del papel en el driver, por ejemplo `4x6` o `PC`.
+   - **`STRIP_PAPER_NAME`** (opcional, solo servidor propio): papel para las **tiras de fotos**. El servicio media entrega una hoja 10x15 (1240×1844) con dos tiras 5x15 iguales lado a lado; elige el tamaño del driver que corta al medio (en DNP suele llamarse `PR (2x6) x2` → pon `2x6`). Vacío = usa `PAPER_NAME` y la hoja sale sin cortar.
    - **`MODE`**:
      - `manual`: imprime solo lo que el operador marca **Imprimir**.
      - `auto`: imprime cada solicitud de una foto aprobada apenas llega.

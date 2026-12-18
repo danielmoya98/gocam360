@@ -1,48 +1,29 @@
-<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
-  <div>
-    @if (badgeText || backLinkUrl) {
-      <div class="flex items-center gap-2 mb-1">
-        @if (backLinkUrl) {
-          <a [href]="backLinkUrl" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-            ← {{ backLinkLabel }}
-          </a>
-          @if (badgeText) {
-            <span class="text-xs text-muted-foreground">•</span>
-          }
-        }
-
-        @if (badgeText) {
-          <span
-            class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold font-mono border inline-flex items-center gap-1"
-            [class.bg-emerald-500\/10]="badgeVariant === 'emerald'"
-            [class.text-emerald-400]="badgeVariant === 'emerald'"
-            [class.border-emerald-500\/20]="badgeVariant === 'emerald'"
-            [class.bg-amber-500\/10]="badgeVariant === 'amber'"
-            [class.text-amber-400]="badgeVariant === 'amber'"
-            [class.border-amber-500\/20]="badgeVariant === 'amber'"
-            [class.bg-rose-500\/10]="badgeVariant === 'rose'"
-            [class.text-rose-400]="badgeVariant === 'rose'"
-            [class.border-rose-500\/20]="badgeVariant === 'rose'"
-            [class.bg-primary\/10]="badgeVariant === 'primary'"
-            [class.text-primary]="badgeVariant === 'primary'"
-            [class.border-primary\/20]="badgeVariant === 'primary'"
-            [class.bg-muted]="badgeVariant === 'muted'"
-            [class.text-muted-foreground]="badgeVariant === 'muted'"
-            [class.border-border]="badgeVariant === 'muted'"
-          >
-            {{ badgeText }}
-          </span>
-        }
-      </div>
+<header class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 shrink-0 pb-1">
+  <div class="min-w-0">
+    @if (backLinkUrl) {
+      <a [routerLink]="backLinkUrl" class="inline-flex items-center gap-1 mb-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors">
+        <app-icon name="chevron-left" class="w-3.5 h-3.5" />
+        {{ backLinkLabel }}
+      </a>
     }
 
-    <h2 class="text-xl font-bold tracking-tight text-foreground">{{ title }}</h2>
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <h2 class="font-display text-2xl sm:text-[1.75rem] leading-tight font-bold tracking-tight text-foreground">{{ title }}</h2>
+      @if (badgeText) {
+        <span
+          class="px-2 h-6 inline-flex items-center rounded-full text-[11px] font-semibold tabular-nums border"
+          [class]="badgeClass()"
+        >
+          {{ badgeText }}
+        </span>
+      }
+    </div>
     @if (subtitle) {
-      <p class="text-xs text-muted-foreground mt-0.5 leading-relaxed">{{ subtitle }}</p>
+      <p class="text-sm text-muted-foreground mt-1 max-w-[65ch]">{{ subtitle }}</p>
     }
   </div>
 
-  <div class="flex items-center gap-2 shrink-0">
+  <div class="flex flex-wrap items-center gap-2 shrink-0">
     <ng-content select="[actions]" />
   </div>
-</div>
+</header>

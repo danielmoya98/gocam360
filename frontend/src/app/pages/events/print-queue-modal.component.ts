@@ -42,7 +42,7 @@ export interface PrintPhotoItem {
             <div>
               <div class="flex items-center gap-2">
                 <h3 class="text-base sm:text-lg font-black tracking-tight text-foreground">Cola de Impresiones & Feed 360°</h3>
-                <span hlmBadge variant="success" class="font-mono text-xs font-bold">🖨️ {{ eventTitle }}</span>
+                <span hlmBadge variant="success" class="tabular-nums text-xs font-bold">{{ eventTitle }}</span>
               </div>
               <p class="text-xs text-muted-foreground mt-0.5">Gestión visual e impresión instantánea de capturas por evento.</p>
             </div>
@@ -67,8 +67,8 @@ export interface PrintPhotoItem {
                 [class.shadow-sm]="activeTab() === 'All'"
                 [class.text-muted-foreground]="activeTab() !== 'All'"
               >
-                <span>🖼️ Todas</span>
-                <span class="px-1.5 py-0.2 rounded-full bg-primary/20 text-primary text-[10px] font-mono font-bold">{{ photos.length }}</span>
+                <span>Todas</span>
+                <span class="px-1.5 py-0.2 rounded-full bg-primary/20 text-primary text-[10px] tabular-nums font-bold">{{ photos.length }}</span>
               </button>
 
               <button
@@ -80,8 +80,8 @@ export interface PrintPhotoItem {
                 [class.shadow-sm]="activeTab() === 'Pending'"
                 [class.text-muted-foreground]="activeTab() !== 'Pending'"
               >
-                <span>⏳ Pendientes</span>
-                <span class="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-mono font-bold">{{ pendingPhotos().length }}</span>
+                <span>Pendientes</span>
+                <span class="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-400 text-[10px] tabular-nums font-bold">{{ pendingPhotos().length }}</span>
               </button>
 
               <button
@@ -93,12 +93,12 @@ export interface PrintPhotoItem {
                 [class.shadow-sm]="activeTab() === 'Printed'"
                 [class.text-muted-foreground]="activeTab() !== 'Printed'"
               >
-                <span>✅ Impresas</span>
-                <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold">{{ printedPhotos().length }}</span>
+                <span>Impresas</span>
+                <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] tabular-nums font-bold">{{ printedPhotos().length }}</span>
               </button>
             </div>
 
-            <p class="text-[11px] text-muted-foreground font-mono hidden sm:block">
+            <p class="text-[11px] text-muted-foreground tabular-nums hidden sm:block">
               Total: <span class="font-bold text-foreground">{{ displayedPhotos().length }}</span> publicaciones
             </p>
           </div>
@@ -118,17 +118,17 @@ export interface PrintPhotoItem {
                       </div>
                       <div class="min-w-0">
                         <p class="text-xs font-black text-foreground truncate leading-tight">{{ photo.guestName }}</p>
-                        <p class="text-[10px] text-muted-foreground font-mono truncate">📱 {{ photo.guestPhone || 'Sin cel' }}</p>
+                        <p class="text-[10px] text-muted-foreground tabular-nums truncate">{{ photo.guestPhone || 'Sin cel' }}</p>
                       </div>
                     </div>
 
                     <div class="shrink-0">
                       @if (photo.status === 'Pending') {
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold font-mono border border-amber-500/40 bg-amber-500/10 text-amber-400">
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold tabular-nums border border-amber-500/40 bg-amber-500/10 text-amber-400">
                           PENDIENTE
                         </span>
                       } @else {
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold tabular-nums border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
                           IMPRESO
                         </span>
                       }
@@ -158,9 +158,10 @@ export interface PrintPhotoItem {
                           type="button"
                           (click)="$event.stopPropagation(); notifyWhatsApp.emit(photo)"
                           class="w-8 h-8 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-md border border-emerald-400/30 shadow-md"
-                          title="WhatsApp"
+                          title="Avisar por WhatsApp"
+                          aria-label="Avisar por WhatsApp"
                         >
-                          💬
+                          <app-icon name="phone" class="w-4 h-4" />
                         </button>
                       }
                     </div>
@@ -168,26 +169,26 @@ export interface PrintPhotoItem {
 
                   <!-- Card Footer: Metadatos del Marco + BOTÓN IMPRIMIR ULTRA DESTACADO -->
                   <div class="p-3 space-y-2.5 bg-card border-t border-border/40 flex-1 flex flex-col justify-between">
-                    <div class="flex items-center justify-between text-[10px] text-muted-foreground font-mono">
-                      <span class="truncate">🖼️ {{ photo.frameName || 'Sin Marco' }}</span>
+                    <div class="flex items-center justify-between text-[10px] text-muted-foreground tabular-nums">
+                      <span class="truncate">{{ photo.frameName || 'Sin Marco' }}</span>
                       @if (photo.requestedAt) {
-                        <span class="shrink-0 font-semibold">🕒 {{ photo.requestedAt }}</span>
+                        <span class="shrink-0 font-semibold">{{ photo.requestedAt }}</span>
                       }
                     </div>
 
-                    <!-- 🚀 BOTÓN DE IMPRESIÓN IMPOSIBLE DE IGNORAR (Dorado / Ámbar Brillante) -->
+                    <!-- Acción principal de la tarjeta -->
                     @if (photo.status === 'Pending') {
                       <button
                         type="button"
                         (click)="markAsPrinted.emit(photo.id)"
-                        class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 hover:shadow-amber-500/40 transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer uppercase tracking-wider border border-amber-300/40"
+                        class="ui-btn-primary w-full"
                       >
-                        <app-icon name="printer" class="w-4 h-4 text-slate-950" />
-                        <span>🖨️ IMPRIMIR FOTO</span>
+                        <app-icon name="printer" class="w-4 h-4" />
+                        <span>Imprimir</span>
                       </button>
                     } @else {
-                      <div class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-black text-xs flex items-center justify-center gap-1.5 font-mono">
-                        <span>✓ IMPRESO EN PAPEL</span>
+                      <div class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-black text-xs flex items-center justify-center gap-1.5 tabular-nums">
+                        <span>✓ Impresa</span>
                       </div>
                     }
                   </div>
@@ -195,7 +196,7 @@ export interface PrintPhotoItem {
                 </div>
               } @empty {
                 <div class="col-span-full py-16 text-center text-muted-foreground space-y-3">
-                  <app-icon name="printer" class="w-12 h-12 mx-auto text-muted-foreground/50" />
+                  <app-icon name="printer" class="flex w-12 h-12 mx-auto text-muted-foreground/50" />
                   <h4 class="text-sm font-extrabold text-foreground">No hay capturas registradas</h4>
                   <p class="text-xs max-w-xs mx-auto">Las fotos tomadas por los invitados aparecerán en esta galería instantáneamente.</p>
                 </div>
@@ -205,7 +206,7 @@ export interface PrintPhotoItem {
 
           <!-- Modal Footer -->
           <div class="p-3.5 border-t border-border/80 bg-popover-solid flex items-center justify-between shrink-0">
-            <span class="text-xs text-muted-foreground font-mono">Total: {{ photos.length }} fotografías</span>
+            <span class="text-xs text-muted-foreground tabular-nums">Total: {{ photos.length }} fotografías</span>
             <button
               type="button"
               (click)="close()"

@@ -1,99 +1,85 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { AuditLogsPage } from './audit-logs.page';
 import { AuditLogsService } from './services/audit-logs.service';
-import { AuditLogDto } from '../../shared/models/audit.model';
-import { environment } from '../../../environments/environment';
+import { SupabaseService } from '../../core/services/supabase.service';
+import { FakeSupabase } from '../../../testing/fake-supabase';
 
 describe('AuditLogsPage Component Unit Tests', () => {
   let component: AuditLogsPage;
   let fixture: ComponentFixture<AuditLogsPage>;
-  let httpMock: HttpTestingController;
+  let fake: FakeSupabase;
 
-  const mockLogs: AuditLogDto[] = [
+  const mockLogs = [
     {
       id: 'log-1',
-      userEmail: 'superadmin@gocam360.io',
+      user_email: 'superadmin@gocam360.io',
       action: 'AUTH_LOGIN',
       entity: 'User',
       details: 'Inicio de sesión exitoso',
-      createdAt: '2026-08-12T10:00:00Z',
+      created_at: '2026-08-12T10:00:00Z',
     },
     {
       id: 'log-2',
-      userEmail: 'admin@gocam360.io',
+      user_email: 'admin@gocam360.io',
       action: 'DELETE_USER',
       entity: 'User',
       details: 'Eliminación del administrador Carlos',
-      createdAt: '2026-08-12T11:00:00Z',
+      created_at: '2026-08-12T11:00:00Z',
     },
     {
       id: 'log-3',
-      userEmail: 'operator@gocam360.io',
+      user_email: 'operator@gocam360.io',
       action: 'UPDATE_EVENT',
       entity: 'Event',
       details: 'Actualización del evento L\'Oréal 360°',
-      createdAt: '2026-08-12T12:00:00Z',
+      created_at: '2026-08-12T12:00:00Z',
     },
   ];
 
   beforeEach(async () => {
+    fake = new FakeSupabase();
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [AuditLogsPage],
       providers: [
         AuditLogsService,
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        { provide: SupabaseService, useValue: fake },
         provideRouter([]),
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AuditLogsPage);
     component = fixture.componentInstance;
-    httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+  };
 
   it('should create the component and load logs on init', async () => {
+    fake.onTable('audit_logs', { data: mockLogs, count: 3 });
     fixture.detectChanges();
+    await settle();
 
-    const req = httpMock.expectOne((r) => r.url.endsWith('/audit-logs'));
-    expect(req.request.method).toBe('GET');
-    req.flush({
-      data: mockLogs,
-      meta: { total: 3, page: 1, limit: 10, totalPages: 1 },
-    });
-
-    await fixture.whenStable();
-
+    expect(fake.callsTo('table', 'audit_logs').length).toBe(1);
     expect(component).toBeTruthy();
     expect((component as any).filteredLogs().length).toBe(3);
     expect((component as any).paginatedLogs().length).toBe(3);
   });
 
   it('should filter logs by query reactively using computed signal', async () => {
+    fake.onTable('audit_logs', { data: mockLogs, count: 3 });
     fixture.detectChanges();
-    httpMock.expectOne((r) => r.url.endsWith('/audit-logs')).flush({
-      data: mockLogs,
-      meta: { total: 3, page: 1, limit: 10, totalPages: 1 },
-    });
-    await fixture.whenStable();
+    await settle();
 
+    fake.onTable('audit_logs', { data: [mockLogs[1]], count: 1 });
     (component as any).onSearchChange('DELETE');
-    const req = httpMock.expectOne((r) => r.url.endsWith('/audit-logs'));
-    expect(req.request.params.get('search')).toBe('DELETE');
-    req.flush({
-      data: [mockLogs[1]],
-      meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
-    });
+    await settle();
 
-    await fixture.whenStable();
+    const search = fake.callsTo('table', 'audit_logs')[1];
+    expect(FakeSupabase.chainArgs(search, 'or')?.[0]).toContain('action.ilike.%DELETE%');
 
     const filtered = (component as any).filteredLogs();
     expect(filtered.length).toBe(1);
@@ -101,32 +87,22 @@ describe('AuditLogsPage Component Unit Tests', () => {
   });
 
   it('should clear search filter on clearSearch() and trigger fresh load', async () => {
+    fake.onTable('audit_logs', { data: mockLogs, count: 3 }, { sticky: true });
     fixture.detectChanges();
-    httpMock.expectOne((r) => r.url.endsWith('/audit-logs')).flush({
-      data: mockLogs,
-      meta: { total: 3, page: 1, limit: 10, totalPages: 1 },
-    });
-    await fixture.whenStable();
+    await settle();
 
     (component as any).clearSearch();
-    const req = httpMock.expectOne((r) => r.url.endsWith('/audit-logs'));
-    req.flush({
-      data: mockLogs,
-      meta: { total: 3, page: 1, limit: 10, totalPages: 1 },
-    });
-    await fixture.whenStable();
+    await settle();
 
+    expect(fake.callsTo('table', 'audit_logs').length).toBe(2);
     expect((component as any).filteredLogs().length).toBe(3);
     expect((component as any).filterQuery()).toBe('');
   });
 
   it('should handle pagination math correctly with computed totalPages', async () => {
+    fake.onTable('audit_logs', { data: mockLogs, count: 25 });
     fixture.detectChanges();
-    httpMock.expectOne((r) => r.url.endsWith('/audit-logs')).flush({
-      data: mockLogs,
-      meta: { total: 25, page: 1, limit: 10, totalPages: 3 },
-    });
-    await fixture.whenStable();
+    await settle();
 
     expect((component as any).totalPages()).toBe(3);
   });

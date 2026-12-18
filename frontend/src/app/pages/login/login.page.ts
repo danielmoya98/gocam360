@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { BrandingService } from '../../core/services/branding.service';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { form, FormField, submit, required, email, minLength } from '@angular/forms/signals';
 import { AuthService } from '../../entities/session/auth.service';
 import { ThemeService } from '../../shared/services/theme.service';
@@ -25,7 +25,7 @@ export interface LoginDto {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormField, HlmButtonDirective, HlmInputDirective, IconComponent, BrandMarkComponent],
+  imports: [RouterLink, FormField, HlmButtonDirective, HlmInputDirective, IconComponent, BrandMarkComponent],
   templateUrl: './login.page.html',
   styleUrl: './login.page.css',
 })
@@ -54,9 +54,9 @@ export class LoginPage {
       image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&auto=format&fit=crop&q=80",
     },
     {
-      quote: "El muro en vivo, los videos 360° y la galería del anfitrión se manejan desde este mismo panel.",
+      quote: "El muro en vivo, la cola de impresión y la galería del anfitrión se manejan desde este mismo panel.",
       author: "Todo el evento en un lugar",
-      role: "Muro, videos, galería y álbum en ZIP",
+      role: "Muro, impresiones, galería y álbum en ZIP",
       image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1200&auto=format&fit=crop&q=80",
     },
   ];
@@ -79,7 +79,8 @@ export class LoginPage {
       this.authService.login({ email, password }).subscribe({
         next: () => {
           this._toast.success('Bienvenido de nuevo', 'Sesión iniciada correctamente');
-          this._router.navigate(['/dashboard']);
+          // El operador trabaja en la consola del evento; el dueño en el panel
+          this._router.navigate([this.authService.userRole() === 'ADMIN' ? '/consola' : '/dashboard']);
         },
         error: (err) => {
           const errorMsg = err?.message || err?.error?.message || 'Credenciales inválidas o error de conexión con el servidor';

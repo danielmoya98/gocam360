@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "start", "--", "--port", "4200"],
       "port": 4200
+    },
+    {
+      "name": "gocam360-selfhost",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "start", "--", "--port", "4201", "-c", "selfhost"],
+      "port": 4201
     }
   ]
 }

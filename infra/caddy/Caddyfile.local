@@ -1,0 +1,21 @@
+# PC de desarrollo: un solo origen http://localhost:8000 como en el VPS.
+#   /media/*  → servicio de imágenes de gocam360
+#   resto     → gateway de Supabase (API, Realtime, Storage, Functions y Studio)
+# El frontend corre aparte con `ng serve -c selfhost`.
+{
+	auto_https off
+	admin off
+}
+
+:8000 {
+	handle /media/v1/internal/* {
+		respond 404
+	}
+	handle /media/* {
+		reverse_proxy media:3000
+	}
+	handle {
+		reverse_proxy api-gw:8000
+	}
+	header -server
+}

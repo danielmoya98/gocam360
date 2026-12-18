@@ -1,8 +1,8 @@
-<div class="space-y-4 pb-4 md:pb-1 md:h-full md:flex md:flex-col md:min-h-0 md:overflow-hidden">
+<div [attr.data-refreshing]="phase.refreshing() || null" class="refresh-root space-y-4 pb-4 md:pb-1 md:h-full md:flex md:flex-col md:min-h-0 md:overflow-hidden">
 
   <!-- Standardized Page Title Header -->
-  <app-page-header title="Cola de Impresión & Eventos Activos"
-    subtitle="Monitorea los eventos registrados, las fotografías capturadas por evento y sus impresiones pendientes.">
+  <app-page-header title="Impresiones"
+    subtitle="Pedidos de impresión de cada evento: pendientes, imprimiendo e impresos.">
     <ng-container actions>
       <button type="button" (click)="toggleSound()"
         [class]="isSoundEnabled() ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-card border-border text-muted-foreground'"
@@ -12,12 +12,11 @@
         <span>{{ isSoundEnabled() ? 'Sonido Activo' : 'Silenciado' }}</span>
       </button>
       <button type="button" (click)="loadAllData(true)"
-        class="px-3 py-1.5 rounded-md border border-border bg-card hover:bg-muted font-semibold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer">
+        class="ui-btn-secondary ui-btn-icon" aria-label="Actualizar cola de impresión" title="Actualizar cola de impresión">
         <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
-        <span>Actualizar Cola</span>
       </button>
       <button type="button" (click)="openZipModal()"
-        class="px-3 py-1.5 rounded-md bg-foreground text-background font-semibold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer">
+        class="ui-btn-primary">
         <app-icon name="zip" class="w-3.5 h-3.5" />
         <span>Descargar ZIP Fotos</span>
       </button>
@@ -26,17 +25,11 @@
 
   <!-- Top Section: 4 KPI Cards Grid Reutilizando Datos de Eventos + Impresiones -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
-    <app-kpi-card label="Eventos Registrados" [value]="eventsList().length" description="Conectados con la API NestJS"
-      icon="events" />
-    <app-kpi-card label="Pendientes de Impresión" [value]="pendingRequestsCount()"
-      description="Solicitudes en espera de papel" icon="clock" iconColorClass="text-amber-500" badgeText="COLA ACTIVA"
-      badgeVariant="amber" valueColorClass="text-amber-400" />
-    <app-kpi-card label="Imprimiendo en Vivo" [value]="printingRequestsCount()"
-      description="En proceso en la estación física" icon="printer" iconColorClass="text-primary" badgeText="HARDWARE"
-      badgeVariant="primary" valueColorClass="text-primary" />
-    <app-kpi-card label="Fotos Capturadas Totales" [value]="totalPhotosCount()"
-      description="Fotos guardadas en base de datos" icon="camera" iconColorClass="text-emerald-500" badgeText="GALERÍA"
-      badgeVariant="emerald" valueColorClass="text-emerald-500" />
+    <app-kpi-card label="Eventos" [value]="eventsList().length" description="Con cola de impresión" icon="events" [loading]="phase.initial()" />
+    <app-kpi-card label="Por imprimir" [value]="pendingRequestsCount()" description="Pedidos esperando turno" icon="clock"
+      [badgeText]="pendingRequestsCount() > 0 ? 'En espera' : undefined" badgeVariant="amber" [loading]="phase.initial()" />
+    <app-kpi-card label="Imprimiendo" [value]="printingRequestsCount()" description="En la impresora ahora" icon="printer" [loading]="phase.initial()" />
+    <app-kpi-card label="Fotos" [value]="totalPhotosCount()" description="Subidas en todos los eventos" icon="image" [loading]="phase.initial()" />
   </div>
 
   <!-- Selector por Evento + Filtros de Estado + View Switcher en Móvil -->
@@ -50,9 +43,9 @@
         (change)="onEventChange($event)"
         class="bg-transparent font-black text-foreground focus:outline-none cursor-pointer w-full text-ellipsis overflow-hidden pr-6 appearance-none leading-none"
       >
-        <option value="ALL" class="bg-slate-900 text-white font-bold py-2">Todos los Eventos ({{ eventsList().length }})</option>
+        <option value="ALL">Todos los Eventos ({{ eventsList().length }})</option>
         @for (ev of eventsList(); track ev.id) {
-          <option [value]="ev.id" class="bg-slate-900 text-white font-bold py-2">
+          <option [value]="ev.id">
             {{ ev.title }} ({{ ev.totalPrints }} imp.)
           </option>
         }
@@ -79,7 +72,7 @@
           [class.text-amber-400]="activeStatusTab() === 'PENDING'" [class.shadow-sm]="activeStatusTab() === 'PENDING'"
           [class.text-muted-foreground]="activeStatusTab() !== 'PENDING'">
           <span>Pendientes</span>
-          <span class="px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-400 text-[9px] font-mono">{{
+          <span class="px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-400 text-[9px] tabular-nums">{{
             pendingRequestsCount() }}</span>
         </button>
         <button (click)="activeStatusTab.set('PRINTING')"
@@ -88,7 +81,7 @@
           [class.text-primary]="activeStatusTab() === 'PRINTING'" [class.shadow-sm]="activeStatusTab() === 'PRINTING'"
           [class.text-muted-foreground]="activeStatusTab() !== 'PRINTING'">
           <span>Imprimiendo</span>
-          <span class="px-1.5 py-0.2 rounded-full bg-primary/10 text-primary text-[9px] font-mono">{{
+          <span class="px-1.5 py-0.2 rounded-full bg-primary/10 text-primary text-[9px] tabular-nums">{{
             printingRequestsCount() }}</span>
         </button>
         <button (click)="activeStatusTab.set('PRINTED')"
@@ -108,7 +101,7 @@
   </div>
 
   <!-- MAIN CONTENT AREA: CARDS / TABLE LIST -->
-  @if (isLoading()) {
+  @if (phase.initial()) {
   <div class="flex-1 rounded-lg border border-border/80 bg-card p-4 space-y-3 animate-pulse">
     <div class="h-8 bg-muted/60 rounded-md w-full"></div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -132,7 +125,7 @@
               class="w-full h-full object-cover group-hover/img:scale-105 transition-transform" />
             <div
               class="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold">
-              👁️ Preview
+              Ver
             </div>
           </div>
 
@@ -160,17 +153,17 @@
               }
             </div>
 
-            <p class="text-[11px] text-muted-foreground font-mono truncate">📱 Tel: {{ item.photo.guest.phone }}</p>
+            <p class="text-[11px] text-muted-foreground tabular-nums truncate">Tel: {{ item.photo.guest.phone }}</p>
 
             <!-- Evento Asociado -->
             <p class="text-[10px] text-primary font-bold truncate">
-              🎉 Evento: {{ getEventName(item.eventId) }}
+              Evento: {{ getEventName(item.eventId) }}
             </p>
 
-            <span class="inline-block px-2 py-0.5 rounded bg-muted text-[10px] font-bold text-foreground font-mono">
+            <span class="inline-block px-2 py-0.5 rounded bg-muted text-[10px] font-bold text-foreground tabular-nums">
               Marco: {{ item.photo.frame?.name || 'Sin Marco' }}
             </span>
-            <p class="text-[10px] text-muted-foreground font-mono">Hora: {{ (item.requestedAt || item.createdAt) | date:'shortTime' }}</p>
+            <p class="text-[10px] text-muted-foreground tabular-nums">Hora: {{ (item.requestedAt || item.createdAt) | date:'shortTime' }}</p>
           </div>
         </div>
 
@@ -184,21 +177,21 @@
           @if (item.status === 'PENDING') {
           <div class="flex items-center gap-1.5">
             @if (item.printError) {
-            <span class="text-[10px] font-bold text-rose-400 max-w-[9rem] truncate" [title]="item.printError">⚠ {{ item.printError }}</span>
+            <span class="text-[10px] font-bold text-rose-400 max-w-[9rem] truncate" [title]="item.printError">{{ item.printError }}</span>
             }
             <button type="button" (click)="changeStatus(item.id, 'CANCELLED')"
               class="px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-semibold cursor-pointer">
               Rechazar
             </button>
             <button type="button" (click)="changeStatus(item.id, 'PRINTING')"
-              class="px-3 py-1.5 rounded-lg bg-foreground text-background font-bold text-xs shadow-sm hover:opacity-90 transition-all cursor-pointer flex items-center gap-1">
+              class="px-3 py-1.5 rounded-lg bg-brand text-white font-bold text-xs shadow-sm hover:opacity-90 transition-all cursor-pointer flex items-center gap-1">
               <app-icon name="printer" class="w-3.5 h-3.5" />
               <span>Imprimir</span>
             </button>
           </div>
           } @else if (item.status === 'PRINTING') {
           @if (item.agentId) {
-          <span class="text-[11px] font-bold text-sky-400 font-mono animate-pulse" [title]="'Agente: ' + item.agentId">🖨 Imprimiendo…</span>
+          <span class="text-[11px] font-bold text-sky-400 tabular-nums animate-pulse" [title]="'Agente: ' + item.agentId">Imprimiendo…</span>
           }
           <button type="button" (click)="changeStatus(item.id, 'PRINTED')"
             class="px-3.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs hover:bg-emerald-500/20 transition-all cursor-pointer flex items-center gap-1">
@@ -206,15 +199,15 @@
           </button>
           } @else if (item.status === 'PRINTED') {
           <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-bold text-emerald-400 font-mono">✓ Impreso</span>
+            <span class="text-[11px] font-bold text-emerald-400 tabular-nums">✓ Impreso</span>
             @if (item.notifyStatus === 'SENT') {
             <span class="text-[11px] font-bold text-emerald-300" title="Aviso automático enviado por WhatsApp">✓ Avisado</span>
             } @else if (item.notifyStatus === 'FAILED') {
-            <span class="text-[11px] font-bold text-rose-400" [title]="item.notifyError || ''">⚠ Aviso falló</span>
+            <span class="text-[11px] font-bold text-rose-400" [title]="item.notifyError || ''">Aviso falló</span>
             }
             <button type="button" (click)="notifyGuestWhatsApp(item)"
               class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs font-bold transition-all cursor-pointer flex items-center gap-1 border border-emerald-500/30">
-              <span>💬 {{ item.notifyStatus === 'SENT' ? 'Reenviar' : 'WhatsApp' }}</span>
+              <span>{{ item.notifyStatus === 'SENT' ? 'Reenviar' : 'WhatsApp' }}</span>
             </button>
           </div>
           }
@@ -233,7 +226,7 @@
   <div
     class="flex-1 rounded-lg border border-border/80 bg-popover-solid shadow-none overflow-hidden flex flex-col justify-between min-h-0">
     <div class="overflow-x-auto overflow-y-auto flex-1 no-scrollbar bg-popover-solid">
-      <table class="w-full text-left text-xs min-w-[700px]">
+      <table class="ui-table has-actions w-full text-left text-xs min-w-[700px]">
         <thead
           class="bg-popover-solid border-b border-border/60 text-muted-foreground font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs">
           <tr>
@@ -260,10 +253,10 @@
             </td>
             <td class="py-2.5 px-3 font-bold text-primary text-[11px] truncate max-w-[140px]">{{
               getEventName(item.eventId) }}</td>
-            <td class="py-2.5 px-3 text-muted-foreground font-mono text-[11px]">{{ item.photo.guest.phone }}</td>
-            <td class="py-2.5 px-3 text-muted-foreground font-mono text-[11px]">{{ item.photo.frame?.name || 'Sin Marco'
+            <td class="py-2.5 px-3 text-muted-foreground tabular-nums text-[11px]">{{ item.photo.guest.phone }}</td>
+            <td class="py-2.5 px-3 text-muted-foreground tabular-nums text-[11px]">{{ item.photo.frame?.name || 'Sin Marco'
               }}</td>
-            <td class="py-2.5 px-3 text-muted-foreground font-mono text-[11px]">{{ (item.requestedAt || item.createdAt) | date:'shortTime' }}</td>
+            <td class="py-2.5 px-3 text-muted-foreground tabular-nums text-[11px]">{{ (item.requestedAt || item.createdAt) | date:'shortTime' }}</td>
             <td class="py-2.5 px-3">
               @if (item.status === 'PENDING') {
               <span
@@ -291,7 +284,7 @@
                 </button>
                 @if (item.status === 'PENDING') {
                 <button (click)="changeStatus(item.id, 'PRINTING')"
-                  class="px-2 py-1 rounded bg-foreground text-background font-bold text-[10px] cursor-pointer">
+                  class="px-2 py-1 rounded bg-brand text-white font-bold text-[10px] cursor-pointer">
                   Imprimir
                 </button>
                 } @else if (item.status === 'PRINTING') {
@@ -302,7 +295,7 @@
                 } @else if (item.status === 'PRINTED') {
                 <button (click)="notifyGuestWhatsApp(item)"
                   class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 font-bold text-[10px] cursor-pointer flex items-center gap-1">
-                  <span>💬 {{ item.notifyStatus === 'SENT' ? '✓ Avisado' : 'WhatsApp' }}</span>
+                  <span>{{ item.notifyStatus === 'SENT' ? '✓ Avisado' : 'WhatsApp' }}</span>
                 </button>
                 }
               </div>
@@ -394,7 +387,7 @@
                 class="w-full bg-card border border-border/80 rounded-xl px-3 py-2.5 font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none cursor-pointer pr-8"
               >
                 @for (ev of eventsList(); track ev.id) {
-                  <option [value]="ev.id" class="bg-slate-900 text-white font-bold py-2">
+                  <option [value]="ev.id">
                     {{ ev.title }} — {{ ev.hostName || 'Anfitrión' }} ({{ ev.totalPhotos || 0 }} fotos)
                   </option>
                 }
@@ -408,7 +401,7 @@
             <div class="p-3.5 rounded-xl bg-muted/40 border border-border/60 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="font-extrabold text-foreground text-sm">{{ ev.title }}</span>
-                <span class="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-mono text-[10px] font-bold uppercase">
+                <span class="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 tabular-nums text-[10px] font-bold uppercase">
                   CÓDIGO: {{ ev.uniqueCode || ev.accessCode }}
                 </span>
               </div>
@@ -416,8 +409,8 @@
               <div class="grid grid-cols-2 gap-2 text-muted-foreground text-[11px] font-medium pt-1">
                 <div>Anfitrión: <span class="text-foreground font-bold">{{ ev.hostName || 'Sin especificar' }}</span></div>
                 <div>Ubicación: <span class="text-foreground font-bold">{{ ev.location }}</span></div>
-                <div>Fotos Capturadas: <span class="text-emerald-500 font-bold font-mono">{{ ev.totalPhotos || 0 }} fotos</span></div>
-                <div>Impresiones: <span class="text-amber-400 font-bold font-mono">{{ ev.totalPrints || 0 }} entregadas</span></div>
+                <div>Fotos Capturadas: <span class="text-emerald-500 font-bold tabular-nums">{{ ev.totalPhotos || 0 }} fotos</span></div>
+                <div>Impresiones: <span class="text-amber-400 font-bold tabular-nums">{{ ev.totalPrints || 0 }} entregadas</span></div>
               </div>
             </div>
 
@@ -447,7 +440,7 @@
                 <button
                   type="button"
                   (click)="downloadEventZip()"
-                  class="w-full h-10 rounded-xl bg-foreground text-background hover:opacity-90 font-extrabold text-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  class="w-full h-10 rounded-xl bg-brand text-white hover:opacity-90 font-extrabold text-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   <app-icon name="download" class="w-4 h-4" />
                   <span>Generar y Descargar {{ ev.title }}.ZIP</span>
@@ -474,14 +467,14 @@
                   type="text"
                   readonly
                   [value]="selectedZipEventGalleryUrl()"
-                  class="w-full bg-slate-900 border border-border rounded-lg px-3 py-1.5 font-mono text-[11px] text-muted-foreground focus:outline-none"
+                  class="w-full bg-card text-foreground border border-border rounded-lg px-3 py-1.5 tabular-nums text-[11px] text-muted-foreground focus:outline-none"
                 />
                 <button
                   type="button"
                   (click)="copyHostLink()"
                   class="px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs text-foreground shrink-0 cursor-pointer"
                 >
-                  📋 Copiar
+                  Copiar
                 </button>
               </div>
 
@@ -490,7 +483,7 @@
                 (click)="shareHostWhatsApp()"
                 class="w-full h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
-                <span>💬 Enviar Enlace por WhatsApp a {{ ev.hostName || 'Anfitrión' }}</span>
+                <span>Enviar Enlace por WhatsApp a {{ ev.hostName || 'Anfitrión' }}</span>
               </button>
             </div>
           }

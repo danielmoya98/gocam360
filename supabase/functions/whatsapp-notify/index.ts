@@ -14,13 +14,15 @@
 //   WHATSAPP_TEMPLATE        (opcional, por defecto "foto_impresa")
 //   WHATSAPP_TEMPLATE_LANG   (opcional, por defecto "es")
 //   WHATSAPP_DEFAULT_COUNTRY (opcional, ej. "591": se antepone a números locales)
+//   WHATSAPP_API_BASE        (opcional, solo pruebas: URL de un servidor falso)
 // La plantilla debe tener 2 variables en el cuerpo: {{1}} nombre, {{2}} evento.
 // Se despliega con --no-verify-jwt (la llamada interna no lleva JWT).
 // =============================================================================
 import { CORS, isInternalCall, json, readJson, serviceClient, userClient } from '../_shared/common.ts';
 
 const UUID = /^[0-9a-f-]{36}$/;
-const GRAPH = 'https://graph.facebook.com/v21.0';
+// WHATSAPP_API_BASE solo para pruebas (servidor falso local); por defecto, Meta.
+const GRAPH = (Deno.env.get('WHATSAPP_API_BASE') || 'https://graph.facebook.com/v21.0').replace(/\/$/, '');
 
 function normalizePhone(raw: string, defaultCountry?: string): string | null {
   const digits = raw.replace(/\D/g, '');

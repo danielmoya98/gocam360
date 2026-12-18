@@ -57,12 +57,25 @@
 
     <button
       type="button"
+      (click)="themeService.toggleEventMode()"
+      class="h-9 px-2.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+      [class]="themeService.eventMode() ? 'bg-brand text-white' : 'hover:bg-accent text-muted-foreground hover:text-foreground'"
+      [attr.aria-pressed]="themeService.eventMode()"
+      aria-label="Modo noche de evento"
+      title="Modo noche de evento: más contraste y botones más grandes"
+    >
+      <app-icon name="zap" class="w-[18px] h-[18px]" />
+      <span class="hidden xl:inline">Modo evento</span>
+    </button>
+
+    <button
+      type="button"
       (click)="themeService.toggleTheme()"
       class="w-9 h-9 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center justify-center"
-      [title]="themeService.theme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
-      [attr.aria-label]="themeService.theme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+      [title]="themeService.theme() === 'dark' ? 'Cambiar a Claro' : 'Cambiar a Revelado'"
+      [attr.aria-label]="themeService.theme() === 'dark' ? 'Cambiar a Claro' : 'Cambiar a Revelado'"
     >
-      <app-icon [name]="themeService.theme() === 'dark' ? 'sun' : 'moon'" class="w-[18px] h-[18px]" />
+      <app-icon [name]="themeService.theme() === 'dark' ? 'sun' : 'aperture'" class="w-[18px] h-[18px]" />
     </button>
 
     <div class="relative">

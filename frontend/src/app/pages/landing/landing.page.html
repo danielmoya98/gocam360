@@ -1,73 +1,82 @@
-<div class="landing">
+<div id="inicio" class="landing" [attr.data-theme]="landingTheme()">
 
-  <!-- Navegación -->
+  <!-- Navegación: arriba solo las acciones (como la referencia); al bajar aparece la marca y los enlaces -->
   <header class="nav" [class.is-solid]="scrolled()">
     <nav class="wrap h-16 sm:h-20 flex items-center justify-between gap-6" aria-label="Principal">
-      <a routerLink="/producto" class="flex items-center gap-3 min-w-0">
+      <a routerLink="/" class="nav-brand flex items-center gap-3 min-w-0" [class.is-shown]="scrolled()" aria-label="Inicio">
         <app-brand-mark size="sm" />
-        <span class="font-display font-bold text-lg tracking-tight truncate">{{ brand().name }}</span>
+        <span class="font-display font-bold text-lg tracking-tight truncate" translate="no">{{ brand().name }}</span>
       </a>
-      <div class="hidden lg:flex items-center gap-8 text-sm text-[var(--muted)]">
+      <div class="hidden lg:flex items-center gap-8 text-sm text-[var(--muted)]" [class.nav-links-hidden]="!scrolled()">
         <a href="#como-funciona" (click)="go($event, 'como-funciona')" class="nav-link">Cómo funciona</a>
         <a href="#muro" (click)="go($event, 'muro')" class="nav-link">Muro en vivo</a>
         <a href="#impresion" (click)="go($event, 'impresion')" class="nav-link">Impresión</a>
         <a href="#eventos" (click)="go($event, 'eventos')" class="nav-link">Para quién</a>
       </div>
       <div class="flex items-center gap-2">
-        <a routerLink="/login" class="hidden sm:inline-flex h-10 px-4 items-center rounded-full text-sm text-[var(--muted)] hover:text-white transition-colors">Ingresar</a>
-        <a href="#contacto" (click)="go($event, 'contacto')" class="btn-primary h-10 px-5 text-sm">Pedir una demo</a>
+        <button type="button" class="icon-btn" (click)="toggleTheme()"
+          [attr.aria-label]="landingTheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'">
+          <app-icon [name]="landingTheme() === 'dark' ? 'sun' : 'moon'" class="w-[18px] h-[18px]" />
+        </button>
+        <a [routerLink]="isLoggedIn() ? '/dashboard' : '/login'" class="btn-outline h-10 px-5 text-sm">
+          {{ isLoggedIn() ? 'Ir al panel' : 'Ingresar' }}
+        </a>
       </div>
     </nav>
   </header>
 
-  <!-- Portada: titular gigante sobre un muro de fotos inclinado en 3D -->
-  <section class="hero" appScrollProgress="exit" appPointerTilt>
-    <div class="hero-stage" aria-hidden="true">
-      <div class="hero-wall">
-        @for (col of heroColumns; track $index) {
-          <div class="hero-col" [class.is-reverse]="col.reverse" [style.--dur]="col.duration + 's'">
-            @for (src of col.imgs; track $index) {
-              <img [src]="src" alt="" class="hero-card" [attr.fetchpriority]="$index < 3 ? 'high' : null" />
-            }
-          </div>
-        }
-      </div>
+  <!-- Portada: foto grande que se funde con el fondo + cuatro franjas verticales con luz propia -->
+  <section class="hero2" appPointerTilt tiltTarget=".hero2-backdrop img, .hero2-strips" aria-labelledby="t-hero">
+    <div class="hero2-backdrop" aria-hidden="true">
+      <img decoding="async" [src]="heroBackdrop" alt="" width="1600" height="1100" fetchpriority="high" />
     </div>
-    <div class="hero-shade" aria-hidden="true"></div>
 
-    <div class="hero-copy wrap">
-      <h1 class="headline">
-        <span class="line"><span style="--i: 0">Cada foto</span></span>
-        <span class="line"><span style="--i: 1">de la fiesta,</span></span>
-        <span class="line"><span style="--i: 2">en papel.</span></span>
-      </h1>
-      <div class="hero-sub">
-        <p>
-          Los invitados escanean un QR, se toman la foto con el marco del evento y la ven en la pantalla del salón.
-          Segundos después sale impresa en 10x15 y les llega un WhatsApp para retirarla.
-        </p>
-        <div class="flex flex-wrap items-center gap-3">
-          <a href="#contacto" (click)="go($event, 'contacto')" class="btn-primary h-12 px-7">Pedir una demo</a>
-          <a href="#como-funciona" (click)="go($event, 'como-funciona')" class="btn-ghost h-12 px-6">Ver cómo funciona</a>
+    <div class="hero2-strips" aria-hidden="true">
+      @for (s of heroStrips; track s.src) {
+        <div class="hero2-strip" [style.--glow]="s.glow" [style.--i]="$index">
+          <img decoding="async" [src]="s.src" alt="" width="520" height="1100" [attr.fetchpriority]="$index < 2 ? 'high' : null" />
+          <span class="hero2-strip-label">{{ s.label }}</span>
         </div>
+      }
+    </div>
+    <div class="hero2-fade" aria-hidden="true"></div>
+
+    <div class="hero2-copy wrap">
+      <div class="hero2-logo" style="--d: 0">
+        <span class="hero2-arc" aria-hidden="true"></span>
+        <app-brand-mark size="lg" />
+        <span class="font-display font-extrabold tracking-tight" translate="no">{{ brand().name }}</span>
       </div>
+      <h1 id="t-hero" class="hero2-title" style="--d: 1">Cada foto de la fiesta,<br />impresa en segundos.</h1>
+      <div class="hero2-cta" style="--d: 2">
+        <a href="#contacto" (click)="go($event, 'contacto')" class="btn-block">Pedir una demo gratis</a>
+        <p class="text-[13px] text-[var(--muted)] mt-3 max-w-[52ch]">
+          Los invitados escanean un QR, eligen el marco y se llevan su foto impresa mientras sigue la fiesta. Sin descargar apps.
+        </p>
+      </div>
+      <ul class="hero2-kinds" style="--d: 3" aria-label="Tipos de evento">
+        @for (k of heroKinds; track k; let last = $last) {
+          <li>{{ k }}</li>
+          @if (!last) { <li class="plus" aria-hidden="true">+</li> }
+        }
+      </ul>
     </div>
   </section>
 
   <!-- Marquesina: lo que pasa en una noche -->
-  <section class="py-24 sm:py-32 overflow-hidden" aria-labelledby="t-noche">
+  <section class="cv-auto py-24 sm:py-32 overflow-hidden" aria-labelledby="t-noche">
     <div class="wrap mb-14 grid lg:grid-cols-12 gap-6 items-end">
       <h2 id="t-noche" class="section-title lg:col-span-7" appReveal="up">Una noche deja cientos de fotos. Ninguna se queda en el celular.</h2>
       <p class="lg:col-span-5 text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="120">
         Cada foto que toman tus invitados termina en tres lugares a la vez: la pantalla del salón, el álbum del anfitrión y el papel.
       </p>
     </div>
-    <div class="marquee-stack" appReveal="blur">
+    <div class="marquee-stack" appReveal="up">
       @for (row of marquee; track $index) {
         <div class="marquee" [class.is-reverse]="row.reverse">
           <div class="marquee-track">
             @for (src of row.imgs; track $index) {
-              <img [src]="src" alt="" loading="lazy" class="marquee-card" [class.is-wide]="row.wide" />
+              <img decoding="async" [src]="src" alt="" loading="lazy" class="marquee-card" [class.is-wide]="row.wide" />
             }
           </div>
         </div>
@@ -76,7 +85,7 @@
   </section>
 
   <!-- Cómo funciona: el celular al centro y un carrusel 3D que gira con el scroll -->
-  <section id="como-funciona" class="story" appScrollProgress="sticky" (progress)="onStoryProgress($event)" aria-labelledby="t-como">
+  <section id="como-funciona" class="story" appScrollProgress="sticky" progressTarget=".carousel" [progressSteps]="steps.length" (progress)="onStoryProgress($event)" aria-labelledby="t-como">
     <div class="story-sticky">
       <div class="wrap w-full grid lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-4 order-2 lg:order-1">
@@ -97,7 +106,7 @@
         <div class="lg:col-span-8 order-1 lg:order-2 story-scene" aria-hidden="true">
           <div class="carousel">
             @for (src of carousel; track $index) {
-              <img [src]="src" alt="" loading="lazy" class="carousel-card" [style.--i]="$index" [style.--n]="carousel.length" />
+              <img decoding="async" [src]="src" alt="" loading="lazy" class="carousel-card" [style.--i]="$index" [style.--n]="carousel.length" />
             }
           </div>
 
@@ -105,7 +114,7 @@
             <div class="phone-screen">
               <!-- 1. Registro -->
               <div class="screen" [class.is-active]="activeStep() === 0">
-                <img [src]="screens.join" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 blur-[2px]" loading="lazy" />
+                <img decoding="async" [src]="screens.join" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 blur-[2px]" loading="lazy" />
                 <div class="relative h-full flex flex-col justify-end p-4 gap-2.5 bg-gradient-to-t from-black/90 via-black/40">
                   <p class="font-display font-bold text-lg leading-tight">XV de Sofía</p>
                   <div class="field">Tu nombre</div>
@@ -115,7 +124,7 @@
               </div>
               <!-- 2. Cámara con marco -->
               <div class="screen" [class.is-active]="activeStep() === 1">
-                <img [src]="screens.camera" alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                <img decoding="async" [src]="screens.camera" alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
                 <div class="absolute inset-3 border-[6px] border-white/90 rounded-md"></div>
                 <p class="absolute top-6 inset-x-0 text-center font-display font-bold text-[13px] drop-shadow">Sofía · 15</p>
                 <div class="absolute bottom-5 left-1/2 -ml-6 w-12 h-12 rounded-full border-4 border-white grid place-items-center">
@@ -126,17 +135,17 @@
               <div class="screen bg-[#0b0a18] p-2.5" [class.is-active]="activeStep() === 2">
                 <div class="grid grid-cols-2 gap-1.5 h-full">
                   @for (src of screens.wall; track $index) {
-                    <img [src]="src" alt="" loading="lazy" class="w-full h-full object-cover rounded-md wall-pop" [style.--i]="$index" />
+                    <img decoding="async" [src]="src" alt="" loading="lazy" class="w-full h-full object-cover rounded-md wall-pop" [style.--i]="$index" />
                   }
                 </div>
               </div>
               <!-- 4. Impresión -->
               <div class="screen bg-[#0b0a18] grid place-items-center p-4" [class.is-active]="activeStep() === 3">
                 <div class="w-full bg-white p-1.5 pb-5 rounded-sm shadow-2xl rotate-[-4deg] print-drop">
-                  <img [src]="screens.print" alt="" loading="lazy" class="w-full aspect-[3/2] object-cover" />
+                  <img decoding="async" [src]="screens.print" alt="" loading="lazy" class="w-full aspect-[3/2] object-cover" />
                   <p class="text-[9px] text-neutral-700 text-center mt-1.5 font-semibold">XV de Sofía · 14.06</p>
                 </div>
-                <p class="text-[11px] text-[var(--muted)] mt-4">Impresa · 10x15</p>
+                <p class="text-[11px] text-[var(--muted)] mt-4">Lista para llevar</p>
               </div>
               <!-- 5. Aviso -->
               <div class="screen bg-[#0b0a18] flex flex-col justify-end p-3 gap-2" [class.is-active]="activeStep() === 4">
@@ -175,12 +184,12 @@
         </ul>
       </div>
 
-      <div class="lg:col-span-8 monitor-scene" appScrollProgress="enter" aria-hidden="true">
+      <div #wallScene class="lg:col-span-8 monitor-scene" appScrollProgress="enter" progressTarget=".monitor" aria-hidden="true">
         <div class="monitor">
           <div class="monitor-screen">
             @for (tile of wall(); track tile.key; let i = $index) {
               <div class="wall-tile" [class.is-big]="i === 0" [class.is-fresh]="tile.fresh">
-                <img [src]="tile.src" alt="" />
+                <img decoding="async" [src]="tile.src" alt="" />
               </div>
             }
             <div class="wall-qr">
@@ -196,13 +205,13 @@
   </section>
 
   <!-- Impresión: la copia sale de la impresora cada vez que entras a la sección -->
-  <section id="impresion" class="py-24 sm:py-32" aria-labelledby="t-print">
+  <section id="impresion" class="cv-auto py-24 sm:py-32" aria-labelledby="t-print">
     <div class="wrap grid lg:grid-cols-12 gap-14 items-center">
       <div class="lg:col-span-6 lg:order-2 space-y-6">
-        <h2 id="t-print" class="section-title" appReveal="up">Una copia de 10x15 lista para llevarse</h2>
+        <h2 id="t-print" class="section-title" appReveal="up">Una foto impresa lista para llevarse</h2>
         <p class="text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="100">
-          La laptop de la mesa recibe cada pedido y lo imprime en la impresora térmica a 300 dpi, centrando las caras.
-          El texto del evento va en la foto y, si quieres, un fondo temático detrás de los invitados.
+          Cada foto que piden se imprime al momento en la mesa de fotos, con calidad de estudio y las caras bien encuadradas.
+          El nombre del evento va en la foto y, si quieres, un fondo especial detrás de los invitados.
         </p>
         <p class="text-[var(--muted)] leading-relaxed" appReveal="up" [revealDelay]="180">
           Tú decides cuántas copias puede pedir cada invitado. Cuando la foto está lista, le llega un WhatsApp.
@@ -215,7 +224,7 @@
         </div>
         <div class="print-out">
           <div class="print-paper">
-            <img [src]="img.print" alt="" loading="lazy" />
+            <img decoding="async" [src]="img.print" alt="" loading="lazy" />
             <p>Boda de Ana y Luis · 2026</p>
           </div>
         </div>
@@ -223,34 +232,14 @@
     </div>
   </section>
 
-  <!-- Videos 360°: tarjetas en abanico -->
-  <section class="py-24 sm:py-32 overflow-hidden" aria-labelledby="t-video">
-    <div class="wrap grid lg:grid-cols-12 gap-14 items-center">
-      <div class="lg:col-span-5 space-y-6">
-        <h2 id="t-video" class="section-title" appReveal="up">Videos 360° con tu logo encima</h2>
-        <p class="text-[var(--muted)] text-lg leading-relaxed" appReveal="up" [revealDelay]="100">
-          Sube los videos de la plataforma giratoria con cámara lenta o bumerán. El invitado escanea un QR y se lo lleva al celular.
-        </p>
-      </div>
-      <div class="lg:col-span-7 fan" appReveal="none" aria-hidden="true">
-        @for (src of img.videos; track $index) {
-          <div class="fan-card" [style.--i]="$index - 1">
-            <img [src]="src" alt="" loading="lazy" />
-            <span class="fan-play"><svg viewBox="0 0 24 24" class="w-5 h-5 ml-0.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
-          </div>
-        }
-      </div>
-    </div>
-  </section>
-
   <!-- Para quién: paneles inclinados que se abren -->
-  <section id="eventos" class="py-24 sm:py-32" aria-labelledby="t-eventos">
+  <section id="eventos" class="cv-auto py-24 sm:py-32" aria-labelledby="t-eventos">
     <div class="wrap">
       <h2 id="t-eventos" class="section-title max-w-3xl mb-12" appReveal="up">Hecho para fiestas que se recuerdan en papel</h2>
       <div class="panels" appReveal="up" [revealDelay]="100">
         @for (c of img.useCases; track c.title) {
           <article class="panel" tabindex="0">
-            <img [src]="c.src" alt="" loading="lazy" />
+            <img decoding="async" [src]="c.src" alt="" loading="lazy" />
             <div class="panel-copy">
               <h3>{{ c.title }}</h3>
               <p>{{ c.text }}</p>
@@ -261,24 +250,8 @@
     </div>
   </section>
 
-  <!-- Funciones: la cuadrícula se ilumina bajo el cursor -->
-  <section class="py-24 sm:py-32" aria-labelledby="t-func">
-    <div class="wrap">
-      <h2 id="t-func" class="section-title max-w-3xl mb-12" appReveal="up">Todo lo que el operador necesita, en un panel</h2>
-      <div class="spot-grid" appPointerTilt appReveal="up" [revealDelay]="100">
-        @for (f of features; track f.title) {
-          <div class="spot-cell">
-            <app-icon [name]="f.icon" class="w-5 h-5 text-brand" />
-            <h3>{{ f.title }}</h3>
-            <p>{{ f.text }}</p>
-          </div>
-        }
-      </div>
-    </div>
-  </section>
-
   <!-- Contacto -->
-  <section id="contacto" class="cta" aria-labelledby="t-cta">
+  <section id="contacto" class="cta cv-auto" aria-labelledby="t-cta">
     <div class="cta-orb" aria-hidden="true"></div>
     <div class="wrap relative text-center flex flex-col items-center gap-8">
       <h2 id="t-cta" class="headline headline-cta" appReveal="blur">¿Tienes un evento en camino?</h2>
@@ -304,17 +277,55 @@
     </div>
   </section>
 
-  <footer class="border-t border-[var(--line)]">
-    <div class="wrap py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--muted)]">
-      <div class="flex items-center gap-3">
-        <app-brand-mark size="sm" />
-        <span>{{ brand().footerText || ('© ' + year + ' ' + brand().name) }}</span>
+  <!-- Pie: marca, secciones y contacto -->
+  <footer class="site-footer cv-auto">
+    <div class="wrap pt-16 pb-12 grid gap-12 md:grid-cols-12">
+      <div class="md:col-span-6 space-y-4">
+        <a routerLink="/" class="inline-flex items-center gap-3" aria-label="Inicio">
+          <app-brand-mark size="sm" />
+          <span class="font-display font-bold text-xl tracking-tight" translate="no">{{ brand().name }}</span>
+        </a>
+        <p class="text-[var(--muted)] leading-relaxed max-w-[38ch]">
+          Fotos impresas al momento, una pantalla que se llena sola y el álbum completo de la fiesta.
+        </p>
       </div>
-      <div class="flex items-center gap-6">
-        <a routerLink="/guest/event-join" class="hover:text-white transition-colors">Entrar a un evento</a>
-        <a routerLink="/login" class="hover:text-white transition-colors">Ingresar al panel</a>
+
+      <nav class="md:col-span-3" aria-label="Secciones de la página">
+        <p class="footer-h">La experiencia</p>
+        <ul class="footer-list">
+          <li><a href="#como-funciona" (click)="go($event, 'como-funciona')">Cómo funciona</a></li>
+          <li><a href="#muro" (click)="go($event, 'muro')">Pantalla en vivo</a></li>
+          <li><a href="#impresion" (click)="go($event, 'impresion')">Fotos impresas</a></li>
+          <li><a href="#eventos" (click)="go($event, 'eventos')">Tipos de evento</a></li>
+        </ul>
+      </nav>
+
+      <div class="md:col-span-3">
+        <p class="footer-h">Hablemos</p>
+        <ul class="footer-list">
+          @if (contactUrl(); as url) {
+            <li><a [href]="url" target="_blank" rel="noopener">WhatsApp</a></li>
+          }
+          @if (instagramUrl(); as ig) {
+            <li><a [href]="ig" target="_blank" rel="noopener">Instagram</a></li>
+          }
+          @if (brand().website; as web) {
+            <li><a [href]="web" target="_blank" rel="noopener">Sitio web</a></li>
+          }
+          <li><a href="#contacto" (click)="go($event, 'contacto')">Pedir una demo</a></li>
+        </ul>
       </div>
     </div>
-    <p class="wrap pb-8 text-[11px] text-white/30">Fotografías de ejemplo: Unsplash.</p>
+
+    <div class="wrap py-6 border-t border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
+      <span>{{ brand().footerText || ('© ' + year + ' ' + brand().name + '. Todos los derechos reservados.') }}</span>
+      <span class="footer-legal">
+        <a routerLink="/privacidad">Privacidad</a>
+        <a routerLink="/terminos">Términos</a>
+      </span>
+      <a href="#inicio" class="footer-top" (click)="go($event, 'inicio')">
+        Volver arriba <app-icon name="chevron-down" class="w-3.5 h-3.5 rotate-180" />
+      </a>
+    </div>
   </footer>
 </div>

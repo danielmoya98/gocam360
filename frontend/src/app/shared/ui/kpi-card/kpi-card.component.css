@@ -3,3 +3,7 @@
   display: block;
   height: 100%;
 }
+/* El número aparece con un fundido suave al terminar la primera carga */
+.kpi-in { animation: kpi-in 0.35s ease both; }
+@keyframes kpi-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .kpi-in { animation: none; } }

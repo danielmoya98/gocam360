@@ -1,41 +1,19 @@
-<div class="space-y-6 animate-in fade-in duration-300">
+<div [attr.data-refreshing]="phase.refreshing() || null" class="refresh-root space-y-6 animate-in fade-in duration-300">
   
   <!-- Banner de Bienvenida del Admin con Botón de Actualizar -->
-  <div class="p-5 rounded-2xl border border-border/80 bg-popover-solid text-popover-foreground flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-none">
-    <div>
-      <div class="flex items-center gap-2 mb-1">
-        <span class="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-extrabold font-mono">
-          ROL: ADMIN OPERATIVO
-        </span>
-        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-          EN VIVO
-        </span>
-      </div>
-      <h2 class="text-xl font-extrabold tracking-tight text-foreground">Panel Operativo de Mis Eventos</h2>
-      <p class="text-xs text-muted-foreground mt-0.5">Supervisa tus eventos creados, capturas en vivo, métricas de hoy e impresiones térmicas pendientes.</p>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        (click)="loadMetrics(true)"
-        class="px-3.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer"
-      >
+  <app-page-header title="Mis eventos" subtitle="Lo que pasa hoy en los eventos que tienes asignados.">
+    <div actions class="flex items-center gap-2">
+      <button type="button" (click)="loadMetrics(true)" class="ui-btn-secondary ui-btn-icon" aria-label="Actualizar datos" title="Actualizar datos">
         <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
-        <span>Actualizar Métricas</span>
       </button>
-      <a
-        routerLink="/dashboard/events"
-        class="px-3.5 py-1.5 rounded-lg bg-foreground text-background font-bold text-xs shadow-xs hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
-      >
-        <app-icon name="plus" class="w-3.5 h-3.5" />
-        <span>Crear Evento</span>
+      <a routerLink="/dashboard/events" class="ui-btn-primary">
+        <app-icon name="events" class="w-3.5 h-3.5" />
+        <span>Ver eventos</span>
       </a>
     </div>
-  </div>
+  </app-page-header>
 
-  @if (isLoading()) {
+  @if (phase.initial()) {
     <!-- Skeletons en Carga -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-pulse">
       <div class="h-28 bg-muted/40 rounded-xl"></div>
@@ -58,7 +36,7 @@
           <app-icon name="info" class="w-3.5 h-3.5 text-muted-foreground/60" />
         </div>
         <div>
-          <span class="text-2xl font-extrabold text-foreground tracking-tight font-mono">{{ cardsData()?.eventsCount || 0 }}</span>
+          <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">{{ cardsData()?.eventsCount || 0 }}</span>
         </div>
         <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-bold">
           <span class="relative flex h-2 w-2">
@@ -80,7 +58,7 @@
           <span class="px-1.5 py-0.2 rounded-full bg-primary/10 text-primary text-[9px] font-bold">HD</span>
         </div>
         <div>
-          <span class="text-2xl font-extrabold text-foreground tracking-tight font-mono">{{ cardsData()?.photosCount || 0 }}</span>
+          <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">{{ cardsData()?.photosCount || 0 }}</span>
         </div>
         <p class="text-[11px] text-primary font-bold">
           +{{ cardsData()?.photosToday || 0 }} subidas hoy
@@ -98,7 +76,7 @@
           <span class="px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-400 text-[9px] font-bold">TÉRMICA</span>
         </div>
         <div>
-          <span class="text-2xl font-extrabold text-foreground tracking-tight font-mono text-amber-400">{{ cardsData()?.printsCount || 0 }}</span>
+          <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums text-amber-400">{{ cardsData()?.printsCount || 0 }}</span>
         </div>
         <p class="text-[11px] text-amber-400 font-bold">
           {{ cardsData()?.pendingPrintsCount || 0 }} pendientes ahora
@@ -116,7 +94,7 @@
           <span class="px-1.5 py-0.2 rounded-full bg-indigo-500/10 text-indigo-400 text-[9px] font-bold">24H</span>
         </div>
         <div>
-          <span class="text-2xl font-extrabold text-foreground tracking-tight font-mono">{{ cardsData()?.recentGuestsCount || 0 }}</span>
+          <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">{{ cardsData()?.recentGuestsCount || 0 }}</span>
         </div>
         <p class="text-[11px] text-muted-foreground font-medium">Últimas 24 horas</p>
       </div>
@@ -143,12 +121,12 @@
           @for (ev of activeEventsList(); track ev.id) {
             <div class="flex items-center justify-between p-4 hover:bg-muted/40 transition-colors group">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-sm shrink-0">
-                  🎪
+                <div class="w-9 h-9 rounded-xl bg-brand/10 border border-brand/25 text-brand flex items-center justify-center shrink-0" aria-hidden="true">
+                  <app-icon name="events" class="w-4 h-4" />
                 </div>
                 <div>
                   <p class="text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-tight">{{ ev.name }}</p>
-                  <p class="text-[11px] text-muted-foreground mt-0.5">📍 {{ ev.location || 'Sin ubicación' }}</p>
+                  <p class="text-[11px] text-muted-foreground mt-0.5">{{ ev.location || 'Sin ubicación' }}</p>
                 </div>
               </div>
               <a
@@ -184,7 +162,7 @@
                 <img [src]="item.photoUrl" class="w-10 h-10 rounded-lg object-cover border border-border shrink-0" alt="Foto impresiones" />
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-foreground truncate max-w-[160px]">{{ item.fileName }}</p>
-                  <p class="text-[11px] text-muted-foreground font-mono truncate">{{ item.eventName }}</p>
+                  <p class="text-[11px] text-muted-foreground tabular-nums truncate">{{ item.eventName }}</p>
                 </div>
               </div>
               <div>

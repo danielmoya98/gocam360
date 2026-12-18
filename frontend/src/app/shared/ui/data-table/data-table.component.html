@@ -10,7 +10,7 @@
           }
         </tr>
       </thead>
-      <tbody class="divide-y divide-border/40 font-mono">
+      <tbody class="divide-y divide-border/40 tabular-nums">
         @if (isLoading) {
           @for (item of [1, 2, 3, 4, 5]; track item) {
             <tr class="animate-pulse bg-muted/20">
@@ -38,7 +38,7 @@
             <tr>
               <td [attr.colspan]="columns.length" class="p-12 text-center text-muted-foreground text-xs font-sans">
                 <div class="max-w-xs mx-auto space-y-2">
-                  <app-icon [name]="emptyIcon" class="w-9 h-9 text-muted-foreground/60 mx-auto" />
+                  <app-icon [name]="emptyIcon" class="flex w-9 h-9 text-muted-foreground/60 mx-auto" />
                   <p class="font-bold text-foreground">{{ emptyTitle }}</p>
                   <p class="text-[11px] text-muted-foreground">{{ emptySubtitle }}</p>
                 </div>

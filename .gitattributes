@@ -1,0 +1,4 @@
+# Scripts que corren dentro de contenedores Linux: siempre LF, aunque se
+# clone en Windows con core.autocrlf=true (con CRLF fallan con "not found").
+*.sh text eol=lf
+infra/caddy/Caddyfile* text eol=lf

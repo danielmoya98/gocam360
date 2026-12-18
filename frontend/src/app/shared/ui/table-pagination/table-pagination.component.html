@@ -30,7 +30,7 @@
         type="button"
         [disabled]="currentPage === 1"
         (click)="goToPage(1)"
-        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
+        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted tabular-nums disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
         title="Primera página"
         aria-label="Ir a la primera página"
       >
@@ -40,7 +40,7 @@
         type="button"
         [disabled]="currentPage === 1"
         (click)="goToPage(currentPage - 1)"
-        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
+        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted tabular-nums disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
         title="Página anterior"
         aria-label="Ir a la página anterior"
       >
@@ -50,7 +50,7 @@
         type="button"
         [disabled]="currentPage >= totalPages"
         (click)="goToPage(currentPage + 1)"
-        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
+        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted tabular-nums disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
         title="Página siguiente"
         aria-label="Ir a la página siguiente"
       >
@@ -60,7 +60,7 @@
         type="button"
         [disabled]="currentPage >= totalPages"
         (click)="goToPage(totalPages)"
-        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
+        class="w-7 h-7 sm:w-6 sm:h-6 rounded-md border border-border bg-card text-xs hover:bg-muted tabular-nums disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center"
         title="Última página"
         aria-label="Ir a la última página"
       >

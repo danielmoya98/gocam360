@@ -1,15 +1,15 @@
-<div class="h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
+<div [attr.data-refreshing]="phase.refreshing() || null" class="refresh-root h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
   
   <!-- Top Title Header -->
   <app-page-header
-    title="Gestión de Prospectos Comercial"
-    subtitle="Contacta en 1-clic vía WhatsApp a los invitados interesados en contratar la experiencia 360°."
+    title="Clientes potenciales"
+    subtitle="Invitados que pidieron una cotización. Escríbeles por WhatsApp con un clic."
   >
     <ng-container actions>
       <button
         type="button"
         (click)="exportLeadsToCsv()"
-        class="px-3.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer"
+        class="ui-btn-secondary"
         title="Descargar todos los prospectos en formato CSV / Excel"
       >
         <app-icon name="download" class="w-3.5 h-3.5 text-primary" />
@@ -19,35 +19,22 @@
       <button
         type="button"
         (click)="loadLeads(true)"
-        class="px-3.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer"
+        class="ui-btn-secondary ui-btn-icon"
+        aria-label="Actualizar clientes potenciales"
+        title="Actualizar clientes potenciales"
       >
         <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
-        <span>Sincronizar Leads</span>
       </button>
     </ng-container>
   </app-page-header>
 
   <!-- KPI Cards Summary -->
   <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 shrink-0">
-    <app-kpi-card
-      label="Total Prospectos"
-      [value]="leads().length"
-    />
-    <app-kpi-card
-      label="Nuevos Sin Contactar"
-      [value]="countByStatus('NEW')"
-      valueColorClass="text-emerald-400"
-    />
-    <app-kpi-card
-      label="En Negociación"
-      [value]="countByStatus('CONTACTED')"
-      valueColorClass="text-amber-400"
-    />
-    <app-kpi-card
-      label="Ventas Convertidas"
-      [value]="countByStatus('CONVERTED')"
-      valueColorClass="text-primary"
-    />
+    <app-kpi-card label="Clientes potenciales" [value]="leads().length" description="Pidieron una cotización" icon="users" [loading]="phase.initial()" />
+    <app-kpi-card label="Sin contactar" [value]="countByStatus('NEW')" description="Escríbeles pronto" icon="phone"
+      [badgeText]="countByStatus('NEW') > 0 ? 'Nuevos' : undefined" badgeVariant="amber" [loading]="phase.initial()" />
+    <app-kpi-card label="En conversación" [value]="countByStatus('CONTACTED')" description="Ya les escribiste" icon="clock" [loading]="phase.initial()" />
+    <app-kpi-card label="Contrataron" [value]="countByStatus('CONVERTED')" description="Se volvieron clientes" icon="check" [loading]="phase.initial()" />
   </div>
 
   <!-- Buscador y Filtros por Pills sin contenedor englobado -->
@@ -83,7 +70,7 @@
       >
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span>Nuevos</span>
-        <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-[9px] text-emerald-400 font-mono">{{ countByStatus('NEW') }}</span>
+        <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-[9px] text-emerald-400 tabular-nums">{{ countByStatus('NEW') }}</span>
       </button>
 
       <button
@@ -97,7 +84,7 @@
       >
         <span class="w-2 h-2 rounded-full bg-amber-400"></span>
         <span>Contactados</span>
-        <span class="px-1.5 py-0.2 rounded-full bg-amber-500/10 text-[9px] text-amber-400 font-mono">{{ countByStatus('CONTACTED') }}</span>
+        <span class="px-1.5 py-0.2 rounded-full bg-amber-500/10 text-[9px] text-amber-400 tabular-nums">{{ countByStatus('CONTACTED') }}</span>
       </button>
 
       <button
@@ -111,7 +98,7 @@
       >
         <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
         <span>Convertidos</span>
-        <span class="px-1.5 py-0.2 rounded-full bg-indigo-500/10 text-[9px] text-indigo-400 font-mono">{{ countByStatus('CONVERTED') }}</span>
+        <span class="px-1.5 py-0.2 rounded-full bg-indigo-500/10 text-[9px] text-indigo-400 tabular-nums">{{ countByStatus('CONVERTED') }}</span>
       </button>
 
       <button
@@ -132,18 +119,18 @@
   <!-- Tabla Sólida 100% Opaca con Skeleton Shimmer & Empty State de Alta Calidad -->
   <div class="rounded-xl border border-border/80 bg-popover-solid text-popover-foreground overflow-hidden shadow-none flex-1 flex flex-col">
     <div class="overflow-x-auto flex-1">
-      <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+      <table class="ui-table has-actions w-full text-xs text-left border-collapse min-w-[700px]">
         <thead class="bg-muted/40 text-muted-foreground border-b border-border/60 font-bold uppercase tracking-wider text-[10px] sticky top-0 z-10 shadow-xs">
           <tr>
             <th class="px-4 py-3">Contacto / Cliente</th>
             <th class="px-4 py-3">Evento Origen</th>
             <th class="px-4 py-3">Tipo de Evento Deseado</th>
-            <th class="px-4 py-3">Estado Comercial</th>
-            <th class="px-4 py-3 text-right">Acciones WhatsApp</th>
+            <th class="px-4 py-3">Estado</th>
+            <th class="px-4 py-3 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border/40 font-sans">
-          @if (isLoading()) {
+          @if (phase.initial()) {
             <!-- Skeleton Shimmer Loading Rows al sincronizar o recargar -->
             @for (item of [1,2,3,4,5]; track item) {
               <tr class="animate-pulse bg-muted/20">
@@ -172,12 +159,12 @@
               <tr class="hover:bg-muted/40 transition-all duration-200 group table-row-smooth animate-in fade-in duration-200">
                 <td class="px-4 py-3">
                   <p class="font-extrabold text-foreground group-hover:text-primary transition-colors leading-tight">{{ lead.name }}</p>
-                  <span class="text-[11px] text-muted-foreground font-mono">📱 {{ lead.phone }}</span>
+                  <span class="text-[11px] text-muted-foreground tabular-nums">{{ lead.phone }}</span>
                 </td>
 
                 <td class="px-4 py-3 text-muted-foreground">
                   <span class="font-semibold text-foreground">{{ lead.event?.name || 'WebApp Captura' }}</span>
-                  <span class="text-[10px] block text-muted-foreground font-mono">📅 {{ lead.createdAt | date:'shortDate' }}</span>
+                  <span class="text-[10px] block text-muted-foreground tabular-nums">{{ lead.createdAt | date:'shortDate' }}</span>
                 </td>
 
                 <td class="px-4 py-3">
@@ -210,10 +197,10 @@
                       [class.text-rose-400]="lead.status === 'DISCARDED'"
                       [class.border-rose-500\/40]="lead.status === 'DISCARDED'"
                     >
-                      <option value="NEW" class="bg-slate-900 text-emerald-400 font-bold py-2">🟢 NUEVO</option>
-                      <option value="CONTACTED" class="bg-slate-900 text-amber-400 font-bold py-2">🟡 CONTACTADO</option>
-                      <option value="CONVERTED" class="bg-slate-900 text-indigo-400 font-bold py-2">🟣 CONVERTIDO</option>
-                      <option value="DISCARDED" class="bg-slate-900 text-rose-400 font-bold py-2">🔴 DESCARTADO</option>
+                      <option value="NEW">NUEVO</option>
+                      <option value="CONTACTED">CONTACTADO</option>
+                      <option value="CONVERTED">CONVERTIDO</option>
+                      <option value="DISCARDED">DESCARTADO</option>
                     </select>
                     <app-icon name="chevron-down" class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-80" />
                   </div>

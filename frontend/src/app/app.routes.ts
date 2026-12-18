@@ -4,9 +4,12 @@ import { setupGuard, rootEntryGuard } from './shared/guards/setup.guard';
 
 export const routes: Routes = [
   {
+    // Primera vista: la landing. Si el sistema aún no tiene dueño, el guard lleva a /splash → /setup.
     path: '',
+    pathMatch: 'full',
     canActivate: [rootEntryGuard],
-    children: [],
+    // Sin título fijo: la pestaña muestra el nombre de la marca (BrandingService).
+    loadComponent: () => import('./pages/landing/landing.page').then((m) => m.LandingPage),
   },
   {
     path: 'splash',
@@ -17,18 +20,45 @@ export const routes: Routes = [
     canActivate: [setupGuard],
     loadComponent: () => import('./pages/setup/setup.page').then((m) => m.SetupPage),
   },
+  { path: 'producto', redirectTo: '', pathMatch: 'full' },
   {
-    path: 'producto',
-    title: 'Photo booth 360° con impresión instantánea',
-    loadComponent: () => import('./pages/landing/landing.page').then((m) => m.LandingPage),
+    path: 'privacidad',
+    title: 'Política de privacidad',
+    data: { doc: 'privacidad' },
+    loadComponent: () => import('./pages/legal/legal.page').then((m) => m.LegalPage),
+  },
+  {
+    path: 'terminos',
+    title: 'Términos de uso',
+    data: { doc: 'terminos' },
+    loadComponent: () => import('./pages/legal/legal.page').then((m) => m.LegalPage),
   },
   {
     path: 'login',
     loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage),
   },
   {
+    path: 'recuperar',
+    title: 'Recuperar contraseña',
+    data: { mode: 'request' },
+    loadComponent: () => import('./pages/password-recovery/password-recovery.page').then((m) => m.PasswordRecoveryPage),
+  },
+  {
+    path: 'restablecer',
+    title: 'Nueva contraseña',
+    data: { mode: 'reset' },
+    loadComponent: () => import('./pages/password-recovery/password-recovery.page').then((m) => m.PasswordRecoveryPage),
+  },
+  {
     path: 'guest/event-join',
     loadComponent: () => import('./pages/guest/guest-event-join.page').then((m) => m.GuestEventJoinPage),
+  },
+  {
+    // Consola del operador: una pantalla para atender el evento, sin el panel
+    path: 'consola',
+    title: 'Consola del evento',
+    canActivate: [authGuard, roleGuard(['SUPERADMIN', 'ADMIN'])],
+    loadComponent: () => import('./pages/console/console.page').then((m) => m.ConsolePage),
   },
   {
     path: 'dashboard',
@@ -46,6 +76,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/events/events.page').then((m) => m.EventsPage),
       },
       {
+        path: 'events/:id',
+        canActivate: [roleGuard(['SUPERADMIN', 'ADMIN'])],
+        loadComponent: () => import('./pages/events/event-detail/event-detail.page').then((m) => m.EventDetailPage),
+      },
+      {
         path: 'prints',
         canActivate: [roleGuard(['SUPERADMIN', 'ADMIN'])],
         loadComponent: () => import('./pages/prints/prints.page').then((m) => m.PrintsPage),
@@ -54,11 +89,6 @@ export const routes: Routes = [
         path: 'moderation',
         canActivate: [roleGuard(['SUPERADMIN', 'ADMIN'])],
         loadComponent: () => import('./pages/moderation/moderation.page').then((m) => m.ModerationPage),
-      },
-      {
-        path: 'videos',
-        canActivate: [roleGuard(['SUPERADMIN', 'ADMIN'])],
-        loadComponent: () => import('./pages/videos/videos.page').then((m) => m.VideosPage),
       },
       {
         path: 'profile',
@@ -80,6 +110,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/crm-leads/crm-leads.page').then((m) => m.CrmLeadsPage),
       },
       {
+        path: 'guia-marcos',
+        canActivate: [roleGuard(['SUPERADMIN'])],
+        loadComponent: () => import('./pages/frames-guide/frames-guide.page').then((m) => m.FramesGuidePage),
+      },
+      {
         path: 'help-support',
         loadComponent: () => import('./pages/help-support/help-support.page').then((m) => m.HelpSupportPage),
       },
@@ -95,6 +130,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'login',
+    redirectTo: '',
   },
 ];

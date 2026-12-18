@@ -1,29 +1,12 @@
 <div class="h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
   
   <!-- Standardized Page Title Header -->
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
-    <div>
-      <h2 class="text-xl font-bold tracking-tight text-foreground">Configuración Global del Sistema</h2>
-      <p class="text-xs text-muted-foreground mt-0.5">Ajustes generales de la plataforma, retención cíclica de almacenamiento (Rolling Storage), cuotas por defecto y plantillas de WhatsApp.</p>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        (click)="onSaveSettings()"
-        [disabled]="isSaving()"
-        class="px-4 py-2 rounded-lg bg-foreground text-background font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-      >
-        @if (isSaving()) {
-          <app-icon name="refresh" class="w-3.5 h-3.5 animate-spin" />
-          <span>Guardando...</span>
-        } @else {
-          <app-icon name="check" class="w-3.5 h-3.5" />
-          <span>Guardar Configuración</span>
-        }
-      </button>
-    </div>
-  </div>
+  <app-page-header title="Configuración" subtitle="Tu marca, los valores de los eventos nuevos, la limpieza de galerías, los respaldos y los mensajes de WhatsApp.">
+    <button actions type="button" (click)="onSaveSettings()" [disabled]="isSaving()" class="ui-btn-primary">
+      <app-icon [name]="isSaving() ? 'refresh' : 'check'" class="w-3.5 h-3.5" [class.animate-spin]="isSaving()" />
+      <span>{{ isSaving() ? 'Guardando…' : 'Guardar configuración' }}</span>
+    </button>
+  </app-page-header>
 
   <!-- Contenedor Principal de Ajustes (100% Sólido sin Transparencias bg-popover-solid) -->
   <div class="space-y-4">
@@ -39,7 +22,7 @@
           type="button"
           (click)="onSaveBranding()"
           [disabled]="isSavingBrand() || isUploadingLogo()"
-          class="px-3 py-1.5 rounded-lg bg-foreground text-background font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          class="px-3 py-1.5 rounded-lg bg-brand text-white font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <app-icon [name]="isSavingBrand() ? 'refresh' : 'check'" [class]="'w-3.5 h-3.5' + (isSavingBrand() ? ' animate-spin' : '')" />
           <span>{{ isSavingBrand() ? 'Guardando...' : 'Guardar marca' }}</span>
@@ -102,13 +85,13 @@
 
           <div class="space-y-1 sm:col-span-2">
             <label class="font-bold text-foreground">Eslogan</label>
-            <input type="text" hlmInput [formField]="brandForm.tagline" class="h-9 rounded-md text-xs w-full" placeholder="Experiencias 360° e impresión instantánea" />
+            <input type="text" hlmInput [formField]="brandForm.tagline" class="h-9 rounded-md text-xs w-full" placeholder="Fotos impresas al momento para tus eventos" />
             <p class="text-[10px] text-muted-foreground">Aparece en la pantalla de carga y en el título de la pestaña. Máximo 80 caracteres.</p>
           </div>
 
           <div class="space-y-1">
             <label class="font-bold text-foreground">WhatsApp de soporte</label>
-            <input type="tel" hlmInput [formField]="brandForm.supportWhatsapp" class="h-9 rounded-md text-xs w-full font-mono" placeholder="+591 70000000" />
+            <input type="tel" hlmInput [formField]="brandForm.supportWhatsapp" class="h-9 rounded-md text-xs w-full tabular-nums" placeholder="+591 70000000" />
             <p class="text-[10px] text-muted-foreground">Con código de país. Lo usa el botón de Ayuda.</p>
           </div>
 
@@ -138,25 +121,25 @@
           <app-icon name="events" class="w-4 h-4 text-primary" />
           <h3 class="text-sm font-bold text-foreground">Reglas Por Defecto para Nuevos Eventos</h3>
         </div>
-        <span class="px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold font-mono">SUPABASE CONFIG</span>
+        
       </div>
 
       <form (submit)="onSaveSettings(); $event.preventDefault()" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
         <div class="space-y-1">
-          <label class="font-bold text-foreground">Fotos por Invitado (defaultMaxPhotosPerGuest)</label>
-          <input type="number" hlmInput [formField]="settingsForm.defaultMaxPhotosPerGuest" class="h-9 rounded-md text-xs w-full font-mono" />
+          <label class="font-bold text-foreground">Fotos por invitado</label>
+          <input type="number" hlmInput [formField]="settingsForm.defaultMaxPhotosPerGuest" class="h-9 rounded-md text-xs w-full tabular-nums" />
           <p class="text-[10px] text-muted-foreground">Límite asignado por defecto al crear nuevos eventos.</p>
         </div>
 
         <div class="space-y-1">
-          <label class="font-bold text-foreground">Impresiones por Invitado (defaultMaxPrintsPerGuest)</label>
-          <input type="number" hlmInput [formField]="settingsForm.defaultMaxPrintsPerGuest" class="h-9 rounded-md text-xs w-full font-mono" />
+          <label class="font-bold text-foreground">Impresiones por invitado</label>
+          <input type="number" hlmInput [formField]="settingsForm.defaultMaxPrintsPerGuest" class="h-9 rounded-md text-xs w-full tabular-nums" />
           <p class="text-[10px] text-muted-foreground">Máximo de impresiones térmicas 10x15 permitidas.</p>
         </div>
 
         <div class="space-y-1">
-          <label class="font-bold text-foreground">Días de Retención Cloud (defaultGalleryRetentionDays)</label>
-          <input type="number" hlmInput [formField]="settingsForm.defaultGalleryRetentionDays" class="h-9 rounded-md text-xs w-full font-mono" />
+          <label class="font-bold text-foreground">Días que la galería queda en línea</label>
+          <input type="number" hlmInput [formField]="settingsForm.defaultGalleryRetentionDays" class="h-9 rounded-md text-xs w-full tabular-nums" />
           <p class="text-[10px] text-muted-foreground">Días de vigencia antes de la purga automática.</p>
         </div>
       </form>
@@ -167,20 +150,20 @@
       <div class="border-b border-border/60 pb-3 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <app-icon name="trash" class="w-4 h-4 text-rose-400" />
-          <h3 class="text-sm font-bold text-foreground">Purga Automática de Almacenamiento (Rolling Storage)</h3>
+          <h3 class="text-sm font-bold text-foreground">Limpieza automática de eventos vencidos</h3>
         </div>
-        <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 text-[10px] font-bold font-mono">CRON & CLOUDINARY</span>
+        
       </div>
 
       <div class="space-y-4 text-xs">
         <p class="text-muted-foreground text-xs leading-relaxed">
-          El sistema ejecuta una limpieza nocturna automática a las <strong>04:00 AM</strong> mediante <code class="px-1.5 py-0.5 bg-muted rounded font-mono text-[11px] text-foreground">pg_cron</code> para detectar eventos vencidos según sus días de retención y liberar espacio en Cloudinary y Supabase para mantenerse siempre dentro de la capa gratuita.
+          Todas las noches a las <strong>04:00</strong> el sistema busca los eventos cuya galería ya venció (según sus días en línea) y borra sus fotos del servidor para liberar espacio. Antes de borrar, el respaldo diario ya guardó la base de datos.
         </p>
 
         <div class="p-4 rounded-xl bg-muted/30 border border-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div class="space-y-0.5">
-            <span class="font-bold text-foreground text-xs block">Ejecución Manual Bajo Demanda</span>
-            <span class="text-[11px] text-muted-foreground">Dispara el procedimiento de purga en este momento para verificar el estado de los eventos.</span>
+            <span class="font-bold text-foreground text-xs block">Limpiar ahora</span>
+            <span class="text-[11px] text-muted-foreground">Hace la misma limpieza en este momento, sin esperar a la noche.</span>
           </div>
 
           <button
@@ -191,24 +174,26 @@
           >
             @if (isPurging()) {
               <app-icon name="refresh" class="w-3.5 h-3.5 animate-spin" />
-              <span>Analizando y Purgando...</span>
+              <span>Limpiando…</span>
             } @else {
               <app-icon name="trash" class="w-3.5 h-3.5" />
-              <span>🧹 Ejecutar Purga Ahora (Prueba Manual)</span>
+              <span>Limpiar eventos vencidos ahora</span>
             }
           </button>
         </div>
       </div>
     </div>
 
+    <!-- Respaldos (servidor propio). El ancla #respaldos la usa el chip del dashboard. -->
+    <app-backup-settings id="respaldos" class="block scroll-mt-24" />
+
     <!-- SECCIÓN 3: Plantillas de Mensajes WhatsApp -->
     <div class="p-5 rounded-xl border border-border/80 bg-popover-solid text-popover-foreground space-y-4 shadow-none">
       <div class="border-b border-border/60 pb-3 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <app-icon name="phone" class="w-4 h-4 text-emerald-400" />
-          <h3 class="text-sm font-bold text-foreground">Plantillas de Notificaciones por WhatsApp</h3>
+          <h3 class="text-sm font-bold text-foreground">Mensajes de WhatsApp</h3>
         </div>
-        <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold font-mono">WHATSAPP AUTOMATION</span>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">

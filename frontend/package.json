@@ -3,8 +3,10 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
+    "start": "node ../infra/scripts/frontend-env.mjs && ng serve -c selfhost",
+    "start:nube": "ng serve -c development",
+    "build": "node ../infra/scripts/frontend-env.mjs && ng build -c production,selfhost",
+    "build:nube": "ng build -c production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -35,6 +37,7 @@
     "lenis": "^1.3.30",
     "lucide-angular": "^1.0.0",
     "postcss": "^8.5.26",
+    "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3",

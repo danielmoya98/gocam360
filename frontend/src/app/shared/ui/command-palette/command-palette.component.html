@@ -62,7 +62,7 @@
                 </span>
                 <span class="flex-1 truncate">{{ item.cmd.label }}</span>
                 @if (item.cmd.hint) {
-                  <span class="text-xs text-muted-foreground font-mono">{{ item.cmd.hint }}</span>
+                  <span class="text-xs text-muted-foreground tabular-nums">{{ item.cmd.hint }}</span>
                 }
                 @if (item.cmd.shortcut) {
                   <kbd class="h-5 px-1.5 inline-flex items-center rounded border border-border bg-muted text-[10px] text-muted-foreground">{{ item.cmd.shortcut }}</kbd>
@@ -75,7 +75,7 @@
           </div>
         } @empty {
           <div class="py-10 px-6 text-center space-y-1.5">
-            <app-icon name="search" class="w-6 h-6 mx-auto text-muted-foreground/60" />
+            <app-icon name="search" class="flex w-6 h-6 mx-auto text-muted-foreground/60" />
             <p class="text-sm font-semibold text-foreground">Nada coincide con “{{ query() }}”</p>
             <p class="text-xs text-muted-foreground">Prueba con el nombre de una página, el nombre de un evento o su código.</p>
           </div>

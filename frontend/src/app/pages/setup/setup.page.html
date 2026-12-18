@@ -30,7 +30,7 @@
 
     <!-- Brand Header -->
     <div class="relative z-10 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-foreground text-background font-black text-2xl flex items-center justify-center border border-border shadow-lg">
+      <div class="w-10 h-10 rounded-xl bg-brand text-white font-black text-2xl flex items-center justify-center border border-border shadow-lg">
         <app-icon name="dashboard" class="w-6 h-6" />
       </div>
       <div>
@@ -41,7 +41,7 @@
 
     <!-- Hero Content -->
     <div class="relative z-10 max-w-lg space-y-4">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-mono font-bold">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs tabular-nums font-bold">
         <app-icon name="shield" class="w-3.5 h-3.5" />
         <span>INICIALIZACIÓN DE PLATAFORMA SAAS</span>
       </div>
@@ -72,7 +72,7 @@
     </div>
 
     <!-- Footer Notice -->
-    <div class="relative z-10 text-[11px] text-muted-foreground font-mono">
+    <div class="relative z-10 text-[11px] text-muted-foreground tabular-nums">
       <span>© 2026 gocam360 Enterprise • Security Vault Active</span>
     </div>
   </div>
@@ -84,7 +84,7 @@
       <!-- Header Title -->
       <div class="space-y-2">
         <div class="lg:hidden flex items-center gap-3 mb-4">
-          <div class="w-9 h-9 rounded-xl bg-foreground text-background font-black text-xl flex items-center justify-center border border-border">
+          <div class="w-9 h-9 rounded-xl bg-brand text-white font-black text-xl flex items-center justify-center border border-border">
             <app-icon name="dashboard" class="w-5 h-5" />
           </div>
           <span class="text-sm font-extrabold text-foreground">gocam360</span>
@@ -164,7 +164,7 @@
               [value]="password()"
               (input)="password.set($any($event.target).value)"
               placeholder="Mínimo 6 caracteres..."
-              class="h-11 w-full !pl-10 !pr-10 rounded-xl text-xs font-mono bg-muted/20 border-border/80 focus:bg-background transition-all"
+              class="h-11 w-full !pl-10 !pr-10 rounded-xl text-xs tabular-nums bg-muted/20 border-border/80 focus:bg-background transition-all"
             />
             <button
               type="button"
@@ -181,7 +181,7 @@
           type="submit"
           hlmBtn
           [disabled]="isSubmitting() || authService.isLoading()"
-          class="w-full h-11 rounded-xl bg-foreground text-background font-black text-xs shadow-lg hover:opacity-90 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 mt-3 disabled:opacity-50"
+          class="w-full h-11 rounded-xl bg-brand text-white font-black text-xs shadow-lg hover:opacity-90 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 mt-3 disabled:opacity-50"
         >
           @if (isSubmitting() || authService.isLoading()) {
             <app-icon name="refresh" class="w-4 h-4 animate-spin" />
@@ -195,7 +195,7 @@
       </form>
 
       <div class="p-3 rounded-xl border border-border/80 bg-popover-solid text-popover-foreground text-[11px] text-muted-foreground space-y-1">
-        <span class="font-bold text-foreground block">🛡️ Garantía de Seguridad Primera Vez</span>
+        <span class="font-bold text-foreground block">Garantía de Seguridad Primera Vez</span>
         <p class="leading-tight">
           Una vez completado el setup, esta pantalla quedará bloqueada permanentemente. Todos los accesos posteriores requerirán inicio de sesión.
         </p>

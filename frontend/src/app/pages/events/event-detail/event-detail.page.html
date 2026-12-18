@@ -1,0 +1,230 @@
+<div [attr.data-refreshing]="phase.refreshing() || null" class="refresh-root h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
+
+  @if (notFound()) {
+    <app-page-header title="Evento no encontrado" backLinkUrl="/dashboard/events" backLinkLabel="Eventos" />
+    <div class="surface">
+      <app-empty-state icon="events" title="No encontramos este evento" description="Puede que lo hayan borrado o que no esté asignado a tu cuenta.">
+        <a routerLink="/dashboard/events" class="ui-btn-secondary">Ver todos los eventos</a>
+      </app-empty-state>
+    </div>
+  } @else {
+    <app-page-header
+      [title]="event()?.name || 'Cargando evento…'"
+      [subtitle]="event() ? ((event()!.eventDate | date: 'EEEE d MMMM, y') + (event()!.location ? ' · ' + event()!.location : '') + ' · Anfitrión: ' + event()!.hostName) : undefined"
+      [badgeText]="event() ? status().text : undefined"
+      [badgeVariant]="status().variant"
+      backLinkUrl="/dashboard/events"
+      backLinkLabel="Eventos"
+    >
+      <ng-container actions>
+        <button type="button" (click)="load()" class="ui-btn-secondary ui-btn-icon" aria-label="Actualizar evento" title="Actualizar evento">
+          <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
+        </button>
+        @if (event(); as ev) {
+          <a class="ui-btn-secondary" routerLink="/dashboard/events" [queryParams]="{ edit: ev.id }">
+            <app-icon name="edit" class="w-3.5 h-3.5" />
+            <span>Editar</span>
+          </a>
+          <button type="button" class="ui-btn-primary" (click)="open(wallUrl())">
+            <app-icon name="monitor" class="w-3.5 h-3.5" />
+            <span>Abrir muro</span>
+          </button>
+        }
+      </ng-container>
+    </app-page-header>
+
+    @if (missingFrames().length && tab() !== 'frames') {
+      <div class="rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 flex flex-wrap items-center gap-3 shrink-0" role="status">
+        <app-icon name="alert" class="w-4.5 h-4.5 text-amber-400 shrink-0" />
+        <p class="text-sm text-foreground flex-1 min-w-[16rem]">
+          Falta marco {{ missingFrames().join(', ') }}. Sin marco esas fotos no se pueden imprimir.
+        </p>
+        <button type="button" class="ui-btn-secondary" (click)="tab.set('frames')">Ver marcos</button>
+      </div>
+    }
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
+      <app-kpi-card label="Fotos publicadas" [value]="photos().length" icon="image" [loading]="phase.initial()" />
+      <app-kpi-card label="Por imprimir" [value]="pendingPrints()" icon="printer" [loading]="phase.initial()"
+        [badgeText]="pendingPrints() ? 'En espera' : undefined" badgeVariant="amber" />
+      <app-kpi-card label="Impresas" [value]="printedCount()" icon="check" [loading]="phase.initial()" />
+      <app-kpi-card label="Código" [value]="event()?.accessCode || '—'" icon="qr" [loading]="phase.initial()" />
+    </div>
+
+    <!-- Pestañas -->
+    <div role="tablist" aria-label="Secciones del evento" class="flex gap-1 border-b border-border shrink-0 overflow-x-auto no-scrollbar">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)"
+          class="relative px-3.5 h-10 text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          [class]="tab() === t.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'">
+          {{ t.label }}
+          @if (t.id === 'prints' && pendingPrints()) {
+            <span class="ml-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-amber-500/15 text-amber-400 text-[11px] tabular-nums">{{ pendingPrints() }}</span>
+          }
+          @if (tab() === t.id) {
+            <span class="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand"></span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (isLoading() && !event()) {
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="aspect-square rounded-xl bg-muted animate-pulse motion-reduce:animate-none"></div>
+        }
+      </div>
+    } @else if (event(); as ev) {
+      @switch (tab()) {
+        @case ('photos') {
+          @if (photos().length === 0) {
+            <div class="surface">
+              <app-empty-state icon="image" title="Todavía no hay fotos publicadas"
+                description="Cuando los invitados suban fotos (y se aprueben, si hay moderación) aparecerán aquí." />
+            </div>
+          } @else {
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+              @for (p of photos(); track p.id) {
+                <button type="button" (click)="viewing.set(p)" [attr.aria-label]="'Ver foto de ' + p.guestName"
+                  class="group relative aspect-square rounded-xl overflow-hidden border border-border bg-muted cursor-pointer">
+                  <img [src]="p.thumbUrl" [alt]="'Foto de ' + p.guestName" loading="lazy"
+                    class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                  <span class="absolute inset-x-0 bottom-0 p-2 text-left text-[11px] font-semibold text-white bg-gradient-to-t from-black/70 to-transparent truncate">
+                    {{ p.guestName }} · {{ p.uploadedAt | date: 'HH:mm' }}
+                  </span>
+                </button>
+              }
+            </div>
+            @if (photos().length >= 200) {
+              <p class="text-xs text-muted-foreground">Se muestran las 200 más recientes. La galería completa está en el enlace de la pestaña "QR y enlaces".</p>
+            }
+          }
+        }
+
+        @case ('prints') {
+          @if (prints().length === 0) {
+            <div class="surface">
+              <app-empty-state icon="printer" title="Nadie pidió impresiones todavía"
+                description="Los pedidos de los invitados aparecen aquí y en la cola de impresión." />
+            </div>
+          } @else {
+            <div class="rounded-xl border border-border bg-card overflow-hidden">
+              <table class="ui-table w-full text-sm">
+                <thead>
+                  <tr>
+                    <th class="text-left px-4">Foto</th>
+                    <th class="text-left px-4">Invitado</th>
+                    <th class="text-left px-4">Pedida</th>
+                    <th class="text-left px-4">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of prints(); track p.id) {
+                    <tr>
+                      <td class="px-4">
+                        @if (printThumb(p)) {
+                          <img [src]="printThumb(p)" alt="" class="w-10 h-10 rounded-md object-cover border border-border" loading="lazy" />
+                        }
+                      </td>
+                      <td class="px-4 font-semibold text-foreground">{{ p.photo?.guest?.name || 'Invitado' }}</td>
+                      <td class="px-4 text-muted-foreground tabular-nums">{{ (p.requestedAt || p.createdAt) | date: 'HH:mm' }}</td>
+                      <td class="px-4">
+                        <span class="inline-flex items-center h-6 px-2 rounded-full border text-[11px] font-semibold" [class]="printClass(p.status)">{{ printLabel(p.status) }}</span>
+                        @if (p.printError) {
+                          <span class="block text-[11px] text-rose-400 mt-1">{{ p.printError }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <a routerLink="/dashboard/prints" [queryParams]="{ eventId: ev.id }" class="ui-btn-secondary self-start">
+            <app-icon name="printer" class="w-3.5 h-3.5" />
+            <span>Ir a la cola de impresión</span>
+          </a>
+        }
+
+        @case ('frames') {
+          <app-event-frames-tab [eventId]="ev.id" [stripsEnabled]="!!ev.stripsEnabled" [canEdit]="isSuperAdmin()"
+            (changed)="eventFrames.set($event)" />
+        }
+
+        @case ('qr') {
+          <div class="grid gap-4 md:grid-cols-2">
+            <section class="rounded-xl border border-border bg-card p-5 flex flex-col items-center text-center gap-3">
+              <h3 class="font-display text-lg font-bold text-foreground">Para los invitados</h3>
+              <p class="text-xs text-muted-foreground max-w-[40ch]">Imprímelo en las mesas: al escanearlo se registran y empiezan a subir fotos.</p>
+              <img [src]="joinQr()" alt="QR para unirse al evento" class="w-52 h-52 rounded-lg bg-white p-2" />
+              <p class="text-sm">Código <span class="font-mono font-bold text-foreground">{{ ev.accessCode }}</span></p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" class="ui-btn-secondary" (click)="copy(joinUrl(), 'Enlace para invitados')">
+                  <app-icon name="copy" class="w-3.5 h-3.5" /><span>Copiar enlace</span>
+                </button>
+                <a class="ui-btn-primary" [href]="joinQr()" [download]="'qr-' + ev.accessCode + '.svg'">
+                  <app-icon name="download" class="w-3.5 h-3.5" /><span>Descargar QR</span>
+                </a>
+              </div>
+            </section>
+            <section class="rounded-xl border border-border bg-card p-5 flex flex-col items-center text-center gap-3">
+              <h3 class="font-display text-lg font-bold text-foreground">Galería para el anfitrión</h3>
+              <p class="text-xs text-muted-foreground max-w-[40ch]">Todas las fotos aprobadas, con descarga del álbum completo.</p>
+              <img [src]="galleryQr()" alt="QR de la galería del evento" class="w-52 h-52 rounded-lg bg-white p-2" />
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" class="ui-btn-secondary" (click)="copy(galleryUrl(), 'Enlace de la galería')">
+                  <app-icon name="copy" class="w-3.5 h-3.5" /><span>Copiar enlace</span>
+                </button>
+                <button type="button" class="ui-btn-primary" (click)="open(galleryUrl())">
+                  <app-icon name="external-link" class="w-3.5 h-3.5" /><span>Abrir galería</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        }
+
+        @case ('wall') {
+          <section class="rounded-xl border border-border bg-card p-6 flex flex-col md:flex-row md:items-center gap-5">
+            <div class="w-14 h-14 rounded-2xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
+              <app-icon name="monitor" class="w-7 h-7" />
+            </div>
+            <div class="flex-1 space-y-1">
+              <h3 class="font-display text-lg font-bold text-foreground">Muro en vivo</h3>
+              <p class="text-sm text-muted-foreground max-w-[60ch]">
+                Ábrelo en el proyector o la pantalla del salón y ponlo en pantalla completa (F11). Las fotos nuevas aparecen solas
+                @if (ev.moderationEnabled) { después de que las apruebes en Moderación }.
+              </p>
+              <p class="text-xs text-muted-foreground font-mono break-all">{{ wallUrl() }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="ui-btn-secondary" (click)="copy(wallUrl(), 'Enlace del muro')">
+                <app-icon name="copy" class="w-3.5 h-3.5" /><span>Copiar</span>
+              </button>
+              <button type="button" class="ui-btn-primary" (click)="open(wallUrl())">
+                <app-icon name="external-link" class="w-3.5 h-3.5" /><span>Abrir muro</span>
+              </button>
+            </div>
+          </section>
+          @if (ev.moderationEnabled) {
+            <a routerLink="/dashboard/moderation" class="ui-btn-secondary self-start">
+              <app-icon name="shield" class="w-3.5 h-3.5" /><span>Ir a Moderación</span>
+            </a>
+          }
+        }
+      }
+    }
+  }
+
+  @if (viewing(); as p) {
+    <div class="fixed inset-0 z-[100000] flex items-center justify-center p-4" role="dialog" aria-modal="true" [attr.aria-label]="'Foto de ' + p.guestName">
+      <div class="fixed inset-0 bg-black/85 backdrop-blur-sm" (click)="viewing.set(null)"></div>
+      <div class="relative z-[100001] space-y-3 max-w-3xl w-full">
+        <img [src]="p.fullUrl" [alt]="'Foto de ' + p.guestName" class="w-full max-h-[80vh] object-contain rounded-xl bg-black" />
+        <div class="flex items-center justify-between text-white">
+          <span class="text-sm font-semibold">{{ p.guestName }} · {{ p.uploadedAt | date: 'HH:mm' }}</span>
+          <button type="button" (click)="viewing.set(null)" class="px-4 py-1.5 rounded-lg border border-white/30 text-xs font-bold cursor-pointer">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

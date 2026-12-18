@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>gocam360 - Plataforma de Experiencias 360° e Impresión Instantánea</title>
+  <title>gocam360</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-  <meta name="description" content="Gestión de eventos 360°, proyección en vivo a 60 FPS, cola de impresión térmica instantánea y captación de prospectos CRM.">
+  <meta name="description" content="Fotos impresas al momento, pantalla en vivo y álbum completo para bodas, XV años, cumpleaños y eventos de empresa.">
 
   <!-- Security Headers & Content Security Policy (CSP) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: http: ws: wss:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: blob: http://localhost:* http://127.0.0.1:*; media-src 'self' https: blob: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; connect-src 'self' https: http: ws: wss:;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   
@@ -18,25 +18,25 @@
       try {
         var savedTheme = localStorage.getItem('gocam360_theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
+        // El panel solo tiene Claro y Revelado: todo lo oscuro es Revelado.
+        var eventMode = localStorage.getItem('gocam360_event_mode') === '1';
+        var dark = eventMode || (savedTheme ? savedTheme !== 'light' : prefersDark);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.classList.toggle('theme-darkroom', dark);
       } catch (e) {}
     })();
   </script>
 
   <!-- Open Graph & Social Media Meta Tags -->
-  <meta property="og:title" content="gocam360 - Plataforma de Experiencias 360° e Impresión Instantánea">
-  <meta property="og:description" content="Plataforma profesional para gestión de eventos 360°, proyección en vivo a 60 FPS, cola de impresión térmica instantánea y captación de prospectos CRM.">
+  <meta property="og:title" content="gocam360">
+  <meta property="og:description" content="Fotos impresas al momento, pantalla en vivo y álbum completo para bodas, XV años, cumpleaños y eventos de empresa.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://gocam360.com">
   <meta property="og:image" content="https://gocam360.com/assets/og-preview.png">
-  <meta property="og:site_name" content="gocam360 Enterprise">
+  <meta property="og:site_name" content="gocam360">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="gocam360 - Experiencias 360° en Vivo">
-  <meta name="twitter:description" content="Gestión de eventos 360°, proyección en vivo a 60 FPS e impresión instantánea.">
+  <meta name="twitter:title" content="gocam360">
+  <meta name="twitter:description" content="Fotos impresas al momento, pantalla en vivo y álbum completo para tus eventos.">
   <meta name="theme-color" content="#090d16">
 
   <link rel="icon" type="image/x-icon" href="favicon.ico">

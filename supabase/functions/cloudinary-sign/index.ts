@@ -5,8 +5,8 @@
 // y para decidir en el servidor DÓNDE puede subir cada quien:
 //   · Invitado (sesión anónima)  → solo gocam360/events/{eventId}/photos
 //                                  de un evento ACTIVE en el que está registrado.
-//   · Operador / SUPER_ADMIN     → cualquier carpeta bajo gocam360/, y
-//                                  videos (resourceType "video", p. ej. 360°).
+//   · Operador / SUPER_ADMIN     → cualquier carpeta bajo gocam360/.
+//   Solo imágenes (la plataforma no maneja videos).
 //
 // Secrets requeridos (npx supabase secrets set ...):
 //   CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
@@ -20,7 +20,6 @@ const CORS = {
 };
 
 const ALLOWED_FORMATS = 'jpg,jpeg,png,webp,heic,heif';
-const VIDEO_FORMATS = 'mp4,mov,m4v,webm';
 const GUEST_FOLDER = /^gocam360\/events\/([0-9a-f-]{36})\/photos$/;
 const STAFF_FOLDER = /^gocam360(\/[a-z0-9_-]+)*$/i;
 
@@ -55,7 +54,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await supabase.auth.getUser();
   if (!userData?.user) return json({ error: 'Sesión requerida' }, 401);
 
-  let body: { folder?: string; tags?: string[]; resourceType?: string };
+  let body: { folder?: string; tags?: string[] };
   try {
     body = await req.json();
   } catch {
@@ -70,9 +69,8 @@ Deno.serve(async (req) => {
     .join(',');
 
   // ¿Quién es y adónde puede subir?
-  const resourceType = body.resourceType === 'video' ? 'video' : 'image';
+  const resourceType = 'image';
   const { data: isStaff } = await supabase.rpc('is_admin_or_super');
-  if (resourceType === 'video' && !isStaff) return json({ error: 'Solo el staff sube videos' }, 403);
   if (isStaff) {
     if (!STAFF_FOLDER.test(folder)) return json({ error: 'Carpeta no permitida' }, 403);
   } else {
@@ -85,7 +83,7 @@ Deno.serve(async (req) => {
   // Firma de Cloudinary: parámetros ordenados alfabéticamente + secret, SHA-1.
   const timestamp = Math.floor(Date.now() / 1000);
   const params: Record<string, string | number> = {
-    allowed_formats: resourceType === 'video' ? VIDEO_FORMATS : ALLOWED_FORMATS,
+    allowed_formats: ALLOWED_FORMATS,
     folder,
     timestamp,
   };

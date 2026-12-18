@@ -1,16 +1,15 @@
 <div class="h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
 
   <app-page-header
-    title="Moderación del Muro"
-    subtitle="Aprueba las fotos de los invitados antes de que se proyecten en el Muro en Vivo y aparezcan en la galería."
+    title="Moderación"
+    subtitle="Aprueba las fotos de los invitados antes de que salgan en el muro y la galería."
     [badgeText]="photos().length && tab() === 'PENDING_REVIEW' ? photos().length + ' pendientes' : undefined"
     badgeVariant="amber"
   >
     <ng-container actions>
       <button type="button" (click)="reload()"
-        class="px-3.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer">
+        class="ui-btn-secondary ui-btn-icon" aria-label="Actualizar fotos pendientes" title="Actualizar fotos pendientes">
         <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
-        <span>Actualizar</span>
       </button>
     </ng-container>
   </app-page-header>
@@ -81,7 +80,7 @@
             <div class="p-2 space-y-2">
               <div class="flex items-center justify-between text-[11px]">
                 <span class="font-bold text-foreground truncate">{{ photo.guestName }}</span>
-                <span class="text-muted-foreground font-mono">{{ photo.uploadedAt | date: 'HH:mm' }}</span>
+                <span class="text-muted-foreground tabular-nums">{{ photo.uploadedAt | date: 'HH:mm' }}</span>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
                 @if (photo.status !== 'APPROVED') {

@@ -189,6 +189,26 @@ export class UsersService {
   }
 
   /**
+   * Enlace de un solo uso (1 hora) para que la persona elija una contraseña nueva.
+   * Lo genera el dueño sin depender del correo; lo puede copiar o mandar por WhatsApp.
+   */
+  async recoveryLink(id: string): Promise<{ link: string; email: string; fullName: string; expiresInMinutes: number }> {
+    const { data, error } = await this._supabase.client.functions.invoke('admin-recovery-link', {
+      body: { userId: id, origin: window.location.origin },
+    });
+    if (error) {
+      let msg = 'No se pudo generar el enlace';
+      try {
+        msg = (await (error as { context?: Response }).context?.json())?.error ?? msg;
+      } catch {
+        /* respuesta sin cuerpo JSON */
+      }
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  /**
    * Eliminar un operador via RPC segura
    */
   remove(id: string): Observable<{ message: string }> {
@@ -216,23 +236,23 @@ export class UsersService {
   /**
    * Eliminar múltiples operadores
    */
-  bulkRemove(ids: string[]): Observable<{ message: string }> {
-    const bulkPromise = async (): Promise<{ message: string }> => {
+  bulkRemove(ids: string[]): Observable<{ deleted: string[]; failed: { id: string; message: string }[] }> {
+    // Sigue con las demás aunque una falle (p. ej. un operador con eventos activos).
+    const bulkPromise = async () => {
+      const deleted: string[] = [];
+      const failed: { id: string; message: string }[] = [];
       for (const id of ids) {
-        const { error } = await this._supabase.rpc('admin_delete_user', {
-          p_user_id: id,
-        });
-        if (error) {
-          throw new Error(error.message || `Error al eliminar usuario con ID ${id}`);
-        }
+        const { error } = await this._supabase.rpc('admin_delete_user', { p_user_id: id });
+        if (error) failed.push({ id, message: error.message || 'Error al eliminar la cuenta' });
+        else deleted.push(id);
       }
-      return { message: `${ids.length} usuarios eliminados correctamente` };
+      return { deleted, failed };
     };
 
     return from(bulkPromise()).pipe(
-      tap(() => {
+      tap(({ deleted }) => {
         if (this._users()) {
-          this._users.update((list) => (list || []).filter((u) => !ids.includes(u.id)));
+          this._users.update((list) => (list || []).filter((u) => !deleted.includes(u.id)));
         }
       })
     );

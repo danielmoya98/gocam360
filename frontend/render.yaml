@@ -1,11 +1,15 @@
 services:
+  # Demo temporal en la nube (Supabase cloud + Cloudinary). La producción va en el VPS (infra/).
   - type: web
-    name: gocam360-angular-app
+    name: gocam360-demo
     runtime: static
-    buildCommand: npm install --legacy-peer-deps && npm run build
+    rootDir: frontend
+    buildCommand: npm ci && npm run build:nube
     staticPublishPath: ./dist/angular-setup-ai/browser
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.3
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
-

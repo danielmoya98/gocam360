@@ -3,13 +3,13 @@
   <!-- Mobile & Tablet Header Bar: Logo on LEFT, Theme Switcher on RIGHT -->
   <div class="absolute top-0 left-0 right-0 p-4 sm:p-6 flex items-center justify-between z-50 lg:hidden">
     <!-- Brand Logo (Left) -->
-    <div class="flex items-center gap-2.5">
+    <a routerLink="/" class="flex items-center gap-2.5 rounded-md" aria-label="Volver al inicio">
       <app-brand-mark size="sm" />
       <div class="flex flex-col leading-none">
         <span class="font-extrabold text-xs tracking-tight text-foreground">{{ brand().name }}</span>
         <span class="text-[9px] text-muted-foreground font-semibold">Panel de control</span>
       </div>
-    </div>
+    </a>
 
     <!-- Theme Switcher Button (Right) -->
     <button
@@ -57,13 +57,13 @@
     </div>
 
     <!-- Brand Header (Top Left Desktop) -->
-    <div class="flex items-center gap-3 z-10">
+    <a routerLink="/" class="flex items-center gap-3 z-10 w-fit rounded-md" aria-label="Volver al inicio">
       <app-brand-mark size="md" />
       <div>
         <span class="text-sm font-extrabold tracking-tight text-foreground block leading-none">{{ brand().name }}</span>
         <span class="text-[10px] text-muted-foreground font-semibold">Panel de control</span>
       </div>
-    </div>
+    </a>
 
     <!-- Bottom Quote & Dynamic Swipe Controls -->
     <div class="z-10 space-y-4 max-w-lg mb-6">
@@ -148,7 +148,7 @@
         <button
           type="submit"
           hlmBtn
-          class="w-full h-9 rounded-md bg-foreground text-background font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-50 mt-2 cursor-pointer flex items-center justify-center gap-2"
+          class="w-full h-9 rounded-md bg-brand text-white font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-50 mt-2 cursor-pointer flex items-center justify-center gap-2"
           [disabled]="loginForm().invalid() || authService.isLoading()"
         >
           @if (authService.isLoading()) {
@@ -159,6 +159,9 @@
           }
         </button>
 
+        <a routerLink="/recuperar" class="block text-center text-[11px] text-muted-foreground hover:text-foreground font-medium pt-1">
+          ¿Olvidaste tu contraseña?
+        </a>
       </form>
 
       <!-- Aviso de Términos y Privacidad -->

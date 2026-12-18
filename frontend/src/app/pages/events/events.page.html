@@ -1,27 +1,29 @@
-<div class="space-y-4 pb-4 md:pb-1 md:h-full md:flex md:flex-col md:min-h-0 md:overflow-hidden">
+<!-- Tarjetas: la página scrollea con el panel. Tabla: alto completo con paginación fija abajo. -->
+<div class="refresh-root space-y-4 pb-6" [attr.data-refreshing]="phase.refreshing() || null" [class]="viewMode() === 'table' ? 'md:pb-1 md:h-full md:flex md:flex-col md:min-h-0 md:overflow-hidden' : ''">
   
   <!-- Standardized Page Title Header -->
   <app-page-header
-    title="Gestión de Eventos 360°"
-    subtitle="Supervisa transmisiones en directo, captura de invitados, códigos QR de acceso y métricas de impresión instantánea."
+    title="Eventos"
+    subtitle="Crea eventos, comparte su QR y sigue sus fotos e impresiones."
   >
     <ng-container actions>
       <button
         type="button"
         (click)="loadEvents(true)"
-        class="px-3 py-1.5 rounded-md border border-border bg-card hover:bg-muted font-semibold text-xs transition-all active:scale-95 flex items-center gap-1.5 text-foreground cursor-pointer"
+        class="ui-btn-secondary ui-btn-icon"
+        aria-label="Actualizar eventos"
+        title="Actualizar eventos"
       >
         <app-icon name="refresh" class="w-3.5 h-3.5" [class.animate-spin]="isLoading()" />
-        <span>Sincronizar</span>
       </button>
       @if (isSuperAdmin()) {
         <button
           type="button"
           (click)="openCreateDrawer()"
-          class="px-3 py-1.5 rounded-md bg-foreground text-background font-semibold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          class="ui-btn-primary"
         >
           <app-icon name="plus" class="w-3.5 h-3.5" />
-          <span>Nuevo Evento</span>
+          <span>Nuevo evento</span>
         </button>
       }
     </ng-container>
@@ -29,40 +31,11 @@
 
   <!-- Top Section: 4 KPI Cards Grid for Events -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
-    <app-kpi-card
-      label="Total Eventos"
-      [value]="totalEventsCount()"
-      description="Registrados en la plataforma"
-      icon="events"
-    />
-    <app-kpi-card
-      label="Eventos Activos"
-      [value]="activeEventsCount()"
-      description="Capturando fotos 360°"
-      icon="camera"
-      iconColorClass="text-emerald-500"
-      badgeText="EN VIVO"
-      badgeVariant="emerald"
-      valueColorClass="text-foreground"
-    />
-    <app-kpi-card
-      label="Fotos Capturadas"
-      [value]="totalPhotosCount()"
-      description="Subidas a la galería"
-      icon="camera"
-      iconColorClass="text-blue-500"
-      badgeText="HD"
-      badgeVariant="primary"
-    />
-    <app-kpi-card
-      label="Impresiones Térmicas"
-      [value]="totalPrintsCount()"
-      description="Procesadas e impresas"
-      icon="printer"
-      iconColorClass="text-amber-500"
-      badgeText="TÉRMICA"
-      badgeVariant="amber"
-    />
+    <app-kpi-card label="Eventos" [value]="totalEventsCount()" description="Todos los que creaste" icon="events" [loading]="phase.initial()" />
+    <app-kpi-card label="En curso" [value]="activeEventsCount()" description="Los invitados pueden entrar con el QR" icon="camera"
+      [badgeText]="activeEventsCount() > 0 ? 'En vivo' : undefined" badgeVariant="emerald" [isLive]="activeEventsCount() > 0" [loading]="phase.initial()" />
+    <app-kpi-card label="Fotos" [value]="totalPhotosCount()" description="Subidas por los invitados" icon="image" [loading]="phase.initial()" />
+    <app-kpi-card label="Impresiones" [value]="totalPrintsCount()" description="Fotos ya impresas" icon="printer" [loading]="phase.initial()" />
   </div>
 
   <!-- Toolbar: Search Bar at Top, Status Pills + View Switcher below on Mobile -->
@@ -101,7 +74,7 @@
           [class.text-muted-foreground]="selectedStatusFilter() !== 'ACTIVE'"
         >
           <span>Activos</span>
-          <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-[9px] text-emerald-400 font-bold font-mono">{{ activeEventsCount() }}</span>
+          <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-[9px] text-emerald-400 font-bold tabular-nums">{{ activeEventsCount() }}</span>
         </button>
         <button
           (click)="setStatusFilter('FINISHED')"
@@ -131,7 +104,7 @@
       message="Ocurrió un problema de comunicación con la base de datos o el servidor. Comprueba tu conexión e intenta sincronizar de nuevo."
       (onRetry)="loadEvents(true)"
     />
-  } @else if (isLoading()) {
+  } @else if (phase.initial()) {
     @if (viewMode() === 'table') {
       <div class="flex-1 rounded-lg border border-border/80 bg-popover-solid overflow-hidden flex flex-col justify-between min-h-0 animate-pulse">
         <div class="overflow-x-auto flex-1">
@@ -177,8 +150,8 @@
     }
   } @else {
     @if (viewMode() === 'cards') {
-      <div class="flex-1 overflow-y-auto pr-1 no-scrollbar">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in duration-300">
+      <div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 animate-in fade-in duration-300">
           @for (event of paginatedEvents(); track event.id) {
             <div class="rounded-xl border border-border/80 bg-card overflow-hidden shadow-none hover:border-primary/50 transition-all flex flex-col justify-between group">
               
@@ -191,21 +164,15 @@
 
                 <div class="flex items-center justify-between z-10 gap-2">
                   <div class="flex items-center gap-1.5">
-                    @if (event.status === 'ACTIVE') {
-                      <span class="px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-400 text-[10px] font-bold bg-black/60 backdrop-blur-md flex items-center gap-1.5 shadow-xs">
-                        <span class="relative flex h-1.5 w-1.5">
-                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                        </span>
-                        ACTIVO
-                      </span>
-                    } @else {
-                      <span class="px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground text-[10px] font-bold bg-black/60 backdrop-blur-md">● FINALIZADO</span>
-                    }
+                    @let st = statusUi(event.status);
+                    <span class="px-2 py-0.5 rounded-full border border-white/20 text-white text-[10px] font-bold bg-black/60 backdrop-blur-md inline-flex items-center gap-1.5">
+                      <span class="h-1.5 w-1.5 rounded-full" [class]="st.dot"></span>
+                      {{ st.label }}
+                    </span>
 
                     @let retention = getRetentionDaysRemaining(event);
                     <span
-                      class="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono border backdrop-blur-md"
+                      class="px-2 py-0.5 rounded-full text-[9px] font-bold tabular-nums border backdrop-blur-md"
                       [class.bg-emerald-500\/20]="retention.status === 'ok'"
                       [class.text-emerald-300]="retention.status === 'ok'"
                       [class.border-emerald-500\/30]="retention.status === 'ok'"
@@ -233,7 +200,7 @@
 
                 <div class="z-10 flex items-center justify-between">
                   <span class="text-[10px] font-mono font-bold text-white/90 uppercase tracking-widest drop-shadow-xs">Código: {{ event.uniqueCode }}</span>
-                  <span class="text-[10px] text-white/80 font-mono drop-shadow-xs">📅 {{ event.date | date:'shortDate' }}</span>
+                  <span class="text-[10px] text-white/80 tabular-nums drop-shadow-xs">{{ event.date | date:'shortDate' }}</span>
                 </div>
               </div>
 
@@ -244,8 +211,8 @@
                     <img [src]="event.logoUrl" [alt]="event.title" class="w-8 h-8 rounded-lg object-contain bg-white border border-border p-0.5 shrink-0 mt-0.5 shadow-2xs" />
                   }
                   <div class="min-w-0 flex-1">
-                    <h3 class="text-sm font-bold text-foreground truncate" [title]="event.title">{{ event.title }}</h3>
-                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">👤 Anfitrión: {{ event.hostName }} • 👑 Encargado: {{ event.adminName || 'Admin' }}</p>
+                    <h3 class="text-sm font-bold text-foreground truncate" [title]="event.title"><a [routerLink]="['/dashboard/events', event.id]" class="hover:text-brand hover:underline underline-offset-2">{{ event.title }}</a></h3>
+                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">Anfitrión: {{ event.hostName }} • Encargado: {{ event.adminName || 'Admin' }}</p>
                   </div>
                 </div>
 
@@ -255,7 +222,7 @@
                     <span class="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">Fotos Capturadas</span>
                     <div class="flex items-center gap-1.5 mt-1">
                       <app-icon name="camera" class="w-3.5 h-3.5 text-primary" />
-                      <span class="font-extrabold text-foreground font-mono text-sm">{{ event.totalPhotos }}</span>
+                      <span class="font-extrabold text-foreground tabular-nums text-sm">{{ event.totalPhotos }}</span>
                     </div>
                   </div>
 
@@ -263,85 +230,59 @@
                     <span class="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">Impresiones</span>
                     <div class="flex items-center gap-1.5 mt-1">
                       <app-icon name="printer" class="w-3.5 h-3.5 text-amber-500" />
-                      <span class="font-extrabold text-foreground font-mono text-sm">{{ event.totalPrints }}</span>
+                      <span class="font-extrabold text-foreground tabular-nums text-sm">{{ event.totalPrints }}</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Acciones Rápidas del Evento (WhatsApp Anfitrión, Live Wall, Print Station, More) -->
+                <!-- Acciones rápidas (el menú "Más opciones" no las repite) -->
                 <div class="pt-2 border-t border-border/40 flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1">
+                  <div class="flex items-center gap-1 min-w-0">
                     <button
                       type="button"
                       (click)="sendHostWhatsApp(event)"
-                      class="px-2 py-1 rounded-md bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
-                      title="Enviar Galería al Anfitrión por WhatsApp"
+                      class="h-8 px-2 rounded-md border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      title="Enviar el álbum al anfitrión por WhatsApp"
+                      aria-label="Enviar álbum al anfitrión por WhatsApp"
                     >
-                      <app-icon name="phone" class="w-3 h-3 text-emerald-400" />
-                      <span>WA Anfitrión</span>
+                      <app-icon name="phone" class="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>WhatsApp</span>
                     </button>
 
                     <button
                       type="button"
                       (click)="openLiveWall(event)"
-                      class="px-2 py-1 rounded-md bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-400 border border-indigo-500/30 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
-                      title="Proyectar Muro en Vivo"
+                      class="h-8 px-2 rounded-md border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      title="Proyectar el muro en vivo en otra pestaña"
+                      aria-label="Abrir muro en vivo"
                     >
-                      <app-icon name="eye" class="w-3 h-3 text-indigo-400" />
-                      <span>Live Wall</span>
+                      <app-icon name="monitor" class="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>Muro en vivo</span>
                     </button>
 
                     <button
                       type="button"
                       (click)="goToPrintStation(event)"
-                      class="px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
-                      title="Estación de Impresión"
+                      class="h-8 px-2 rounded-md border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      title="Cola de impresión del evento"
+                      aria-label="Abrir cola de impresión"
                     >
-                      <app-icon name="printer" class="w-3 h-3 text-amber-400" />
+                      <app-icon name="printer" class="w-3.5 h-3.5 text-muted-foreground" />
                       <span>Impresión</span>
                     </button>
                   </div>
 
-                  <div class="relative" (appClickOutside)="closeRowMenu()">
-                    <button
-                      (click)="toggleRowMenu(event.id, $event)"
-                      class="p-1.5 rounded-lg border border-border/80 bg-card hover:bg-muted text-foreground transition-all cursor-pointer flex items-center gap-1"
-                      title="Más Opciones"
-                    >
-                      <app-icon name="more" class="w-4 h-4" />
-                    </button>
-
-                    <!-- Floating Context Menu para Tarjetas -->
-                    @if (activeRowMenuId() === event.id) {
-                      <div
-                        class="absolute right-0 bottom-full mb-1.5 w-48 bg-popover-solid text-popover-foreground border border-border rounded-xl shadow-2xl p-1 z-[9999] text-left space-y-0.5 animate-dropdown-smooth-right"
-                        (click)="$event.stopPropagation()"
-                      >
-                        <button (click)="openQrModal(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-emerald-400 cursor-pointer">
-                          <app-icon name="qr" class="w-3.5 h-3.5 text-emerald-400" /> Ver Código QR
-                        </button>
-                        <button (click)="openReportModal(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-indigo-400 cursor-pointer">
-                          <app-icon name="dashboard" class="w-3.5 h-3.5 text-indigo-400" /> Reporte de Cierre
-                        </button>
-                        <button (click)="openLiveWall(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-primary cursor-pointer">
-                          <app-icon name="eye" class="w-3.5 h-3.5 text-primary" /> Muro en Vivo
-                        </button>
-                        <button (click)="goToPrintQueue(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-amber-400 cursor-pointer">
-                          <app-icon name="printer" class="w-3.5 h-3.5 text-amber-400" /> Cola de Impresión
-                        </button>
-                        <div class="h-px bg-border/60 my-1"></div>
-                        <button (click)="openViewDrawer(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
-                          <app-icon name="eye" class="w-3.5 h-3.5 text-muted-foreground" /> Ver Detalles
-                        </button>
-                        <button (click)="openEditDrawer(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
-                          <app-icon name="edit" class="w-3.5 h-3.5 text-muted-foreground" /> Editar Evento
-                        </button>
-                        <button (click)="confirmDelete(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg text-xs font-bold cursor-pointer">
-                          <app-icon name="trash" class="w-3.5 h-3.5 text-rose-400" /> Eliminar
-                        </button>
-                      </div>
-                    }
-                  </div>
+                  <button
+                    type="button"
+                    (click)="toggleRowMenu(event.id, $event)"
+                    class="w-8 h-8 shrink-0 rounded-lg border border-border/80 bg-card hover:bg-muted text-foreground transition-all cursor-pointer inline-flex items-center justify-center"
+                    [class.bg-muted]="activeRowMenuId() === event.id"
+                    aria-label="Más opciones"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="activeRowMenuId() === event.id"
+                  >
+                    <app-icon name="more" class="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             </div>
@@ -354,7 +295,7 @@
               } @else {
                 <app-empty-state icon="events" title="Aún no hay eventos" description="Crea el primero: te damos el QR para las mesas, el muro en vivo y la galería para el anfitrión.">
                   @if (isSuperAdmin()) {
-                    <button type="button" (click)="openCreateDrawer()" class="h-9 px-4 rounded-lg bg-foreground text-background hover:opacity-90 text-sm font-semibold cursor-pointer">Crear evento</button>
+                    <button type="button" (click)="openCreateDrawer()" class="h-9 px-4 rounded-lg bg-brand text-white hover:opacity-90 text-sm font-semibold cursor-pointer">Crear evento</button>
                   }
                 </app-empty-state>
               }
@@ -366,7 +307,7 @@
       <!-- VISTA TABLA LISTA -->
       <div class="flex-1 rounded-lg border border-border/80 bg-popover-solid shadow-none overflow-hidden flex flex-col justify-between min-h-0 view-mode-container animate-in fade-in duration-300">
         <div class="overflow-x-auto overflow-y-auto flex-1 no-scrollbar bg-popover-solid">
-          <table class="w-full text-left text-xs min-w-[750px]">
+          <table class="ui-table has-actions w-full text-left text-xs min-w-[750px]">
             <thead class="bg-popover-solid border-b border-border/60 text-muted-foreground font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs">
               <tr>
                 <th class="py-2.5 px-4 bg-popover-solid">Evento & Anfitrión</th>
@@ -382,74 +323,41 @@
                 <tr class="hover:bg-muted/40 transition-all duration-200 group table-row-smooth animate-in fade-in duration-200">
                   <td class="py-2.5 px-4">
                     <div>
-                      <p class="font-bold text-foreground group-hover:text-primary transition-colors leading-tight">{{ event.title }}</p>
-                      <span class="text-[11px] text-muted-foreground">👤 {{ event.hostName }} • 👑 {{ event.adminName || 'Admin' }} • 📍 {{ event.location }}</span>
+                      <a [routerLink]="['/dashboard/events', event.id]" class="block font-bold text-foreground hover:text-brand hover:underline underline-offset-2 transition-colors leading-tight">{{ event.title }}</a>
+                      <span class="text-[11px] text-muted-foreground">{{ event.hostName }} • {{ event.adminName || 'Admin' }} • {{ event.location }}</span>
                     </div>
                   </td>
-                  <td class="py-2.5 px-3 text-muted-foreground font-mono text-[11px]">
+                  <td class="py-2.5 px-3 text-muted-foreground tabular-nums text-[11px]">
                     {{ event.date | date:'shortDate' }}
                   </td>
                   <td class="py-2.5 px-3">
-                    @if (event.status === 'ACTIVE') {
-                      <span class="px-2 py-0.5 rounded-full border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold bg-emerald-500/10 flex items-center gap-1.5 w-fit">
-                        <span class="relative flex h-1.5 w-1.5">
-                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                        </span>
-                        ACTIVO
-                      </span>
-                    } @else {
-                      <span class="px-2 py-0.5 rounded-full border border-border text-muted-foreground text-[10px] font-semibold bg-muted/20">● {{ event.status }}</span>
-                    }
+                    @let st = statusUi(event.status);
+                    <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold inline-flex items-center gap-1.5 w-fit" [class]="st.chip">
+                      <span class="h-1.5 w-1.5 rounded-full" [class]="st.dot"></span>
+                      {{ st.label }}
+                    </span>
                   </td>
                   <td class="py-2.5 px-3">
-                    <span class="font-mono text-xs font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">
+                    <span class="tabular-nums text-xs font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">
                       {{ event.uniqueCode }}
                     </span>
                   </td>
-                  <td class="py-2.5 px-3 text-center font-mono">
+                  <td class="py-2.5 px-3 text-center tabular-nums">
                     <span class="text-primary font-bold">{{ event.totalPhotos }} fotos</span> • 
                     <span class="text-amber-500 font-bold">{{ event.totalPrints }} imp.</span>
                   </td>
-                  <td class="py-2.5 px-4 text-right relative" (appClickOutside)="closeRowMenu()">
+                  <td class="py-2.5 px-4 text-right">
                     <button
                       type="button"
                       (click)="toggleRowMenu(event.id, $event)"
-                      class="text-muted-foreground hover:text-foreground text-xs p-1 rounded hover:bg-muted cursor-pointer transition-colors"
+                      class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                      [class.bg-muted]="activeRowMenuId() === event.id"
+                      aria-label="Más opciones"
+                      aria-haspopup="menu"
+                      [attr.aria-expanded]="activeRowMenuId() === event.id"
                     >
                       <app-icon name="more" class="w-4 h-4" />
                     </button>
-
-                    <!-- Context Menu para Filas de Tabla (Apertura hacia la izquierda centrado verticalmente para evitar cualquier recorte) -->
-                    @if (activeRowMenuId() === event.id) {
-                      <div
-                        class="absolute right-8 top-1/2 -translate-y-1/2 w-48 bg-popover-solid text-popover-foreground border border-border rounded-xl shadow-2xl p-1 z-[99999] text-left space-y-0.5 animate-dropdown-smooth-right"
-                        (click)="$event.stopPropagation()"
-                      >
-                        <button (click)="openQrModal(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-emerald-400 cursor-pointer">
-                          <app-icon name="qr" class="w-3.5 h-3.5 text-emerald-400" /> Ver Código QR
-                        </button>
-                        <button (click)="openReportModal(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-indigo-400 cursor-pointer">
-                          <app-icon name="dashboard" class="w-3.5 h-3.5 text-indigo-400" /> Reporte de Cierre
-                        </button>
-                        <button (click)="openLiveWall(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-primary cursor-pointer">
-                          <app-icon name="eye" class="w-3.5 h-3.5 text-primary" /> Muro en Vivo
-                        </button>
-                        <button (click)="goToPrintQueue(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-bold text-amber-400 cursor-pointer">
-                          <app-icon name="printer" class="w-3.5 h-3.5 text-amber-400" /> Cola de Impresión
-                        </button>
-                        <div class="h-px bg-border/60 my-1"></div>
-                        <button (click)="openViewDrawer(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
-                          <app-icon name="eye" class="w-3.5 h-3.5 text-muted-foreground" /> Ver Detalles
-                        </button>
-                        <button (click)="openEditDrawer(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
-                          <app-icon name="edit" class="w-3.5 h-3.5 text-muted-foreground" /> Editar Evento
-                        </button>
-                        <button (click)="confirmDelete(event)" class="w-full flex items-center gap-2 px-2.5 py-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg text-xs font-bold cursor-pointer">
-                          <app-icon name="trash" class="w-3.5 h-3.5 text-rose-400" /> Eliminar
-                        </button>
-                      </div>
-                    }
                   </td>
                 </tr>
               } @empty {
@@ -477,10 +385,55 @@
   }
 
   <!-- CREATE / EDIT EVENT DRAWER CON 3 PESTAÑAS (General, Marcos/Overlays, Plan y Límites) -->
+  <!-- Menú "Más opciones": uno solo, fijo junto al botón que lo abrió (no lo tapa ni lo recorta la tarjeta) -->
+  @if (menuEvent(); as event) {
+    @if (menuPos(); as pos) {
+      <div
+        data-row-menu
+        role="menu"
+        [attr.aria-label]="'Opciones de ' + event.title"
+        class="fixed z-[9999] w-52 bg-popover-solid text-popover-foreground border border-border rounded-xl shadow-2xl p-1 text-left animate-in fade-in duration-150"
+        [style.top.px]="pos.top"
+        [style.left.px]="pos.left"
+      >
+        <a role="menuitem" [routerLink]="['/dashboard/events', event.id]" (click)="closeRowMenu()" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-semibold text-foreground">
+          <app-icon name="arrow-right" class="w-4 h-4 text-muted-foreground" /> Abrir evento
+        </a>
+        <button role="menuitem" type="button" (click)="openQrModal(event); closeRowMenu()" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
+          <app-icon name="qr" class="w-4 h-4 text-muted-foreground" /> Ver código QR
+        </button>
+        <!-- En la tarjeta estas dos ya son botones visibles; la tabla no los tiene. -->
+        @if (viewMode() === 'table') {
+          <button role="menuitem" type="button" (click)="openLiveWall(event)" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
+            <app-icon name="monitor" class="w-4 h-4 text-muted-foreground" /> Muro en vivo
+          </button>
+          <button role="menuitem" type="button" (click)="goToPrintQueue(event)" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
+            <app-icon name="printer" class="w-4 h-4 text-muted-foreground" /> Cola de impresión
+          </button>
+        }
+        <button role="menuitem" type="button" (click)="openReportModal(event)" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
+          <app-icon name="file-text" class="w-4 h-4 text-muted-foreground" /> Reporte de cierre
+        </button>
+        <div class="h-px bg-border/60 my-1" role="separator"></div>
+        <button role="menuitem" type="button" (click)="openViewDrawer(event); closeRowMenu()" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
+          <app-icon name="eye" class="w-4 h-4 text-muted-foreground" /> Ver detalles
+        </button>
+        <button role="menuitem" type="button" (click)="openEditDrawer(event)" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-muted rounded-lg text-xs font-medium text-foreground cursor-pointer">
+          <app-icon name="edit" class="w-4 h-4 text-muted-foreground" /> Editar evento
+        </button>
+        @if (isSuperAdmin()) {
+          <button role="menuitem" type="button" (click)="confirmDelete(event); closeRowMenu()" class="w-full flex items-center gap-2.5 px-2.5 h-8 hover:bg-rose-500/10 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 cursor-pointer">
+            <app-icon name="trash" class="w-4 h-4" /> Eliminar
+          </button>
+        }
+      </div>
+    }
+  }
+
   <app-drawer
     [(isOpen)]="isFormDrawerOpen"
-    [title]="drawerMode() === 'create' ? 'Crear Nuevo Evento 360°' : drawerMode() === 'edit' ? 'Editar Evento' : 'Detalles del Evento'"
-    [subtitle]="drawerMode() === 'view' ? 'Información del evento y código QR' : 'Configura las reglas de la base de datos PostgreSQL'"
+    [title]="drawerMode() === 'create' ? 'Nuevo evento' : drawerMode() === 'edit' ? 'Editar evento' : 'Detalles del evento'"
+    [subtitle]="drawerMode() === 'view' ? 'Información del evento y código QR' : 'Datos, marcos y límites del evento'"
   >
     @if (drawerMode() === 'view' && selectedEvent(); as ev) {
       <div class="space-y-4 text-xs">
@@ -496,22 +449,22 @@
             }
             <div class="min-w-0 flex-1 space-y-0.5">
               <h4 class="text-base font-bold text-white drop-shadow-xs truncate">{{ ev.title }}</h4>
-              <p class="text-xs text-white/90 drop-shadow-xs truncate">👤 Anfitrión: {{ ev.hostName }}</p>
-              <p class="text-xs text-white/80 drop-shadow-xs truncate">📍 {{ ev.location }}</p>
+              <p class="text-xs text-white/90 drop-shadow-xs truncate">Anfitrión: {{ ev.hostName }}</p>
+              <p class="text-xs text-white/80 drop-shadow-xs truncate">{{ ev.location }}</p>
             </div>
           </div>
         </div>
 
         <div class="space-y-2 pt-2">
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Código de Acceso</span><span class="font-mono font-bold text-foreground">{{ ev.uniqueCode }}</span></div>
-          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Fecha del Evento</span><span class="font-mono text-foreground">{{ ev.date | date:'mediumDate' }}</span></div>
-          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Límites por Invitado</span><span class="font-mono font-bold text-foreground">{{ ev.maxPhotosPerGuest || 10 }} Fotos / {{ ev.maxPrintsPerGuest || 1 }} Imp.</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Fecha del Evento</span><span class="tabular-nums text-foreground">{{ ev.date | date:'mediumDate' }}</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Límites por Invitado</span><span class="tabular-nums font-bold text-foreground">{{ ev.maxPhotosPerGuest || 10 }} Fotos / {{ ev.maxPrintsPerGuest || 1 }} Imp.</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Moderación del Muro</span><span class="font-bold text-foreground">{{ ev.moderationEnabled ? 'Activa' : 'Desactivada' }}</span></div>
-          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Fotografías</span><span class="font-mono font-bold text-primary">{{ ev.totalPhotos }}</span></div>
-          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Impresiones</span><span class="font-mono font-bold text-amber-500">{{ ev.totalPrints }}</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Fotografías</span><span class="tabular-nums font-bold text-primary">{{ ev.totalPhotos }}</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Impresiones</span><span class="tabular-nums font-bold text-amber-500">{{ ev.totalPrints }}</span></div>
         </div>
 
-        <button type="button" (click)="openQrModal(ev)" class="w-full h-9 rounded-md bg-foreground text-background font-bold text-xs shadow-sm mt-4 flex items-center justify-center gap-1.5 cursor-pointer">
+        <button type="button" (click)="openQrModal(ev)" class="w-full h-9 rounded-md bg-brand text-white font-bold text-xs shadow-sm mt-4 flex items-center justify-center gap-1.5 cursor-pointer">
           <app-icon name="qr" class="w-4 h-4" />
           <span>Ver y Compartir Código QR</span>
         </button>
@@ -530,7 +483,7 @@
             [class.border-transparent]="activeDrawerTab() !== 'general'"
             [class.text-muted-foreground]="activeDrawerTab() !== 'general'"
           >
-            Detalles Generales
+            Datos
           </button>
           <button
             type="button"
@@ -541,7 +494,7 @@
             [class.border-transparent]="activeDrawerTab() !== 'frames'"
             [class.text-muted-foreground]="activeDrawerTab() !== 'frames'"
           >
-            Marcos / Overlays
+            Marcos
           </button>
           <button
             type="button"
@@ -552,11 +505,11 @@
             [class.border-transparent]="activeDrawerTab() !== 'limits'"
             [class.text-muted-foreground]="activeDrawerTab() !== 'limits'"
           >
-            Plan y Límites
+            Límites
           </button>
         </div>
 
-        <form (submit)="onFormSubmit(); $event.preventDefault()" class="space-y-4 flex-1 flex flex-col justify-between">
+        <form id="event-form" (submit)="onFormSubmit(); $event.preventDefault()" class="space-y-4 flex-1 flex flex-col justify-between">
           
           <!-- PESTAÑA 1: DETALLES GENERALES -->
           @if (activeDrawerTab() === 'general') {
@@ -565,8 +518,8 @@
               <!-- Selector de Administrador Encargado / Creador -->
               <div class="space-y-1 p-2.5 rounded-xl bg-muted/40 border border-border/60">
                 <label class="text-xs font-bold text-foreground flex items-center justify-between">
-                  <span>Administrador Encargado *</span>
-                  <span class="text-[10px] text-primary font-mono font-bold">Prisma: admin_id</span>
+                  <span>Operador a cargo *</span>
+                  
                 </label>
                 <div class="relative mt-1">
                   <select
@@ -575,18 +528,42 @@
                     class="w-full h-9 rounded-lg border border-border bg-card px-3 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none cursor-pointer pr-8"
                   >
                     @for (u of usersList(); track u.id) {
-                      <option [value]="u.id" class="bg-slate-900 text-white py-1">
-                        👑 {{ u.fullName || u.email }} ({{ u.role }})
+                      <option [value]="u.id">
+                        {{ u.fullName || u.email }} · {{ u.role | roleLabel }}
                       </option>
                     }
                   </select>
                   <app-icon name="chevron-down" class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
                 </div>
-                <p class="text-[10px] text-muted-foreground">Determina la asignación y responsabilidad operativa del evento.</p>
+                <p class="text-[10px] text-muted-foreground">Solo esta persona (y los dueños) verá y manejará el evento.</p>
               </div>
 
               <div class="space-y-1">
-                <label class="text-xs font-bold text-foreground">Nombre del Evento *</label>
+                <label for="event-status" class="text-xs font-bold text-foreground">Estado del evento</label>
+                <select
+                  id="event-status"
+                  [value]="eventModel().status"
+                  (change)="eventModel.update(m => ({ ...m, status: $any($event.target).value }))"
+                  class="w-full h-9 rounded-lg border border-border bg-card px-3 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer disabled:opacity-60"
+                  [disabled]="eventModel().status === 'EXPIRED'"
+                >
+                  <option value="DRAFT">Borrador: los invitados todavía no pueden entrar</option>
+                  <option value="ACTIVE">Activo: los invitados entran con el QR y toman fotos</option>
+                  <option value="FINISHED">Finalizado: no se toman más fotos; la galería sigue abierta</option>
+                  @if (eventModel().status === 'EXPIRED') {
+                    <option value="EXPIRED">Vencido: las fotos ya se borraron</option>
+                  }
+                </select>
+                @if (eventModel().status === 'DRAFT') {
+                  <p class="flex items-start gap-1.5 text-[11px] leading-snug text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-2.5 py-1.5">
+                    <app-icon name="alert" class="w-3.5 h-3.5 mt-px" />
+                    <span>Los invitados no pueden entrar mientras esté en Borrador: al escanear el QR verán "Este evento todavía no abrió". Pásalo a Activo el día del evento.</span>
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-xs font-bold text-foreground">Nombre del evento *</label>
                 <input type="text" hlmInput [formField]="eventForm.name" placeholder="Ej. Boda Sofía & Carlos 360" class="h-9 rounded-md text-xs" />
                 @if (eventForm.name().touched() && eventForm.name().errors().length) {
                   <p class="text-[10px] text-rose-500 font-medium">{{ eventForm.name().errors()[0].message }}</p>
@@ -594,7 +571,7 @@
               </div>
 
               <div class="space-y-1">
-                <label class="text-xs font-bold text-foreground">Descripción del Evento</label>
+                <label class="text-xs font-bold text-foreground">Descripción</label>
                 <textarea hlmInput [formField]="eventForm.description" rows="2" placeholder="Ej. Celebración civil en jardín principal..." class="w-full rounded-md text-xs p-2 bg-card border border-border resize-none"></textarea>
               </div>
 
@@ -623,56 +600,67 @@
                   <label class="text-[11px] font-medium text-muted-foreground">Nombre Completo *</label>
                   <input type="text" hlmInput [formField]="eventForm.hostName" placeholder="Ej. Sofía Martínez" class="h-9 rounded-md text-xs" />
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div class="space-y-1">
-                    <label class="text-[11px] font-medium text-muted-foreground">Teléfono Anfitrión</label>
-                    <input type="text" hlmInput [formField]="eventForm.hostPhone" placeholder="+52 55 1234 5678" class="h-9 rounded-md text-xs" />
-                  </div>
-                  <div class="space-y-1">
-                    <label class="text-[11px] font-medium text-muted-foreground">Correo Anfitrión</label>
-                    <input type="email" hlmInput [formField]="eventForm.hostEmail" placeholder="sofia@gmail.com" class="h-9 rounded-md text-xs" />
-                  </div>
+                <div class="space-y-1">
+                  <label for="host-phone" class="text-[11px] font-medium text-muted-foreground">WhatsApp del anfitrión</label>
+                  <app-phone-input [formField]="eventForm.hostPhone" inputId="host-phone" label="WhatsApp del anfitrión" />
+                  <p class="text-[10px] text-muted-foreground">Aquí le mandas el enlace del álbum y el ZIP al terminar.</p>
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[11px] font-medium text-muted-foreground">Correo del anfitrión</label>
+                  <input type="email" hlmInput [formField]="eventForm.hostEmail" placeholder="sofia@gmail.com" class="h-9 rounded-md text-xs" />
                 </div>
               </div>
 
-              <!-- Personalización de Marca & Branding (Campos Prisma) -->
-              <div class="pt-2 border-t border-border/40 space-y-2">
-                <span class="text-xs font-bold text-foreground block">Personalización & Branding (Prisma)</span>
-                
-                <div class="space-y-1">
-                  <label class="text-[11px] font-medium text-muted-foreground">Color Principal del Evento (primaryColor)</label>
-                  <div class="flex items-center gap-2">
-                    <input type="color" [value]="eventModel().primaryColor" (input)="eventModel.update(m => ({...m, primaryColor: $any($event.target).value}))" class="w-8 h-8 rounded border border-border cursor-pointer bg-transparent" />
-                    <input type="text" hlmInput [value]="eventModel().primaryColor" (input)="eventModel.update(m => ({...m, primaryColor: $any($event.target).value}))" placeholder="#6366f1" class="h-9 rounded-md text-xs font-mono flex-1" />
-                  </div>
+              <!-- Marca del evento: color, portada y logo que ven los invitados -->
+              <div class="pt-2 border-t border-border/40 space-y-3">
+                <div class="space-y-0.5">
+                  <span class="text-xs font-bold text-foreground block">Marca del evento</span>
+                  <p class="text-[10px] text-muted-foreground leading-snug">Lo que ven los invitados y el anfitrión. Es opcional: sin portada se usa una foto del evento y sin logo, el de tu negocio.</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label for="event-color" class="text-[11px] font-medium text-muted-foreground">Color del evento</label>
+                  <div class="flex items-center gap-2">
+                    <input id="event-color" type="color" [value]="eventModel().primaryColor" (input)="eventModel.update(m => ({...m, primaryColor: $any($event.target).value}))" class="w-9 h-9 shrink-0 rounded-md border border-border cursor-pointer bg-transparent" aria-label="Elegir color del evento" />
+                    <input type="text" hlmInput [value]="eventModel().primaryColor" (input)="eventModel.update(m => ({...m, primaryColor: $any($event.target).value}))" placeholder="#6366f1" class="h-9 rounded-md text-xs font-mono flex-1" aria-label="Código del color" />
+                  </div>
+                  <p class="text-[10px] text-muted-foreground">Tiñe el muro en vivo, el álbum y la página donde el invitado toma la foto.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
                   <div class="space-y-1">
-                    <label class="text-[11px] font-medium text-muted-foreground">Portada del Evento (coverImage)</label>
-                    <input type="file" #coverInput accept="image/*" (change)="onCoverImageSelected($event)" class="hidden" />
-                    <button type="button" (click)="coverInput.click()" class="w-full h-9 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center justify-center gap-1.5 cursor-pointer">
-                      <app-icon name="camera" class="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{{ eventModel().coverImage ? 'Cambiar Portada' : 'Subir Portada' }}</span>
+                    <span class="text-[11px] font-medium text-muted-foreground block">Portada</span>
+                    <input type="file" #coverInput accept="image/jpeg,image/png,image/webp" (change)="onCoverImageSelected($event)" class="hidden" />
+                    <button type="button" (click)="coverInput.click()" class="w-full h-9 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                      <app-icon name="image" class="w-4 h-4 text-muted-foreground" />
+                      <span>{{ eventModel().coverImage ? 'Cambiar portada' : 'Subir portada' }}</span>
                     </button>
                     @if (eventModel().coverImage) {
-                      <div class="relative w-full h-12 rounded-lg overflow-hidden border border-border mt-1">
-                        <img [src]="eventModel().coverImage" alt="Portada" class="w-full h-full object-cover" />
+                      <div class="w-full aspect-video rounded-md overflow-hidden border border-border">
+                        <img [src]="eventModel().coverImage" alt="Portada del evento" class="w-full h-full object-cover" />
                       </div>
+                    }
+                    <p class="text-[10px] text-muted-foreground leading-snug">Cabecera del álbum. Ideal {{ brandSpecs.cover.label }}, JPG de menos de 2 MB; deja lo importante al centro.</p>
+                    @if (coverHint(); as hint) {
+                      <p class="text-[10px] leading-snug text-amber-700 dark:text-amber-400">{{ hint }}</p>
                     }
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-[11px] font-medium text-muted-foreground">Logo de Marca (logoUrl)</label>
-                    <input type="file" #logoInput accept="image/*" (change)="onLogoUrlSelected($event)" class="hidden" />
-                    <button type="button" (click)="logoInput.click()" class="w-full h-9 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center justify-center gap-1.5 cursor-pointer">
-                      <app-icon name="shield" class="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{{ eventModel().logoUrl ? 'Cambiar Logo' : 'Subir Logo' }}</span>
+                    <span class="text-[11px] font-medium text-muted-foreground block">Logo</span>
+                    <input type="file" #logoInput accept="image/png,image/webp,image/svg+xml,image/jpeg" (change)="onLogoUrlSelected($event)" class="hidden" />
+                    <button type="button" (click)="logoInput.click()" class="w-full h-9 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                      <app-icon name="upload" class="w-4 h-4 text-muted-foreground" />
+                      <span>{{ eventModel().logoUrl ? 'Cambiar logo' : 'Subir logo' }}</span>
                     </button>
                     @if (eventModel().logoUrl) {
-                      <div class="relative w-full h-12 rounded-lg p-1 bg-white border border-border mt-1 flex items-center justify-center">
-                        <img [src]="eventModel().logoUrl" alt="Logo" class="max-h-full max-w-full object-contain" />
+                      <div class="w-full aspect-video rounded-md p-2 bg-white border border-border flex items-center justify-center">
+                        <img [src]="eventModel().logoUrl" alt="Logo del evento" class="max-h-full max-w-full object-contain" />
                       </div>
+                    }
+                    <p class="text-[10px] text-muted-foreground leading-snug">Sello del álbum y de la página del invitado. Ideal {{ brandSpecs.logo.label }}, PNG con fondo transparente.</p>
+                    @if (logoHint(); as hint) {
+                      <p class="text-[10px] leading-snug text-amber-700 dark:text-amber-400">{{ hint }}</p>
                     }
                   </div>
                 </div>
@@ -680,26 +668,63 @@
             </div>
           }
 
-          <!-- PESTAÑA 2: MARCOS / OVERLAYS (SUBIDA REAL CON CLOUDINARY & ORIENTACIÓN) -->
-          @if (activeDrawerTab() === 'frames') {
+          <!-- PESTAÑA 2: MARCOS / OVERLAYS (subida y orientación). Solo el dueño los cambia. -->
+          @if (activeDrawerTab() === 'frames' && !isSuperAdmin()) {
+            <p class="text-xs text-muted-foreground rounded-lg border border-border/60 bg-muted/20 p-3">
+              Los marcos los sube el dueño. Puedes verlos en la página del evento, pestaña "Marcos".
+            </p>
+          }
+          @if (activeDrawerTab() === 'frames' && isSuperAdmin()) {
             <div class="space-y-3 animate-in fade-in duration-200">
               <input type="file" #frameFileInput accept="image/png" (change)="onFrameFileSelected($event)" class="hidden" />
               
-              <div (click)="frameFileInput.click()" class="border-2 border-dashed border-primary/40 rounded-xl p-5 text-center hover:bg-primary/5 transition-colors cursor-pointer group space-y-2">
-                <div class="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                  <app-icon name="camera" class="w-5 h-5 text-primary" [class.animate-spin]="isUploadingMedia()" />
+              <button type="button" (click)="frameFileInput.click()" [disabled]="isUploadingMedia()"
+                class="w-full border-2 border-dashed border-primary/40 rounded-xl p-5 text-center hover:bg-primary/5 transition-colors cursor-pointer group space-y-2 disabled:cursor-wait">
+                <span class="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                  <app-icon [name]="isUploadingMedia() ? 'refresh' : 'upload'" class="w-5 h-5" [class.animate-spin]="isUploadingMedia()" />
+                </span>
+                <span class="block text-xs font-bold text-foreground">
+                  {{ isUploadingMedia() ? 'Subiendo el marco…' : 'Subir marco de Canva (PNG con transparencia)' }}
+                </span>
+              </button>
+              <ul class="grid grid-cols-3 gap-1.5 text-center text-[10px] text-muted-foreground" aria-label="Medidas que acepta">
+                <li class="rounded-md border border-border/60 bg-muted/30 py-1.5"><span class="block font-bold text-foreground">Vertical</span><span class="tabular-nums">1240 × 1844 px</span></li>
+                <li class="rounded-md border border-border/60 bg-muted/30 py-1.5"><span class="block font-bold text-foreground">Horizontal</span><span class="tabular-nums">1844 × 1240 px</span></li>
+                <li class="rounded-md border border-border/60 bg-muted/30 py-1.5"><span class="block font-bold text-foreground">Tira</span><span class="tabular-nums">620 × 1844 px</span></li>
+              </ul>
+              <p class="text-[10px] text-muted-foreground">PNG con la ventana de la foto transparente. <a routerLink="/dashboard/guia-marcos" class="underline hover:text-foreground">Cómo diseñarlos en Canva</a></p>
+
+              @if (frameRejection(); as rej) {
+                <div role="alert" class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="flex items-start gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 min-w-0">
+                      <app-icon name="alert" class="w-4 h-4 mt-px" />
+                      <span class="min-w-0 break-words">"{{ rej.fileName }}" no se subió</span>
+                    </p>
+                    <button type="button" (click)="frameRejection.set(null)" aria-label="Cerrar aviso del marco"
+                      class="w-6 h-6 shrink-0 rounded-md inline-flex items-center justify-center text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 cursor-pointer">
+                      <app-icon name="x" class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  @if (rej.width) {
+                    <p class="text-[11px] text-foreground tabular-nums">Medida del archivo: {{ rej.width }} × {{ rej.height }} px.</p>
+                  }
+                  <ul class="space-y-1">
+                    @for (e of rej.errors; track e.text) {
+                      <li class="text-[11px] leading-snug text-foreground">
+                        {{ e.text }}
+                        <a [routerLink]="'/dashboard/guia-marcos'" [fragment]="e.guide" class="underline font-semibold whitespace-nowrap">Ver cómo arreglarlo</a>
+                      </li>
+                    }
+                  </ul>
                 </div>
-                <p class="text-xs font-bold text-foreground">
-                  {{ isUploadingMedia() ? 'Subiendo a Cloudinary CDN...' : 'Haz clic para subir nuevo marco Canva (PNG transparente)' }}
-                </p>
-                <p class="text-[10px] text-muted-foreground">Auto-detecta Vertical (1080x1920), Horizontal (1920x1080) o Cuadrado</p>
-              </div>
+              }
 
               <!-- Lista de Marcos Asignados al Evento -->
               <div class="space-y-2 pt-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-foreground block">Marcos Activos en este Evento:</span>
-                  <span class="text-[11px] font-mono text-muted-foreground">{{ eventFramesList().length }} asignados</span>
+                  <span class="text-[11px] tabular-nums text-muted-foreground">{{ eventFramesList().length }} asignados</span>
                 </div>
                 
                 <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
@@ -710,14 +735,15 @@
                         <div class="min-w-0">
                           <p class="text-xs font-bold text-foreground leading-tight truncate">{{ frame.name }}</p>
                           <div class="flex items-center gap-1 mt-0.5">
-                            @if (frame.orientation === 'PORTRAIT') {
-                              <span class="px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 text-[9px] font-mono font-bold">📱 Vertical</span>
+                            @if (frame.stripSlots) {
+                              <span class="px-1.5 py-0.2 rounded bg-primary/10 text-primary text-[9px] tabular-nums font-bold">Tira · {{ frame.stripSlots }} fotos</span>
+                            } @else if (frame.orientation === 'PORTRAIT') {
+                              <span class="px-1.5 py-0.5 rounded bg-muted text-foreground text-[9px] font-bold">Vertical</span>
                             } @else if (frame.orientation === 'LANDSCAPE') {
-                              <span class="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 text-[9px] font-mono font-bold">🖥️ Horizontal</span>
+                              <span class="px-1.5 py-0.5 rounded bg-muted text-foreground text-[9px] font-bold">Horizontal</span>
                             } @else {
-                              <span class="px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 text-[9px] font-mono font-bold">⏹️ Cuadrado</span>
+                              <span class="px-1.5 py-0.5 rounded bg-muted text-foreground text-[9px] font-bold">Cuadrado</span>
                             }
-                            <span class="px-1.5 py-0.2 rounded bg-muted text-muted-foreground text-[9px] font-mono">PNG Overlay</span>
                           </div>
                         </div>
                       </div>
@@ -752,8 +778,8 @@
                         <img [src]="gFrame.previewImage" [alt]="gFrame.name" class="w-8 h-8 rounded object-contain bg-black/20 shrink-0" />
                         <div class="min-w-0 flex-1">
                           <p class="text-[11px] font-medium text-foreground truncate leading-tight">{{ gFrame.name }}</p>
-                          <span class="text-[9px] font-mono text-muted-foreground">
-                            {{ gFrame.orientation === 'PORTRAIT' ? '📱 Vertical' : gFrame.orientation === 'LANDSCAPE' ? '🖥️ Horiz.' : '⏹️ Cuad.' }}
+                          <span class="text-[9px] tabular-nums text-muted-foreground">
+                            {{ gFrame.layout === 'STRIP' ? 'Tira · ' + (gFrame.slots?.length ?? 0) + ' fotos' : gFrame.orientation === 'PORTRAIT' ? 'Vertical' : gFrame.orientation === 'LANDSCAPE' ? 'Horiz.' : 'Cuad.' }}
                           </span>
                         </div>
                         <app-icon name="plus" class="w-3.5 h-3.5 text-primary shrink-0" />
@@ -766,10 +792,22 @@
           }
 
           <!-- PESTAÑA 3: PLAN Y LÍMITES -->
-          <!-- PERSONALIZACIÓN DE IMPRESIÓN Y VIDEO (misma pestaña de marcos) -->
+          <!-- PERSONALIZACIÓN DE LA IMPRESIÓN (misma pestaña de marcos) -->
           @if (activeDrawerTab() === 'frames') {
             <div class="space-y-3 pt-3 border-t border-border/60 animate-in fade-in duration-200">
               <h4 class="text-xs font-bold text-foreground">Personalización de la impresión</h4>
+
+              <div class="rounded-xl border border-border/60 bg-muted/20 p-3 space-y-2">
+                <div class="grid grid-cols-[2fr_3fr] gap-3 items-end">
+                  <app-print-preview orientation="PORTRAIT" [frameUrl]="previewFrames().portrait"
+                    [backgroundUrl]="eventModel().backgroundImage || null" [caption]="eventModel().printCaption"
+                    [captionColor]="eventModel().captionColor" [captionPosition]="eventModel().captionPosition" />
+                  <app-print-preview orientation="LANDSCAPE" [frameUrl]="previewFrames().landscape"
+                    [backgroundUrl]="eventModel().backgroundImage || null" [caption]="eventModel().printCaption"
+                    [captionColor]="eventModel().captionColor" [captionPosition]="eventModel().captionPosition" />
+                </div>
+                <p class="text-[10px] text-muted-foreground leading-snug">Vista aproximada con una foto de ejemplo: la impresión real 10x15 se arma en el servidor con la foto del invitado.</p>
+              </div>
 
               <div class="space-y-1">
                 <label class="text-[11px] font-medium text-muted-foreground">Texto sobre cada foto (nombres, fecha)</label>
@@ -790,7 +828,7 @@
                     }
                   </div>
                 </div>
-                <p class="text-[10px] text-muted-foreground">Cloudinary lo dibuja encima del marco: no hace falta rediseñar el marco en Canva para cada evento.</p>
+                <p class="text-[10px] text-muted-foreground">Se imprime encima del marco: no hace falta rediseñar el marco en Canva para cada evento.</p>
               </div>
 
               <div class="space-y-1">
@@ -817,39 +855,28 @@
                 <p class="text-[10px] text-muted-foreground">Ej.: playa, París o el logo de la empresa. Las impresiones quitan el fondo de la foto y ponen este (tarda unos segundos más por foto).</p>
               </div>
 
-              <h4 class="text-xs font-bold text-foreground pt-2">Videos 360°</h4>
-              <div class="grid grid-cols-3 gap-1.5">
-                @for (fx of [{ id: 'NONE', label: 'Normal' }, { id: 'SLOWMO', label: 'Cámara lenta' }, { id: 'BOOMERANG', label: 'Boomerang' }]; track fx.id) {
-                  <button type="button" (click)="eventModel.update(m => ({ ...m, videoEffect: $any(fx.id) }))"
-                    class="py-1.5 rounded-md border text-[11px] font-bold cursor-pointer"
-                    [class]="eventModel().videoEffect === fx.id ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:bg-muted'">
-                    {{ fx.label }}
-                  </button>
-                }
-              </div>
-              <p class="text-[10px] text-muted-foreground">Se aplica al reproducir y descargar los videos 360° del evento, con el logo como marca de agua.</p>
             </div>
           }
 
           @if (activeDrawerTab() === 'limits') {
             <div class="space-y-3 animate-in fade-in duration-200">
-              <h4 class="text-xs font-bold text-foreground border-b border-border/40 pb-1">Reglas de Monetización & Cuotas Prisma</h4>
+              <h4 class="text-xs font-bold text-foreground border-b border-border/40 pb-1">Límites por invitado</h4>
               
               <div class="space-y-1">
-                <label class="text-xs font-bold text-foreground">Máximo Fotos / Invitado *</label>
-                <input type="number" hlmInput [formField]="eventForm.maxPhotosPerGuest" class="h-9 rounded-md text-xs font-mono" />
+                <label class="text-xs font-bold text-foreground">Fotos por invitado *</label>
+                <input type="number" hlmInput [formField]="eventForm.maxPhotosPerGuest" class="h-9 rounded-md text-xs tabular-nums" />
                 <p class="text-[10px] text-muted-foreground">Cuántas capturas de fotos 360° puede tomar cada persona.</p>
               </div>
 
               <div class="space-y-1 pt-1">
-                <label class="text-xs font-bold text-foreground">Máximo Impresiones Térmicas *</label>
-                <input type="number" hlmInput [formField]="eventForm.maxPrintsPerGuest" class="h-9 rounded-md text-xs font-mono" />
+                <label class="text-xs font-bold text-foreground">Impresiones por invitado *</label>
+                <input type="number" hlmInput [formField]="eventForm.maxPrintsPerGuest" class="h-9 rounded-md text-xs tabular-nums" />
                 <p class="text-[10px] text-muted-foreground">Cuántas de esas fotos puede mandar a la estación física de impresión.</p>
               </div>
 
               <div class="space-y-1 pt-1">
-                <label class="text-xs font-bold text-foreground">Días de Retención de Galería Cloud</label>
-                <input type="number" hlmInput [formField]="eventForm.galleryRetentionDays" class="h-9 rounded-md text-xs font-mono" />
+                <label class="text-xs font-bold text-foreground">Días que la galería queda en línea</label>
+                <input type="number" hlmInput [formField]="eventForm.galleryRetentionDays" class="h-9 rounded-md text-xs tabular-nums" />
                 <p class="text-[10px] text-muted-foreground">Días que permanecerán las fotos disponibles para descarga pública por QR.</p>
               </div>
 
@@ -860,21 +887,42 @@
                   <span class="block text-[10px] text-muted-foreground">Las fotos de invitados quedan en revisión y solo se proyectan o publican en la galería cuando un operador las aprueba en <strong>Moderación</strong>.</span>
                 </span>
               </label>
+
+              <label class="flex items-start gap-2.5 pt-2 cursor-pointer">
+                <input type="checkbox" [formField]="eventForm.stripsEnabled" class="mt-0.5 h-4 w-4 accent-primary cursor-pointer" />
+                <span class="space-y-0.5">
+                  <span class="block text-xs font-bold text-foreground">Ofrecer tiras de fotos</span>
+                  <span class="block text-[10px] text-muted-foreground">El invitado arma una tira (ráfaga con cuenta regresiva o eligiendo fotos) con uno de los marcos de tira que subas al evento. Cuenta como una foto y una impresión; se imprimen dos tiras en una hoja 10x15 y la impresora las corta (papel de 2x6). Solo en servidor propio.</span>
+                </span>
+              </label>
+              @if (eventModel().stripsEnabled && !hasStripFrame()) {
+                <div role="status" class="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-snug text-amber-700 dark:text-amber-400">
+                  <app-icon name="alert" class="w-3.5 h-3.5 mt-px" />
+                  <span>
+                    Falta un marco de tira (PNG de 620 × 1844 px con 2 a 6 ventanas). Sin él, los invitados no ven la opción "Tira de fotos".
+                    @if (isSuperAdmin()) {
+                      <button type="button" (click)="activeDrawerTab.set('frames')" class="underline font-semibold cursor-pointer">Subirlo en Marcos</button> ·
+                    }
+                    <a routerLink="/dashboard/guia-marcos" fragment="tiras" class="underline font-semibold">Cómo diseñarlo</a>
+                  </span>
+                </div>
+              }
             </div>
           }
 
-          <div class="pt-4">
-            <button
-              type="submit"
-              hlmBtn
-              class="w-full h-9 rounded-md bg-foreground text-background font-bold text-xs shadow-sm cursor-pointer disabled:opacity-50"
-              [disabled]="eventForm().invalid() || isSubmitting()"
-            >
-              {{ isSubmitting() ? 'Guardando cambios...' : (drawerMode() === 'create' ? 'Guardar Evento en BD' : 'Actualizar Cambios') }}
-            </button>
-          </div>
         </form>
       </div>
+    }
+    @if (drawerMode() !== 'view') {
+      <button
+        drawer-actions
+        type="submit"
+        form="event-form"
+        class="h-9 px-4 rounded-lg bg-brand text-white font-semibold text-xs hover:brightness-110 transition active:scale-[0.98] cursor-pointer disabled:opacity-50 whitespace-nowrap"
+        [disabled]="eventForm().invalid() || isSubmitting() || isUploadingMedia()"
+      >
+        {{ isUploadingMedia() ? 'Esperando la subida…' : isSubmitting() ? 'Guardando…' : (drawerMode() === 'create' ? 'Crear evento' : 'Guardar cambios') }}
+      </button>
     }
   </app-drawer>
 

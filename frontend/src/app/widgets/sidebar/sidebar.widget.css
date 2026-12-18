@@ -10,3 +10,44 @@
     display: block;
   }
 }
+
+/* Indicador del ítem activo (reemplaza al "pill" con view-transition, que se
+   pintaba encima de los textos mientras cambiaba la página). */
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 0;
+  border-radius: 0.5rem;
+  background: var(--color-accent, hsl(var(--accent)));
+  pointer-events: none;
+  will-change: transform;
+}
+.nav-indicator::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--brand);
+}
+.nav-indicator.is-ready {
+  transition:
+    transform 380ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)),
+    height 380ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)),
+    opacity 200ms ease;
+}
+.nav-link {
+  z-index: 1;
+}
+.nav-link.is-active:hover {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-indicator.is-ready {
+    transition: opacity 150ms ease;
+  }
+}

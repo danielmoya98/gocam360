@@ -14,14 +14,19 @@ export class MotionService {
     typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   );
 
-  private readonly _frames = new Set<() => void>();
+  private readonly _frames = new Set<FrameFn>();
   private _scheduled = false;
   private _lenis: Lenis | null = null;
   private _lenisRaf = 0;
   private _listening = false;
 
-  /** Registra una función que corre en cada cuadro con scroll/resize. Devuelve la función para quitarla. */
-  onFrame(fn: () => void, destroyRef?: DestroyRef): () => void {
+  /**
+   * Registra una función que corre en cada cuadro con scroll/resize. Devuelve la función para quitarla.
+   * Rendimiento: la función solo debe LEER (medir); si necesita escribir en el DOM, devuelve otra
+   * función con la escritura. Todas las lecturas del cuadro van antes que todas las escrituras,
+   * así el navegador calcula el layout una sola vez por cuadro.
+   */
+  onFrame(fn: FrameFn, destroyRef?: DestroyRef): () => void {
     this._frames.add(fn);
     this.listen();
     this.schedule();
@@ -64,12 +69,25 @@ export class MotionService {
     window.addEventListener('resize', kick, { passive: true });
   }
 
+  /** Pide un cuadro aunque no haya scroll (p. ej. cuando una sección vuelve a la pantalla). */
+  requestFrame(): void {
+    this.schedule();
+  }
+
   private schedule(): void {
     if (this._scheduled || typeof window === 'undefined') return;
     this._scheduled = true;
     requestAnimationFrame(() => {
       this._scheduled = false;
-      this._frames.forEach((fn) => fn());
+      const writes: (() => void)[] = [];
+      this._frames.forEach((fn) => {
+        const write = fn();
+        if (write) writes.push(write);
+      });
+      writes.forEach((w) => w());
     });
   }
 }
+
+/** Lectura del cuadro; puede devolver la escritura que se aplica después de todas las lecturas. */
+export type FrameFn = () => void | (() => void);

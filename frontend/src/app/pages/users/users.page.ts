@@ -1,8 +1,10 @@
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../entities/session/auth.service';
+import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { form, FormField, submit, required, email, minLength } from '@angular/forms/signals';
 import { UserRole } from '../../shared/models/user.model';
-import { HlmButtonDirective } from '../../shared/ui/button/hlm-button.directive';
 import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 import { DrawerComponent } from '../../shared/ui/drawer/drawer.component';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog.component';
@@ -19,13 +21,14 @@ import { UsersService, AdminUserResponseDto, CreateAdminDto, UpdateAdminDto } fr
 import { PreferencesService } from '../../shared/services/preferences.service';
 
 import { ClickOutsideDirective } from '../../shared/directives/click-outside.directive';
+import { loadPhases } from '../../shared/utils/load-phases';
 
 @Component({
   selector: 'app-users-page',
   standalone: true,
   imports: [
+    RoleLabelPipe,
     FormField,
-    HlmButtonDirective,
     HlmInputDirective,
     DrawerComponent,
     ConfirmDialogComponent,
@@ -37,18 +40,26 @@ import { ClickOutsideDirective } from '../../shared/directives/click-outside.dir
     ErrorBoundaryComponent,
     IconComponent,
     ClickOutsideDirective,
-    DatePipe
+    DatePipe,
+    RouterLink
   ],
   templateUrl: './users.page.html',
   styleUrl: './users.page.css',
 })
 export class UsersPage implements OnInit {
   private readonly _usersService = inject(UsersService);
+  private readonly _auth = inject(AuthService);
+
+  /** Tu propia cuenta se edita en Mi perfil; aquí no se selecciona ni se borra. */
+  protected isMe(admin: AdminUserResponseDto): boolean {
+    return admin.id === this._auth.currentUser()?.id;
+  }
   private readonly _toastService = inject(ToastService);
   private readonly _preferencesService = inject(PreferencesService);
   private readonly initialPref = this._preferencesService.getPageFilter('users');
 
   protected readonly isLoading = signal(true);
+  protected readonly phase = loadPhases(this.isLoading);
   protected readonly hasError = signal(false);
   protected readonly viewMode = signal<'table' | 'cards'>(this.initialPref.viewMode ?? 'table');
   protected readonly showStatusDropdown = signal(false);
@@ -107,14 +118,14 @@ export class UsersPage implements OnInit {
         this.isLoading.set(false);
         this.hasError.set(false);
         if (notify) {
-          this._toastService.info('Sincronización Completa', 'Lista de administradores actualizada desde la base de datos');
+          this._toastService.info('Lista actualizada', 'Las cuentas están al día.');
         }
       },
       error: () => {
         this.isLoading.set(false);
         this.hasError.set(true);
         if (notify) {
-          this._toastService.error('Error de Sincronización', 'No se pudieron recuperar los administradores');
+          this._toastService.error('No se pudo actualizar', 'No se pudieron leer las cuentas.');
         }
       },
     });
@@ -163,7 +174,7 @@ export class UsersPage implements OnInit {
   );
 
   protected readonly isAllSelected = computed(() => {
-    const p = this.paginatedAdmins();
+    const p = this.paginatedAdmins().filter((u) => !this.isMe(u));
     if (!p.length) return false;
     return p.every((u) => this.selectedAdminIds().includes(u.id));
   });
@@ -236,7 +247,7 @@ export class UsersPage implements OnInit {
   }
 
   toggleSelectAll(): void {
-    const currentPaginatedIds = this.paginatedAdmins().map((u) => u.id);
+    const currentPaginatedIds = this.paginatedAdmins().filter((u) => !this.isMe(u)).map((u) => u.id);
     if (this.isAllSelected()) {
       this.selectedAdminIds.update((ids) => ids.filter((id) => !currentPaginatedIds.includes(id)));
     } else {
@@ -321,10 +332,12 @@ export class UsersPage implements OnInit {
       const formVal = this.adminModel();
 
       if (this.drawerMode() === 'create') {
-        // Usar 8 caracteres en el fallback de la contraseña por defecto
-        const finalPassword = formVal.password && formVal.password.trim().length >= 8
-          ? formVal.password.trim()
-          : 'Admin360#2026'; // Contraseña por defecto válida (>= 8 caracteres)
+        // Sin contraseña por defecto: una clave fija y conocida dejaría la cuenta abierta.
+        const finalPassword = formVal.password?.trim() ?? '';
+        if (finalPassword.length < 8) {
+          this._toastService.error('Falta la contraseña', 'Escribe una contraseña de al menos 8 caracteres para la cuenta nueva.');
+          return;
+        }
 
         const payload: CreateAdminDto = {
           fullName: formVal.fullName,
@@ -337,11 +350,11 @@ export class UsersPage implements OnInit {
         this._usersService.create(payload).subscribe({
           next: (newAdmin) => {
             this.adminsList.update((list) => [newAdmin, ...list]);
-            this._toastService.success('Administrador Creado', `Se creó a ${newAdmin.fullName} exitosamente.`);
+            this._toastService.success('Cuenta creada', `${newAdmin.fullName} ya puede entrar.`);
             this.isFormDrawerOpen.set(false);
           },
           error: (err) => {
-            const errorMsg = err?.message || err?.error?.message || 'No se pudo crear el administrador';
+            const errorMsg = err?.message || err?.error?.message || 'No se pudo crear la cuenta';
             this._toastService.error('Error al crear', errorMsg);
           },
         });
@@ -365,17 +378,53 @@ export class UsersPage implements OnInit {
             this.adminsList.update((list) =>
               list.map((u) => (u.id === targetId ? updatedAdmin : u))
             );
-            this._toastService.info('Administrador Actualizado', 'Los cambios se guardaron en la base de datos.');
+            this._toastService.info('Cuenta actualizada', 'Los cambios se guardaron.');
             this.isFormDrawerOpen.set(false);
           },
           error: (err) => {
-            const errorMsg = err?.message || err?.error?.message || 'Error al actualizar administrador';
+            const errorMsg = err?.message || err?.error?.message || 'No se pudo actualizar la cuenta';
             this._toastService.error('Error al actualizar', errorMsg);
           },
         });
       }
     });
   }
+
+  protected readonly recovery = signal<{ link: string; email: string; fullName: string; expiresInMinutes: number } | null>(null);
+
+  async generateRecoveryLink(admin: AdminUserResponseDto): Promise<void> {
+    this.activeRowMenuId.set(null);
+    try {
+      this.recovery.set(await this._usersService.recoveryLink(admin.id));
+    } catch (e) {
+      this._toastService.error('No se pudo generar el enlace', (e as Error).message);
+    }
+  }
+
+  protected recoveryWhatsapp(r: { link: string; fullName: string }): string {
+    const text = `Hola ${r.fullName}, entra a este enlace para elegir tu nueva contraseña del panel (vence en 1 hora): ${r.link}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
+  async copyRecoveryLink(link: string): Promise<void> {
+    await navigator.clipboard.writeText(link);
+    this._toastService.success('Enlace copiado', 'Pégalo en un chat privado con la persona.');
+  }
+
+  /** Textos del diálogo de borrado según el rol de la cuenta elegida. */
+  protected readonly deleteDialog = computed(() => {
+    const a = this.selectedAdmin();
+    const owner = a?.role === 'SUPER_ADMIN' || a?.role === 'SUPERADMIN';
+    const who = owner ? 'dueño' : 'operador';
+    return {
+      title: `¿Eliminar al ${who} ${a?.fullName ?? ''}?`,
+      message:
+        'Se borra su acceso de forma definitiva. Sus eventos terminados, fotos, impresiones y la bitácora se conservan. ' +
+        (owner ? '' : 'Si tiene eventos en borrador o activos no se puede eliminar: primero asígnalos a otra persona. ') +
+        'Si solo quieres que deje de entrar, desactiva la cuenta desde "Editar cuenta": se puede revertir.',
+      confirm: `Eliminar ${who}`,
+    };
+  });
 
   confirmSingleDelete(admin: AdminUserResponseDto): void {
     this.selectedAdmin.set(admin);
@@ -390,11 +439,10 @@ export class UsersPage implements OnInit {
         next: () => {
           this.adminsList.update((list) => list.filter((u) => u.id !== id));
           this.selectedAdminIds.update((ids) => ids.filter((i) => i !== id));
-          this._toastService.error('Administrador Eliminado', 'Se eliminó la cuenta del sistema.');
+          this._toastService.success('Cuenta eliminada', 'Su historial queda en eventos, impresiones y bitácora.');
         },
         error: (err) => {
-          const errorMsg = err?.message || 'No se pudo eliminar el administrador.';
-          this._toastService.error('Error', errorMsg);
+          this._toastService.error('No se pudo eliminar', err?.message || 'Inténtalo de nuevo.');
         },
       });
     }
@@ -412,9 +460,10 @@ export class UsersPage implements OnInit {
 
     this._usersService.bulkRemove(ids).subscribe({
       next: (res) => {
-        this.adminsList.update((list) => list.filter((u) => !ids.includes(u.id)));
-        this.selectedAdminIds.set([]);
-        this._toastService.error('Eliminación Masiva', res.message || `${ids.length} administradores eliminados`);
+        this.adminsList.update((list) => list.filter((u) => !res.deleted.includes(u.id)));
+        this.selectedAdminIds.set(res.failed.map((f) => f.id));
+        if (res.deleted.length) this._toastService.success('Cuentas eliminadas', `Se eliminaron ${res.deleted.length}.`);
+        for (const f of res.failed) this._toastService.error('No se pudo eliminar', f.message);
       },
       error: (err) => {
         const errorMsg = err?.message || 'No se pudo realizar la eliminación masiva.';

@@ -13,11 +13,25 @@
   --accent: var(--color-brand);
   --glow: #3d8bff;
 
+  color-scheme: dark;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
   overflow-x: clip;
 }
+
+/* Tema claro: mismas reglas, papel en vez de noche */
+.landing[data-theme='light'] {
+  --bg: #f6f5fb;
+  --bg-2: #ecebf4;
+  --surface: #ffffff;
+  --line: #dedbea;
+  --text: #15121f;
+  --muted: #5f5a75;
+  color-scheme: light;
+}
+.landing[data-theme='light'] .hero2-strip img { filter: saturate(1.05); }
+.landing[data-theme='light'] .hero2-strip::before { mix-blend-mode: soft-light; }
 
 .wrap {
   max-width: 80rem;
@@ -83,11 +97,11 @@
 }
 .btn-ghost {
   border: 1px solid var(--line);
-  background: rgb(255 255 255 / 0.03);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
   color: var(--text);
 }
 .btn-ghost:hover {
-  background: rgb(255 255 255 / 0.08);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
   transform: translateY(-2px);
 }
 
@@ -97,134 +111,288 @@
   inset: 0 0 auto;
   z-index: 40;
   border-bottom: 1px solid transparent;
-  transition: background-color 0.4s, border-color 0.4s, backdrop-filter 0.4s;
+  transition: background-color 0.4s, border-color 0.4s;
 }
 .nav.is-solid {
-  background: rgb(7 6 15 / 0.72);
-  backdrop-filter: blur(14px) saturate(1.4);
+  /* Más opaco y con menos desenfoque: se ve igual y cuesta menos en cada cuadro de scroll */
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(10px);
   border-bottom-color: var(--line);
 }
 .nav-link {
   transition: color 0.2s;
 }
 .nav-link:hover {
-  color: #fff;
+  color: var(--text);
+}
+/* visibility (no solo opacity) para que lo oculto tampoco reciba el foco del teclado */
+.nav-brand { opacity: 0; visibility: hidden; translate: 0 -6px; transition: opacity 0.35s, translate 0.45s var(--ease-out-expo), visibility 0s 0.35s; }
+.nav-brand.is-shown { opacity: 1; visibility: visible; translate: 0 0; transition: opacity 0.35s, translate 0.45s var(--ease-out-expo), visibility 0s; }
+.nav > nav > div { transition: opacity 0.35s, visibility 0s; }
+.nav > nav > div.nav-links-hidden { opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+.icon-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  transition: background-color 0.2s, transform 0.2s;
+}
+.icon-btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.icon-btn:active { transform: scale(0.94); }
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--text) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 35%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.btn-outline:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+.icon-btn:focus-visible, .btn-outline:focus-visible, .btn-block:focus-visible,
+.footer-list a:focus-visible, .footer-top:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-/* ---------- Portada ---------- */
-.hero {
+/* ---------- Portada (referencia: plataforma de streaming) ----------
+ * Fondo negro; a la derecha una foto grande que se funde con el negro y cuatro franjas
+ * verticales, cada una con su propia luz en el borde. Entrada única al cargar; al pasar
+ * el puntero una franja se ensancha y la imagen se acerca. Parallax suave con --mx/--my.
+ */
+.hero2 {
   position: relative;
-  height: 100svh;
-  min-height: 640px;
-  overflow: hidden;
-}
-.hero-stage {
-  position: absolute;
-  inset: 0;
-  perspective: 1300px;
-  perspective-origin: 70% 30%;
-  animation: stage-in 1.8s var(--ease-out-expo) 0.1s both;
-}
-@keyframes stage-in {
-  from { opacity: 0; transform: translateY(80px) scale(0.92); }
-}
-.hero-wall {
-  position: absolute;
-  top: -35%;
-  right: -14%;
-  width: max(62rem, 78vw);
-  height: 175%;
+  min-height: max(100svh, 640px);
   display: flex;
-  gap: 18px;
-  transform-style: preserve-3d;
-  transform:
-    translateZ(calc(var(--p, 0) * -520px))
-    translateY(calc(var(--p, 0) * -10%))
-    rotateX(calc(30deg + var(--my, 0) * -5deg + var(--p, 0) * 14deg))
-    rotateY(calc(-16deg + var(--mx, 0) * 7deg))
-    rotateZ(16deg);
-  opacity: calc(1 - var(--p, 0) * 0.85);
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hero2-backdrop {
+  position: absolute;
+  inset: 0 0 0 18%;
+  z-index: -3;
+  animation: hero2-in 1.6s var(--ease-out-expo) both;
+}
+.hero2-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 30% 35%;
+  filter: saturate(1.1) contrast(1.05);
+  /* Rendimiento: parallax en `translate` y deriva en `transform` (propiedades independientes,
+     ambas en la GPU). Antes la deriva animaba object-position y repintaba la foto en cada cuadro. */
+  translate: calc(var(--mx, 0) * -14px) calc(var(--my, 0) * -10px);
+  transform: scale(1.08);
+  transition: translate 0.9s var(--ease-out-expo);
+  animation: hero2-drift 26s ease-in-out infinite alternate;
+  will-change: transform, translate;
+}
+@keyframes hero2-drift {
+  from { transform: scale(1.08); }
+  to { transform: scale(1.08) translate(-1.6%, -1.6%); }
+}
+
+/* Las franjas ocupan el ~45 % derecho, de arriba a abajo */
+.hero2-strips {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(48vw, 760px);
+  display: flex;
+  gap: 3px;
+  z-index: -2;
+  transform: translate3d(calc(var(--mx, 0) * 10px), 0, 0);
+  transition: transform 0.9s var(--ease-out-expo);
   will-change: transform;
 }
-.hero-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  animation: col-scroll var(--dur, 50s) linear infinite;
+.hero2-strip {
+  position: relative;
+  flex: 1 1 0;
+  overflow: hidden;
+  background: var(--bg-2);
+  transition: flex-grow 0.6s var(--ease-out-expo);
+  animation: hero2-strip-in 1.3s var(--ease-out-expo) both;
+  animation-delay: calc(0.25s + var(--i) * 0.09s);
 }
-.hero-col.is-reverse {
-  animation-direction: reverse;
-}
-.hero-col:nth-child(even) {
-  margin-top: -8rem;
-}
-@keyframes col-scroll {
-  to { transform: translateY(calc(-50% - 9px)); }
-}
-.hero-card {
+.hero2-strip:hover { flex-grow: 1.6; }
+.hero2-strip img {
   width: 100%;
-  aspect-ratio: 3 / 4;
+  height: 100%;
   object-fit: cover;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  transform: scale(1.06);
+  transition: transform 1.2s var(--ease-out-expo), filter 0.6s;
+  filter: saturate(1.05) brightness(0.92);
 }
-.hero-shade {
+.hero2-strip:hover img { transform: scale(1.12); filter: saturate(1.15) brightness(1); }
+/* Luz propia en el borde superior y los costados (como los paneles de la referencia) */
+.hero2-strip::before {
+  content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, var(--bg) 0%, rgb(7 6 15 / 0.92) 30%, rgb(7 6 15 / 0.35) 62%, rgb(7 6 15 / 0.1) 100%),
-    linear-gradient(0deg, var(--bg) 0%, transparent 32%),
-    linear-gradient(180deg, rgb(7 6 15 / 0.75) 0%, transparent 16%),
-    radial-gradient(60% 50% at 75% 20%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+    radial-gradient(120% 40% at 50% 0%, color-mix(in srgb, var(--glow) 55%, transparent), transparent 70%),
+    linear-gradient(90deg, color-mix(in srgb, var(--glow) 45%, transparent) 0, transparent 8%, transparent 92%, color-mix(in srgb, var(--glow) 45%, transparent) 100%);
+  mix-blend-mode: screen;
+  opacity: 0.75;
 }
-.hero-copy {
-  position: relative;
+.hero2-strip::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 45%;
+  z-index: 1;
+  background: linear-gradient(to top, var(--bg), transparent);
+}
+.hero2-strip-label {
+  position: absolute;
+  left: 50%;
+  bottom: 2.25rem;
   z-index: 2;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 2.5rem;
-  padding-bottom: max(3.5rem, 9vh);
-  transform: translateY(calc(var(--p, 0) * -28%));
-  opacity: calc(1 - var(--p, 0) * 1.7);
+  translate: -50% 8px;
+  opacity: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.6);
+  transition: opacity 0.4s, translate 0.5s var(--ease-out-expo);
 }
-.hero-sub {
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
+.hero2-strip:hover .hero2-strip-label { opacity: 1; translate: -50% 0; }
+
+/* Difuminado: el texto queda sobre fondo limpio a la izquierda y abajo */
+.hero2-fade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--bg) 0%, var(--bg) 22%, color-mix(in srgb, var(--bg) 82%, transparent) 38%, color-mix(in srgb, var(--bg) 20%, transparent) 58%, transparent 70%),
+    linear-gradient(0deg, var(--bg) 0%, transparent 28%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent) 0%, transparent 18%);
+}
+.hero2::after {
+  /* Resplandor de marca detrás del titular */
+  content: '';
+  position: absolute;
+  left: -10%;
+  top: 18%;
+  width: 55%;
+  height: 60%;
+  z-index: -1;
+  pointer-events: none;
+  /* Degradado ya suave: sin filter: blur (capa cara sin cambio visible) */
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 7%, transparent) 55%, transparent);
+}
+
+.hero2-copy {
+  width: 100%;
+  padding-top: 6rem;
+  padding-bottom: 6rem;
+}
+.hero2-copy > * {
   max-width: 34rem;
-  color: var(--muted);
-  font-size: 1.125rem;
-  line-height: 1.6;
-  animation: fade-up 1s var(--ease-out-expo) 0.75s both;
+  animation: hero2-up 1s var(--ease-out-expo) both;
+  animation-delay: calc(0.35s + var(--d) * 0.12s);
 }
-@media (min-width: 1024px) {
-  .hero-sub {
-    max-width: none;
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-  .hero-sub p { max-width: 32rem; }
+
+.hero2-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  margin-bottom: 2.25rem;
 }
-@media (max-width: 767px) {
-  .hero-wall {
-    right: -70%;
-    width: 46rem;
-    top: -20%;
-  }
-  .hero-shade {
+.hero2-arc {
+  position: absolute;
+  left: 2.6rem;
+  right: -1.1rem;
+  top: -1.1rem;
+  height: 2.8rem;
+  border-top: 3px solid #9ad7ff;
+  border-radius: 50% / 100% 100% 0 0;
+  -webkit-mask: linear-gradient(90deg, transparent 5%, #000 45%);
+  mask: linear-gradient(90deg, transparent 5%, #000 45%);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 90%, transparent));
+}
+
+.hero2-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 3.6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.hero2-cta { margin-top: 2.25rem; }
+.btn-block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 19rem);
+  height: 3.25rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 14px 40px -14px var(--accent);
+  transition: transform 0.3s var(--ease-out-expo), filter 0.2s, box-shadow 0.3s;
+}
+.btn-block:hover { transform: translateY(-2px); filter: brightness(1.12); box-shadow: 0 20px 50px -12px var(--accent); }
+.btn-block:active { transform: translateY(0) scale(0.98); }
+
+.hero2-copy > .hero2-kinds { max-width: 44rem; }
+.hero2-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-top: 2.75rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.hero2-kinds .plus { color: var(--muted); font-weight: 400; font-size: 1.3rem; line-height: 1; }
+
+
+@keyframes hero2-in {
+  from { opacity: 0; transform: scale(1.04); }
+}
+@keyframes hero2-strip-in {
+  from { opacity: 0; transform: translateY(14%); }
+}
+@keyframes hero2-up {
+  from { opacity: 0; transform: translateY(22px); }
+}
+
+/* Celular y tablet: las franjas arriba, el texto abajo */
+@media (max-width: 1023px) {
+  .hero2 { align-items: flex-end; }
+  .hero2-backdrop { inset: 0 0 35% 0; }
+  .hero2-strips { width: 100%; height: 58%; }
+  .hero2-fade {
     background:
-      linear-gradient(0deg, var(--bg) 0%, rgb(7 6 15 / 0.9) 45%, rgb(7 6 15 / 0.3) 75%, rgb(7 6 15 / 0.2) 100%),
-      radial-gradient(70% 40% at 70% 15%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 70%);
+      linear-gradient(0deg, var(--bg) 0%, var(--bg) 40%, color-mix(in srgb, var(--bg) 60%, transparent) 55%, transparent 75%),
+      linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent) 0%, transparent 18%);
   }
-}
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(24px); }
+  .hero2-copy { padding-top: 0; padding-bottom: 5.5rem; }
+  .hero2-logo { margin-bottom: 1.25rem; }
+  .hero2-strip-label { display: none; }
+  .hero2-strip:hover { flex-grow: 1; }
 }
 
 /* ---------- Marquesina ---------- */
@@ -247,9 +415,12 @@
   animation-direction: reverse;
   animation-duration: 85s;
 }
-.marquee:hover .marquee-track {
+.marquee:hover .marquee-track,
+/* Fuera de pantalla (appReveal marca data-in="false") la marquesina no anima */
+.marquee-stack[data-in='false'] .marquee-track {
   animation-play-state: paused;
 }
+.marquee-track { will-change: transform; }
 @keyframes marquee {
   to { transform: translateX(calc(-50% - 8px)); }
 }
@@ -412,8 +583,8 @@
   width: 60%;
   height: 30%;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 60%, transparent), rgb(61 139 255 / 0.2) 50%, transparent 70%);
-  filter: blur(50px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 45%, transparent), rgb(61 139 255 / 0.14) 45%, transparent 100%);
+  transform: scale(1.5);
 }
 .screen {
   position: absolute;
@@ -474,11 +645,23 @@
   background: #121022;
   transform-origin: 50% 100%;
   transform: rotateX(calc((1 - var(--p, 1)) * 46deg)) scale(calc(0.84 + var(--p, 1) * 0.16));
+  /* Sombra fija; el brillo azul que crece con el scroll es un ::after que solo cambia de opacidad */
+  position: relative;
   box-shadow:
     0 0 0 1px var(--line),
     inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 60px 140px -40px rgb(61 139 255 / calc(0.15 + var(--p, 1) * 0.4));
+    0 60px 140px -40px rgb(61 139 255 / 0.15);
   will-change: transform;
+}
+.monitor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 60px 140px -40px rgb(61 139 255 / 0.4);
+  opacity: var(--p, 1);
 }
 .monitor-screen {
   aspect-ratio: 16 / 9;
@@ -509,7 +692,7 @@
   animation: fresh 1s var(--ease-out-expo) both;
 }
 @keyframes fresh {
-  from { opacity: 0; transform: scale(1.25); filter: blur(8px) brightness(2); }
+  from { opacity: 0; transform: scale(1.18); }
 }
 .wall-qr {
   grid-column: 5;
@@ -619,63 +802,6 @@
   100% { transform: translateY(8px) rotate(-2.5deg); }
 }
 
-/* ---------- Videos en abanico ---------- */
-.fan {
-  position: relative;
-  height: 33rem;
-  display: grid;
-  place-items: center;
-  --gap: 190px;
-  --card: 230px;
-}
-@media (max-width: 767px) {
-  .fan { height: 25rem; --gap: 105px; --card: 160px; }
-}
-.fan-card {
-  position: absolute;
-  width: var(--card);
-  aspect-ratio: 9 / 16;
-  border-radius: 24px;
-  overflow: hidden;
-  z-index: calc(2 - var(--i) * var(--i));
-  opacity: 0;
-  transform: translateY(60px) scale(0.9);
-  transition:
-    transform 1.2s var(--ease-out-expo),
-    opacity 0.6s,
-    translate 0.5s var(--ease-out-expo);
-  transition-delay: calc((var(--i) + 1) * 90ms);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 80px -20px rgb(0 0 0 / 0.85);
-}
-.fan[data-in='true'] .fan-card {
-  opacity: 1;
-  transform:
-    translateX(calc(var(--i) * var(--gap)))
-    translateY(calc(var(--i) * var(--i) * 28px))
-    rotate(calc(var(--i) * 11deg));
-}
-.fan-card:hover {
-  translate: 0 -14px;
-  transition-delay: 0ms;
-}
-.fan-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.fan-play {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  color: #0b0a17;
-  background: rgb(255 255 255 / 0.92);
-}
-
 /* ---------- Paneles inclinados ---------- */
 .panels {
   display: flex;
@@ -687,6 +813,8 @@
   position: relative;
   flex: 1;
   min-width: 0;
+  /* El ensanche al pasar el mouse no recalcula el resto de la página */
+  contain: layout paint;
   border-radius: 22px;
   overflow: hidden;
   transform: skewX(-7deg);
@@ -766,40 +894,74 @@
   .panel-copy p { opacity: 1; transform: none; }
 }
 
-/* ---------- Funciones con luz bajo el cursor ---------- */
-.spot-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1px;
-  padding: 1px;
-  border-radius: 24px;
-  overflow: hidden;
+/* ---------- Rendimiento: secciones fuera de pantalla ---------- */
+/* El navegador no pinta ni anima estas secciones hasta que se acercan a la pantalla.
+   `auto` recuerda el alto real después de la primera vez (los saltos de ancla no se desfasan). */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* ---------- Pie ---------- */
+.site-footer {
+  position: relative;
+  border-top: 1px solid var(--line);
   background:
-    radial-gradient(420px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--accent) 80%, transparent), transparent 60%),
-    var(--line);
+    radial-gradient(60% 120% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    var(--bg);
 }
-@media (min-width: 640px) {
-  .spot-grid { grid-template-columns: repeat(2, 1fr); }
+.footer-h {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 1rem;
 }
-@media (min-width: 1024px) {
-  .spot-grid { grid-template-columns: repeat(3, 1fr); }
-}
-.spot-cell {
+.footer-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 2rem;
-  background: var(--bg-2);
-}
-.spot-cell h3 {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 700;
-  margin-top: 0.5rem;
-}
-.spot-cell p {
+  gap: 0.7rem;
   color: var(--muted);
-  line-height: 1.55;
+}
+.footer-list a,
+.footer-top {
+  position: relative;
+  width: fit-content;
+  transition: color 0.2s;
+}
+.footer-legal {
+  display: flex;
+  gap: 1.25rem;
+}
+.footer-legal a { transition: color 0.2s; }
+.footer-legal a:hover { color: var(--text); }
+.footer-legal a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.footer-list a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out-expo);
+}
+.footer-list a:hover { color: var(--text); }
+.footer-list a:hover::after { transform: scaleX(1); }
+.footer-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.footer-top:hover { color: var(--text); }
+.footer-top app-icon { transition: transform 0.3s var(--ease-out-expo); }
+.footer-top:hover app-icon { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .footer-list a::after, .footer-top app-icon { transition: none; }
 }
 
 /* ---------- Contacto ---------- */
@@ -815,9 +977,9 @@
   width: min(64rem, 120vw);
   height: 32rem;
   translate: -50% -50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 42%, transparent), rgb(61 139 255 / 0.14) 55%, transparent 100%);
-  filter: blur(30px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 40%, transparent), rgb(61 139 255 / 0.13) 55%, transparent 100%);
   animation: orb 14s ease-in-out infinite alternate;
+  will-change: transform;
 }
 @keyframes orb {
   to { transform: scale(1.15) translateX(4%); }
@@ -831,9 +993,10 @@
 /* ---------- Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {
   .headline .line > span,
-  .hero-stage,
-  .hero-sub,
-  .hero-col,
+  .hero2-backdrop,
+  .hero2-backdrop img,
+  .hero2-strip,
+  .hero2-copy > *,
   .marquee-track,
   .cta-orb,
   .screen.is-active *,
@@ -843,8 +1006,6 @@
   }
   .print-paper { transform: none; }
   .carousel { transform: rotateX(-10deg); }
-  .hero-wall { transform: rotateX(30deg) rotateY(-16deg) rotateZ(16deg); opacity: 1; }
-  .hero-copy { transform: none; opacity: 1; }
-  .fan-card { opacity: 1; transition: none; transform: translateX(calc(var(--i) * var(--gap))) rotate(calc(var(--i) * 11deg)); }
+  .hero2-strip, .hero2-strip img, .hero2-backdrop img, .hero2-strips { transition: none; }
   .panel, .panel img, .panel-copy p, .screen { transition: none; }
 }

@@ -1,8 +1,8 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
+import { Component, DestroyRef, HostListener, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { form, FormField, submit, required, maxLength } from '@angular/forms/signals';
-import { HlmButtonDirective } from '../../shared/ui/button/hlm-button.directive';
 import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 import { DrawerComponent } from '../../shared/ui/drawer/drawer.component';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog.component';
@@ -17,8 +17,7 @@ import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PrintPhotoItem, PrintQueueModalComponent } from './print-queue-modal.component';
 import { EventQrModalComponent } from './event-qr-modal.component';
 import { EventReportModalComponent } from './event-report-modal.component';
-import { ClickOutsideDirective } from '../../shared/directives/click-outside.directive';
-import { EventsService, EventItemResponseDto, CreateEventDto, UpdateEventDto } from './services/events.service';
+import { EventsService, EventItemResponseDto, CreateEventDto, UpdateEventDto, EventStatus } from './services/events.service';
 import { UsersService, AdminUserResponseDto } from '../users/services/users.service';
 import { PreferencesService } from '../../shared/services/preferences.service';
 import { PrintsService } from '../prints/services/prints.service';
@@ -26,12 +25,32 @@ import { FramesService, FrameItemDto, FrameOrientation } from '../../core/servic
 import { CloudinaryService } from '../../core/services/cloudinary.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { AuthService } from '../../entities/session/auth.service';
+import { FrameIssue, checkFrameFile } from '../../shared/models/frame-check';
+import { PhoneInputComponent } from '../../shared/ui/phone-input/phone-input.component';
+import { PrintPreviewComponent } from './print-preview.component';
+import { loadPhases } from '../../shared/utils/load-phases';
+
+/** Medidas recomendadas para la marca del evento (portada 16:9, logo cuadrado). */
+const BRAND_IMAGE_SPECS = {
+  cover: { w: 1920, h: 1080, label: '1920 × 1080 px (16:9)' },
+  logo: { w: 512, h: 512, label: '512 × 512 px (1:1)' },
+} as const;
+
+/** Estado del evento en palabras y con su color (solo Activo lleva color de estado). */
+export const EVENT_STATUS_UI: Record<string, { label: string; dot: string; chip: string }> = {
+  DRAFT: { label: 'Borrador', dot: 'bg-muted-foreground/60', chip: 'bg-muted text-muted-foreground border-border' },
+  ACTIVE: { label: 'Activo', dot: 'bg-emerald-500 animate-pulse', chip: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+  FINISHED: { label: 'Finalizado', dot: 'bg-slate-400', chip: 'bg-muted text-muted-foreground border-border' },
+  EXPIRED: { label: 'Vencido', dot: 'bg-slate-500', chip: 'bg-muted text-muted-foreground/80 border-border' },
+};
 
 export interface DisplayEventFrame {
   id: string;
   name: string;
   previewUrl: string;
   orientation: FrameOrientation;
+  /** Tira de fotos: cuántas fotos lleva (null = marco de una foto) */
+  stripSlots?: number | null;
   isCustom?: boolean;
 }
 
@@ -39,16 +58,16 @@ export interface DisplayEventFrame {
   selector: 'app-events-page',
   standalone: true,
   imports: [
+    RouterLink,
+    RoleLabelPipe,
     EmptyStateComponent,
     FormField,
-    HlmButtonDirective,
     HlmInputDirective,
     DrawerComponent,
     ConfirmDialogComponent,
     PrintQueueModalComponent,
     EventQrModalComponent,
     EventReportModalComponent,
-    ClickOutsideDirective,
     PageHeaderComponent,
     KpiCardComponent,
     SearchInputComponent,
@@ -56,6 +75,8 @@ export interface DisplayEventFrame {
     TablePaginationComponent,
     ErrorBoundaryComponent,
     IconComponent,
+    PhoneInputComponent,
+    PrintPreviewComponent,
     DatePipe
   ],
   templateUrl: './events.page.html',
@@ -70,11 +91,13 @@ export class EventsPage implements OnInit {
   protected readonly _auth = inject(AuthService);
   private readonly _toastService = inject(ToastService);
   private readonly _router = inject(Router);
+  private readonly _route = inject(ActivatedRoute);
   private readonly _preferencesService = inject(PreferencesService);
 
   private readonly initialPref = this._preferencesService.getPageFilter('events');
 
   protected readonly isLoading = signal(true);
+  protected readonly phase = loadPhases(this.isLoading);
   protected readonly hasError = signal(false);
   protected readonly isSubmitting = signal(false);
   protected readonly isUploadingMedia = signal(false);
@@ -105,8 +128,27 @@ export class EventsPage implements OnInit {
 
   protected readonly isSuperAdmin = computed(() => this._auth.isSuperAdmin());
 
+  protected readonly statusUi = (status: string | null | undefined) => EVENT_STATUS_UI[status ?? ''] ?? EVENT_STATUS_UI['DRAFT'];
+  protected readonly brandSpecs = BRAND_IMAGE_SPECS;
+  /** Último marco rechazado: queda a la vista con el motivo y las medidas (no solo un toast). */
+  protected readonly frameRejection = signal<{ fileName: string; width: number; height: number; errors: FrameIssue[] } | null>(null);
+  /** Avisos (no bloquean) cuando la portada o el logo no tienen la proporción recomendada. */
+  protected readonly coverHint = signal<string | null>(null);
+  protected readonly logoHint = signal<string | null>(null);
+  /** El invitado solo ve "Tira de fotos" si el evento tiene al menos un marco de tira. */
+  protected readonly hasStripFrame = computed(() => this.eventFramesList().some((f) => !!f.stripSlots));
+  /** Marcos que usa la vista previa de la impresión, uno por orientación. */
+  protected readonly previewFrames = computed(() => {
+    const single = this.eventFramesList().filter((f) => !f.stripSlots);
+    return {
+      portrait: single.find((f) => f.orientation === 'PORTRAIT')?.previewUrl ?? null,
+      landscape: single.find((f) => f.orientation === 'LANDSCAPE')?.previewUrl ?? null,
+    };
+  });
+
   protected readonly eventModel = signal({
     adminId: '',
+    status: 'DRAFT' as EventStatus,
     name: '',
     description: '',
     hostName: '',
@@ -123,11 +165,11 @@ export class EventsPage implements OnInit {
     maxPrintsPerGuest: 1,
     galleryRetentionDays: 7,
     moderationEnabled: false,
+    stripsEnabled: false,
     printCaption: '',
     captionColor: '#FFFFFF',
     captionPosition: 'BOTTOM' as 'TOP' | 'BOTTOM',
     backgroundImage: '',
-    videoEffect: 'NONE' as 'NONE' | 'SLOWMO' | 'BOOMERANG',
   });
 
   protected readonly eventForm = form(this.eventModel, (s) => {
@@ -171,15 +213,16 @@ export class EventsPage implements OnInit {
         this.eventsList.set(data);
         this.isLoading.set(false);
         this.hasError.set(false);
+        this.openEditFromQuery(data);
         if (notify) {
-          this._toastService.info('Sincronización Completa', 'Lista de eventos actualizada desde la base de datos');
+          this._toastService.info('Eventos actualizados', 'Ya ves los datos más recientes.');
         }
       },
       error: () => {
         this.isLoading.set(false);
         this.hasError.set(true);
         if (notify) {
-          this._toastService.error('Error de Sincronización', 'No se pudieron recuperar los eventos');
+          this._toastService.error('No se pudo actualizar', 'Revisa tu conexión e inténtalo de nuevo.');
         }
       },
     });
@@ -241,13 +284,68 @@ export class EventsPage implements OnInit {
     this._preferencesService.savePageFilter('events', { searchQuery: '', statusFilter: 'ALL' });
   }
 
+  /**
+   * Menú "Más opciones": uno solo, con posición fija junto al botón que lo abrió
+   * (debajo, o arriba si no entra), para que no tape ni lo recorte su tarjeta o la tabla.
+   */
+  protected readonly menuPos = signal<{ top: number; left: number } | null>(null);
+  protected readonly menuEvent = computed(() => {
+    const id = this.activeRowMenuId();
+    return id ? this.eventsList().find((e) => e.id === id) ?? null : null;
+  });
+  private static readonly MENU_W = 208;
+  private static readonly MENU_H = 330;
+
   toggleRowMenu(id: string, event?: Event): void {
     event?.stopPropagation();
-    this.activeRowMenuId.update((curr) => (curr === id ? null : id));
+    if (this.activeRowMenuId() === id) {
+      this.closeRowMenu();
+      return;
+    }
+    const btn = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    if (btn) {
+      const gap = 6;
+      // En la tabla el menú lleva dos opciones más (muro e impresión).
+      const menuH = this.viewMode() === 'table' ? EventsPage.MENU_H : EventsPage.MENU_H - 64;
+      const below = btn.bottom + gap + menuH <= window.innerHeight;
+      const top = below ? btn.bottom + gap : Math.max(8, btn.top - gap - menuH);
+      const left = Math.min(Math.max(8, btn.right - EventsPage.MENU_W), window.innerWidth - EventsPage.MENU_W - 8);
+      this.menuPos.set({ top, left });
+    }
+    this.activeRowMenuId.set(id);
   }
 
   closeRowMenu(): void {
     this.activeRowMenuId.set(null);
+    this.menuPos.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  @HostListener('window:resize')
+  protected onMenuDismiss(): void {
+    if (this.activeRowMenuId()) this.closeRowMenu();
+  }
+
+  /** Al desplazar cualquier contenedor el botón se mueve: el menú se cierra (como los menús del sistema). */
+  private readonly _menuScrollListener = (() => {
+    const handler = (e: Event) => this.onMenuScroll(e);
+    document.addEventListener('scroll', handler, true);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('scroll', handler, true));
+    return handler;
+  })();
+
+  private onMenuScroll(e: Event): void {
+    if (!this.activeRowMenuId()) return;
+    const target = e.target as Node | null;
+    if (target instanceof Element && target.closest('[data-row-menu]')) return;
+    this.closeRowMenu();
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onMenuOutsideClick(e: MouseEvent): void {
+    if (!this.activeRowMenuId()) return;
+    if ((e.target as Element | null)?.closest?.('[data-row-menu]')) return;
+    this.closeRowMenu();
   }
 
   goToPrintQueue(ev?: EventItemResponseDto): void {
@@ -328,49 +426,66 @@ export class EventsPage implements OnInit {
     return new Date().toISOString().substring(0, 10);
   }
 
-  onFrameFileSelected(event: Event): void {
+  async onFrameFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const img = new Image();
-      const objectUrl = URL.createObjectURL(file);
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
 
-      img.onload = () => {
-        const orientation = this._framesService.detectOrientation(img.naturalWidth, img.naturalHeight);
-        URL.revokeObjectURL(objectUrl);
-
-        this.isUploadingMedia.set(true);
-        this._toastService.info('Subiendo Marco', `Procesando "${file.name}" en Cloudinary CDN...`);
-
-        this._framesService.createFrame({
-          name: file.name.replace(/\.[^/.]+$/, ''),
-          fileOrBase64: file,
-          orientation,
-          active: true,
-        }).subscribe({
-          next: (createdFrame) => {
-            this.isUploadingMedia.set(false);
-            const newDisplayFrame: DisplayEventFrame = {
-              id: createdFrame.id,
-              name: createdFrame.name,
-              previewUrl: createdFrame.previewImage,
-              orientation: createdFrame.orientation,
-              isCustom: true,
-            };
-            this.eventFramesList.update((frames) => [newDisplayFrame, ...frames]);
-            this.globalFramesList.update((gf) => [createdFrame, ...gf]);
-            this._toastService.success('Marco Subido', `Marco ${orientation} agregado exitosamente.`);
-          },
-          error: (err) => {
-            this.isUploadingMedia.set(false);
-            const msg = err?.message || 'No se pudo subir el marco';
-            this._toastService.error('Error de Subida', msg);
-          },
-        });
-      };
-
-      img.src = objectUrl;
+    // Misma validación que la pestaña "Marcos" del evento (formato, tamaño, transparencia, ventanas)
+    const check = await checkFrameFile(file);
+    if (check.errors.length || !check.kind) {
+      this.frameRejection.set({
+        fileName: file.name,
+        width: check.width,
+        height: check.height,
+        errors: check.errors.length ? check.errors : [{ text: 'No reconocimos el formato del marco.', guide: 'formatos' }],
+      });
+      this._toastService.error('El marco no se subió', 'Mira el motivo en el recuadro rojo.');
+      return;
     }
+    this.frameRejection.set(null);
+    if (check.warnings.length) {
+      this._toastService.info('Revisa el marco', check.warnings[0].text);
+    }
+    const kind = check.kind;
+    const isStrip = kind === 'STRIP';
+
+    this.isUploadingMedia.set(true);
+    this._toastService.info('Subiendo marco', `Procesando "${file.name}"…`);
+
+    this._framesService
+      .createFrame({
+        name: file.name.replace(/.[^/.]+$/, ''),
+        fileOrBase64: file,
+        orientation: kind === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT',
+        layout: isStrip ? 'STRIP' : 'SINGLE',
+        slots: isStrip ? check.slots : null,
+        active: true,
+      })
+      .subscribe({
+        next: (createdFrame) => {
+          this.isUploadingMedia.set(false);
+          const newDisplayFrame: DisplayEventFrame = {
+            id: createdFrame.id,
+            name: createdFrame.name,
+            previewUrl: createdFrame.previewImage,
+            orientation: createdFrame.orientation,
+            stripSlots: createdFrame.slots?.length ?? null,
+            isCustom: true,
+          };
+          this.eventFramesList.update((frames) => [newDisplayFrame, ...frames]);
+          this.globalFramesList.update((gf) => [createdFrame, ...gf]);
+          this._toastService.success(
+            'Marco subido',
+            isStrip ? `Tira de ${check.slots.length} fotos lista para el evento.` : 'Marco agregado al evento.'
+          );
+        },
+        error: (err) => {
+          this.isUploadingMedia.set(false);
+          this._toastService.error('Error de Subida', err?.message || 'No se pudo subir el marco');
+        },
+      });
   }
 
   addGlobalFrameToEvent(frame: FrameItemDto): void {
@@ -384,6 +499,7 @@ export class EventsPage implements OnInit {
       name: frame.name,
       previewUrl: frame.previewImage,
       orientation: frame.orientation,
+      stripSlots: frame.slots?.length ?? null,
     };
     this.eventFramesList.update((frames) => [...frames, displayFrame]);
     this._toastService.success('Marco Añadido', `"${frame.name}" asociado al evento.`);
@@ -398,6 +514,7 @@ export class EventsPage implements OnInit {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       const file = input.files[0];
+      void this.ratioHint(file, 'cover').then((h) => this.coverHint.set(h));
       this.isUploadingMedia.set(true);
       this._toastService.info('Subiendo Portada', 'Optimizando en Cloudinary CDN...');
 
@@ -438,10 +555,32 @@ export class EventsPage implements OnInit {
     this.eventModel.update((m) => ({ ...m, backgroundImage: '' }));
   }
 
+
+  /** Compara la imagen con la medida recomendada; devuelve un aviso (no bloquea) o null. */
+  private async ratioHint(file: File, kind: 'cover' | 'logo'): Promise<string | null> {
+    try {
+      const img = await createImageBitmap(file);
+      const { width, height } = img;
+      img.close();
+      const spec = BRAND_IMAGE_SPECS[kind];
+      const target = spec.w / spec.h;
+      const off = Math.abs(width / height - target) / target;
+      const small = width < spec.w / 2 || height < spec.h / 2;
+      if (off <= 0.1 && !small) return null;
+      const what = kind === 'cover' ? 'La portada' : 'El logo';
+      return off > 0.1
+        ? `${what} mide ${width} × ${height} px: se verá recortada. Lo ideal es ${spec.label}.`
+        : `${what} mide ${width} × ${height} px: puede verse borrosa. Lo ideal es ${spec.label}.`;
+    } catch {
+      return null;
+    }
+  }
+
   onLogoUrlSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       const file = input.files[0];
+      void this.ratioHint(file, 'logo').then((h) => this.logoHint.set(h));
       this.isUploadingMedia.set(true);
       this._toastService.info('Subiendo Logo', 'Optimizando en Cloudinary CDN...');
 
@@ -506,19 +645,27 @@ export class EventsPage implements OnInit {
     const diffDays = Math.ceil((expireTime - Date.now()) / (24 * 60 * 60 * 1000));
 
     if (diffDays <= 0 || ev.status === 'EXPIRED') {
-      return { days: 0, status: 'expired', label: '🔴 Expirado' };
+      return { days: 0, status: 'expired', label: 'Expirado' };
     }
     if (diffDays <= 2) {
-      return { days: diffDays, status: 'warning', label: `⚠️ Expira en ${diffDays}d` };
+      return { days: diffDays, status: 'warning', label: `Expira en ${diffDays}d` };
     }
-    return { days: diffDays, status: 'ok', label: `⏳ ${diffDays} días de vigencia` };
+    return { days: diffDays, status: 'ok', label: `${diffDays} días de vigencia` };
+  }
+
+  private resetDrawerNotices(): void {
+    this.frameRejection.set(null);
+    this.coverHint.set(null);
+    this.logoHint.set(null);
   }
 
   openCreateDrawer(): void {
     this.activeDrawerTab.set('general');
+    this.resetDrawerNotices();
     this.eventFramesList.set([]);
     const firstAdminId = this.usersList().length > 0 ? this.usersList()[0].id : '';
     this.eventModel.set({
+      status: 'DRAFT',
       adminId: firstAdminId,
       name: '',
       description: '',
@@ -536,11 +683,11 @@ export class EventsPage implements OnInit {
       maxPrintsPerGuest: 1,
       galleryRetentionDays: 7,
       moderationEnabled: false,
+      stripsEnabled: false,
       printCaption: '',
       captionColor: '#FFFFFF',
       captionPosition: 'BOTTOM' as 'TOP' | 'BOTTOM',
       backgroundImage: '',
-      videoEffect: 'NONE' as 'NONE' | 'SLOWMO' | 'BOOMERANG',
     });
     this.drawerMode.set('create');
     this.isFormDrawerOpen.set(true);
@@ -553,10 +700,20 @@ export class EventsPage implements OnInit {
     this.isFormDrawerOpen.set(true);
   }
 
+  /** /dashboard/events?edit=<id> (desde la página del evento) abre el panel de edición. */
+  private openEditFromQuery(list: EventItemResponseDto[]): void {
+    const id = this._route.snapshot.queryParamMap.get('edit');
+    if (!id) return;
+    const ev = list.find((e) => e.id === id);
+    this._router.navigate([], { queryParams: { edit: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (ev) this.openEditDrawer(ev);
+  }
+
   openEditDrawer(ev: EventItemResponseDto): void {
     this.selectedEvent.set(ev);
     this.activeRowMenuId.set(null);
     this.activeDrawerTab.set('general');
+    this.resetDrawerNotices();
 
     this._framesService.findByEvent(ev.id).subscribe({
       next: (frames) => {
@@ -565,6 +722,7 @@ export class EventsPage implements OnInit {
           name: f.name,
           previewUrl: f.previewImage,
           orientation: f.orientation,
+          stripSlots: f.slots?.length ?? null,
         }));
         this.eventFramesList.set(mapped);
       },
@@ -575,6 +733,7 @@ export class EventsPage implements OnInit {
 
     this.eventModel.set({
       adminId: ev.adminId || '',
+      status: ev.status,
       name: ev.name || ev.title,
       description: ev.description || '',
       hostName: ev.hostName,
@@ -591,11 +750,11 @@ export class EventsPage implements OnInit {
       maxPrintsPerGuest: ev.maxPrintsPerGuest || 1,
       galleryRetentionDays: ev.galleryRetentionDays || 7,
       moderationEnabled: ev.moderationEnabled === true,
+      stripsEnabled: ev.stripsEnabled === true,
       printCaption: ev.printCaption || '',
       captionColor: ev.captionColor || '#FFFFFF',
       captionPosition: ev.captionPosition === 'TOP' ? 'TOP' : 'BOTTOM',
       backgroundImage: ev.backgroundImage || '',
-      videoEffect: ev.videoEffect || 'NONE',
     });
     this.drawerMode.set('edit');
     this.isFormDrawerOpen.set(true);
@@ -643,11 +802,12 @@ export class EventsPage implements OnInit {
           maxPrintsPerGuest: Number(formVal.maxPrintsPerGuest),
           galleryRetentionDays: Number(formVal.galleryRetentionDays),
           moderationEnabled: formVal.moderationEnabled === true,
+          stripsEnabled: formVal.stripsEnabled === true,
           printCaption: formVal.printCaption?.trim() || null,
           captionColor: formVal.captionColor,
           captionPosition: formVal.captionPosition,
           backgroundImage: formVal.backgroundImage || null,
-          videoEffect: formVal.videoEffect,
+          status: formVal.status,
         };
 
         if (formVal.adminId) payload.adminId = formVal.adminId;
@@ -663,7 +823,7 @@ export class EventsPage implements OnInit {
           next: (newEv) => {
             // Asignar marcos en Supabase
             if (frameIds.length > 0) {
-              this._framesService.assignFramesToEvent(newEv.id, frameIds).subscribe();
+              if (this.isSuperAdmin()) this._framesService.assignFramesToEvent(newEv.id, frameIds).subscribe();
             }
 
             this.isSubmitting.set(false);
@@ -691,13 +851,17 @@ export class EventsPage implements OnInit {
           maxPrintsPerGuest: Number(formVal.maxPrintsPerGuest),
           galleryRetentionDays: Number(formVal.galleryRetentionDays),
           moderationEnabled: formVal.moderationEnabled === true,
+          stripsEnabled: formVal.stripsEnabled === true,
           printCaption: formVal.printCaption?.trim() || null,
           captionColor: formVal.captionColor,
           captionPosition: formVal.captionPosition,
           backgroundImage: formVal.backgroundImage || null,
-          videoEffect: formVal.videoEffect,
         };
 
+        // Un evento vencido no se reactiva (sus fotos ya se purgaron).
+        if (formVal.status !== this.selectedEvent()?.status && this.selectedEvent()?.status !== 'EXPIRED') {
+          payload.status = formVal.status;
+        }
         if (formVal.adminId) payload.adminId = formVal.adminId;
         if (formVal.description?.trim()) payload.description = formVal.description.trim();
         if (formVal.hostPhone?.trim()) payload.hostPhone = formVal.hostPhone.trim();
@@ -710,7 +874,8 @@ export class EventsPage implements OnInit {
         this._eventsService.update(targetId, payload).subscribe({
           next: (updatedEv) => {
             // Sincronizar marcos en Supabase
-            this._framesService.assignFramesToEvent(targetId, frameIds).subscribe();
+            // Solo el dueño asigna marcos (la base de datos también lo exige)
+            if (this.isSuperAdmin()) this._framesService.assignFramesToEvent(targetId, frameIds).subscribe();
 
             this.isSubmitting.set(false);
             this.eventsList.update((list) =>

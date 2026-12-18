@@ -1,12 +1,14 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BrandingService } from '../../core/services/branding.service';
+import { ThemeService } from '../../shared/services/theme.service';
+import { AuthService } from '../../entities/session/auth.service';
 import { MotionService } from '../../shared/motion/motion.service';
 import { PointerTiltDirective } from '../../shared/motion/pointer-tilt.directive';
 import { RevealDirective } from '../../shared/motion/reveal.directive';
 import { ScrollProgressDirective } from '../../shared/motion/scroll-progress.directive';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
-import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
 
 /** Foto de Unsplash recortada al tamaño pedido. */
 const u = (id: string, w: number, h: number) =>
@@ -54,14 +56,8 @@ const MIX = NEON.flatMap((id, i) => [id, PARTY[i], WEDDING[i]]);
 const pick = (start: number, n: number, step = 1) =>
   Array.from({ length: n }, (_, i) => MIX[(start + i * step) % MIX.length]);
 
-interface Feature {
-  icon: IconName;
-  title: string;
-  text: string;
-}
-
 /**
- * Página de venta del producto (/producto): oscura y cinematográfica,
+ * Página de venta del producto (ruta raíz `/`; /producto redirige aquí): oscura y cinematográfica,
  * con scroll suave (Lenis), parallax 3D ligado al scroll y al puntero,
  * y apariciones de entrada/salida. Usa la marca blanca para nombre y contacto.
  */
@@ -79,11 +75,23 @@ export class LandingPage {
   protected readonly instagramUrl = this._branding.instagramUrl;
   protected readonly year = new Date().getFullYear();
 
-  /** Muro 3D de la portada: 5 columnas que suben y bajan alternadas (la lista se repite para el bucle). */
-  protected readonly heroColumns = [0, 1, 2, 3, 4].map((c) => {
-    const imgs = pick(c * 6, 6).map((id) => u(id, 360, 480));
-    return { imgs: [...imgs, ...imgs], reverse: c % 2 === 1, duration: 46 + c * 7 };
-  });
+  private readonly _theme = inject(ThemeService);
+  protected readonly isLoggedIn = inject(AuthService).isAuthenticated;
+  /** La landing es negra por defecto; claro solo si la persona lo eligió (se guarda con el tema del panel). */
+  protected readonly landingTheme = computed<'light' | 'dark'>(() => (this._theme.preference() === 'light' ? 'light' : 'dark'));
+  protected toggleTheme(): void {
+    this._theme.setTheme(this.landingTheme() === 'light' ? 'darkroom' : 'light');
+  }
+
+  /** Portada estilo plataforma de streaming: una foto grande que se funde con el fondo y cuatro franjas verticales. */
+  protected readonly heroBackdrop = u(WEDDING[0], 1600, 1100);
+  protected readonly heroStrips = [
+    { src: u(NEON[4], 520, 1100), glow: '#ff4fd8', label: 'XV años' },
+    { src: u(WEDDING[8], 520, 1100), glow: '#ffb547', label: 'Bodas' },
+    { src: u(NEON[6], 520, 1100), glow: '#2ee6ff', label: 'Fiestas' },
+    { src: u(PARTY[4], 520, 1100), glow: '#7c8cff', label: 'Cumpleaños' },
+  ];
+  protected readonly heroKinds = ['Bodas', 'XV años', 'Cumpleaños', 'Empresas', 'Graduaciones'];
 
   /** Tres filas de marquesina en sentidos opuestos. */
   protected readonly marquee = [0, 1, 2].map((r) => {
@@ -98,7 +106,7 @@ export class LandingPage {
     { title: 'Escanean el QR de la mesa', text: 'Sin descargar nada. Escriben su nombre y su WhatsApp y ya están dentro del evento.' },
     { title: 'Se toman la foto con el marco', text: 'El marco del evento se elige solo, según la foto sea vertical u horizontal.' },
     { title: 'Aparece en la pantalla del salón', text: 'El muro se actualiza en segundos. Si activas la moderación, solo entra lo que apruebas.' },
-    { title: 'Sale impresa en 10x15', text: 'A 300 dpi, con el texto del evento y, si quieres, un fondo temático detrás de los invitados.' },
+    { title: 'Sale impresa al momento', text: 'Con el nombre del evento en la foto y, si quieres, un fondo especial detrás de los invitados.' },
     { title: 'Les llega un WhatsApp', text: 'Cuando la copia está lista, el invitado recibe un mensaje para pasar a retirarla.' },
   ];
   protected readonly activeStep = signal(0);
@@ -116,34 +124,42 @@ export class LandingPage {
   /** Muro en vivo: cada pocos segundos "llega" una foto nueva y empuja a las demás. */
   private readonly _wallIds = [PARTY[1], WEDDING[0], NEON[4], PARTY[6], WEDDING[3], NEON[8], PARTY[2], WEDDING[6]];
   private readonly _wallOffset = signal(0);
+  /** Una sola URL por foto (sirve para la ficha grande y las chicas): se descarga una vez y queda en caché. */
+  private readonly _wallSrc = (id: string) => u(id, 600, 600);
+  private _wallIdAt(i: number, off: number): string {
+    const n = this._wallIds.length;
+    return this._wallIds[(((i - off) % n) + n) % n];
+  }
   protected readonly wall = computed(() => {
-    const ids = this._wallIds;
-    const n = ids.length;
     const off = this._wallOffset();
     return Array.from({ length: 5 }, (_, i) => {
-      const id = ids[(((i - off) % n) + n) % n];
-      return { key: id + off, src: u(id, i === 0 ? 800 : 400, i === 0 ? 800 : 400), fresh: i === 0 && off > 0 };
+      const id = this._wallIdAt(i, off);
+      return { key: id + off, src: this._wallSrc(id), fresh: i === 0 && off > 0 };
     });
   });
+  /** El muro rota solo mientras se ve en pantalla y la pestaña está visible. */
+  private readonly _wallScene = viewChild<ElementRef<HTMLElement>>('wallScene');
+  private _wallVisible = false;
+
+  /** Precarga y decodifica la foto que entra antes de mostrarla (sin tirón al aparecer). */
+  private async rotateWall(): Promise<void> {
+    if (!this._wallVisible || document.visibilityState !== 'visible') return;
+    const next = this._wallOffset() + 1;
+    const img = new Image();
+    img.src = this._wallSrc(this._wallIdAt(0, next));
+    await img.decode().catch(() => undefined);
+    this._wallOffset.set(next);
+  }
 
   protected readonly img = {
     print: u(WEDDING[1], 900, 600),
-    videos: [u(NEON[2], 480, 860), u(PARTY[3], 480, 860), u(WEDDING[4], 480, 860)],
     useCases: [
       { title: 'Bodas', text: 'La pareja se lleva el álbum completo y los invitados, su copia firmada con la fecha.', src: u(WEDDING[8], 900, 1200) },
       { title: 'XV y cumpleaños', text: 'Marcos con el nombre de la quinceañera y un muro que nadie deja de mirar.', src: u(NEON[0], 900, 1200) },
-      { title: 'Empresas y marcas', text: 'Tu logo en cada foto y la lista de asistentes que pidieron contacto.', src: u(PARTY[7], 900, 1200) },
+      { title: 'Empresas y marcas', text: 'Tu logo en cada foto y los datos de quienes quieren saber más.', src: u(PARTY[7], 900, 1200) },
+      { title: 'Otros eventos', text: 'Graduaciones, aniversarios, baby showers, fiestas de fin de año: cualquier celebración con invitados.', src: u(PARTY[9], 900, 1200) },
     ],
   };
-
-  protected readonly features: Feature[] = [
-    { icon: 'shield', title: 'Moderación antes del muro', text: 'Nada llega a la pantalla sin que lo apruebes, si así lo configuras.' },
-    { icon: 'zip', title: 'Álbum completo para el anfitrión', text: 'Galería privada y descarga en ZIP, listas al terminar la fiesta.' },
-    { icon: 'printer', title: 'Impresión sin clics', text: 'La laptop de la mesa imprime sola cada foto que entra a la cola.' },
-    { icon: 'palette', title: 'Tu marca, no la nuestra', text: 'Tu logo, tus colores y tu WhatsApp en todo lo que ven los invitados.' },
-    { icon: 'phone', title: 'Clientes desde la pista', text: 'Los invitados piden cotización para su propio evento desde el celular.' },
-    { icon: 'refresh', title: 'Almacenamiento que se limpia solo', text: 'Las galerías vencidas se borran cada noche y no pagas de más.' },
-  ];
 
   protected readonly contactUrl = computed(() => {
     const wa = this._branding.supportWhatsappUrl();
@@ -159,8 +175,18 @@ export class LandingPage {
     this.motion.enableSmoothScroll(destroyRef);
     this.motion.onFrame(() => this.scrolled.set(window.scrollY > 40), destroyRef);
     if (!this.motion.reduced()) {
-      const timer = setInterval(() => this._wallOffset.update((v) => v + 1), 3000);
+      const timer = setInterval(() => void this.rotateWall(), 3000);
       destroyRef.onDestroy(() => clearInterval(timer));
+      afterNextRender(() => {
+        const el = this._wallScene()?.nativeElement;
+        if (!el || typeof IntersectionObserver === 'undefined') {
+          this._wallVisible = true;
+          return;
+        }
+        const io = new IntersectionObserver(([e]) => (this._wallVisible = e.isIntersecting));
+        io.observe(el);
+        destroyRef.onDestroy(() => io.disconnect());
+      });
     }
   }
 

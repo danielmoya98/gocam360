@@ -171,7 +171,6 @@ app-sidebar,
 app-topbar,
 app-superadmin-view,
 app-admin-view,
-app-icon,
 app-toast-container,
 app-event-qr-modal,
 app-print-queue-modal {
@@ -405,18 +404,27 @@ app-print-queue-modal {
 
 /* Driver.js Custom Theme for gocam360 */
 .driver-popover.driverjs-theme {
-  background-color: hsl(var(--card));
+  background-color: hsl(var(--popover));
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
   border-radius: 1rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand) 18%, transparent),
+    0 30px 60px -20px rgb(0 0 0 / 0.6);
   padding: 1.25rem;
   font-family: inherit;
+  max-width: 340px;
 }
 
+.driver-popover.driverjs-theme .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: hsl(var(--popover)); }
+.driver-popover.driverjs-theme .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: hsl(var(--popover)); }
+.driver-popover.driverjs-theme .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: hsl(var(--popover)); }
+.driver-popover.driverjs-theme .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: hsl(var(--popover)); }
+
 .driver-popover.driverjs-theme .driver-popover-title {
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-family: var(--font-display, inherit);
+  font-size: 1rem;
+  font-weight: 700;
   color: hsl(var(--foreground));
   margin-bottom: 0.5rem;
 }
@@ -429,14 +437,15 @@ app-print-queue-modal {
 
 .driver-popover.driverjs-theme .driver-popover-progress-text {
   font-size: 0.7rem;
-  font-weight: 700;
-  font-family: monospace;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: hsl(var(--muted-foreground));
 }
 
 .driver-popover.driverjs-theme .driver-popover-next-btn {
-  background-color: hsl(var(--foreground));
-  color: hsl(var(--background));
+  background-color: var(--brand);
+  color: #fff;
+  text-shadow: none;
   font-weight: 700;
   font-size: 0.75rem;
   border-radius: 0.5rem;
@@ -450,6 +459,7 @@ app-print-queue-modal {
   background-color: transparent;
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
+  text-shadow: none;
   font-weight: 600;
   font-size: 0.75rem;
   border-radius: 0.5rem;
@@ -457,6 +467,9 @@ app-print-queue-modal {
   cursor: pointer;
   transition: all 0.2s ease;
 }
+
+.driver-popover.driverjs-theme .driver-popover-prev-btn:hover { background-color: hsl(var(--muted)); }
+.driver-popover.driverjs-theme .driver-popover-next-btn:hover { filter: brightness(1.1); }
 
 .driver-popover.driverjs-theme .driver-popover-close-btn {
   color: hsl(var(--muted-foreground));
@@ -466,8 +479,10 @@ app-print-queue-modal {
    estados vacíos. Todo respeta prefers-reduced-motion.
    ========================================================================== */
 
-/* Transición entre páginas: solo el contenido (.vt-page) se mueve; el marco queda quieto. */
-.vt-page {
+/* Transición entre páginas: solo el contenido (.vt-page) se mueve; el marco queda quieto.
+   El nombre se pone solo durante la transición (clase .vt-route en <html>, ver app.config.ts):
+   si queda fijo, <main> pasa a contener los `position: fixed` de drawers y modales. */
+.vt-route .vt-page {
   view-transition-name: page;
 }
 
@@ -489,6 +504,23 @@ app-print-queue-modal {
 
 @keyframes vt-page-in {
   from { opacity: 0; transform: translateY(10px); }
+}
+
+/* Íconos: caja del tamaño del SVG (sin la línea de texto que los corría hacia arriba
+   dentro de botones y etiquetas). En la capa base para que hidden/absolute/etc. lo pisen. */
+@layer base {
+  app-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 0;
+    vertical-align: middle;
+  }
+  app-icon > svg {
+    display: block;
+    flex-shrink: 0;
+  }
 }
 
 /* Íconos que responden al cursor (solo al pasar sobre su botón, enlace o tarjeta). */
@@ -520,7 +552,6 @@ app-icon svg {
   :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='users'] svg,
   :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='crown'] svg,
   :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='sparkles'] svg { animation: icon-pop 450ms var(--ease-out-expo); }
-  :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='video'] svg { animation: icon-nudge-x 500ms var(--ease-out-expo); }
   :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='events'] svg,
   :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='calendar'] svg { animation: icon-flip 600ms var(--ease-out-expo); }
   :is(a, button, label, [role='option'], .group):hover app-icon[data-icon='check'] path { stroke-dasharray: 24; animation: icon-draw 500ms var(--ease-out-expo); }
@@ -599,7 +630,9 @@ app-icon svg {
 .reveal[data-in='false'][data-reveal='left'] { opacity: 0; transform: translateX(-64px); }
 .reveal[data-in='false'][data-reveal='right'] { opacity: 0; transform: translateX(64px); }
 .reveal[data-in='false'][data-reveal='scale'] { opacity: 0; transform: scale(0.88); }
-.reveal[data-in='false'][data-reveal='blur'] { opacity: 0; filter: blur(18px); transform: scale(1.04); }
+/* Desenfoque corto: animar filter: blur grande en bloques enormes traba el scroll */
+.reveal[data-in='false'][data-reveal='blur'] { opacity: 0; filter: blur(6px); transform: scale(1.04); }
+.reveal[data-in='false'] { will-change: opacity, transform; }
 .reveal[data-in='false'][data-reveal='tilt'] { opacity: 0; transform: perspective(1000px) rotateX(24deg) translateY(60px); }
 
 /* Scroll suave (Lenis). */
@@ -622,4 +655,243 @@ html.lenis, html.lenis body { height: auto; }
   }
 
   .reveal[data-in] { opacity: 1 !important; transform: none !important; filter: none !important; }
+}
+
+/* ==========================================================================
+   Selects con el mismo sistema de diseño (Chrome/Edge 135+: select
+   personalizable). En otros navegadores queda el desplegable nativo.
+   ========================================================================== */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+  select::picker-icon {
+    color: var(--color-muted-foreground);
+    transition: rotate 200ms var(--ease-out-expo, ease);
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  /* Los selects que ya dibujan su propia flecha (appearance-none + ícono) no muestran la del navegador. */
+  select.appearance-none::picker-icon {
+    display: none;
+  }
+  select {
+    justify-content: space-between;
+  }
+  ::picker(select) {
+    margin-block: 0.375rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.45);
+    max-block-size: 18rem;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  /* El navegador pinta el foco/selección de la lista con su propio gris oscuro: se reemplaza por el tema. */
+  select option {
+    background: transparent;
+    color: hsl(var(--popover-foreground));
+  }
+  select option:hover,
+  select option:focus,
+  select option:focus-visible,
+  select option:active,
+  select option:checked:hover {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+    outline: none;
+  }
+  select option:checked {
+    font-weight: 700;
+    color: var(--brand, hsl(var(--primary)));
+  }
+  select option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    ::picker(select) {
+      transition: opacity 160ms ease, translate 200ms var(--ease-out-expo, ease), overlay 200ms allow-discrete, display 200ms allow-discrete;
+      opacity: 0;
+      translate: 0 -4px;
+    }
+    ::picker(select):popover-open {
+      opacity: 1;
+      translate: 0 0;
+    }
+    @starting-style {
+      ::picker(select):popover-open {
+        opacity: 0;
+        translate: 0 -4px;
+      }
+    }
+  }
+}
+
+/* ==========================================================================
+   Botones del panel. Principal = color de la marca (una sola acción por zona);
+   secundario = neutro. Verde/ámbar/rojo quedan solo para estados.
+   ========================================================================== */
+@layer components {
+  .ui-btn-primary,
+  .ui-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms, filter 150ms, transform 100ms, border-color 150ms;
+  }
+  .ui-btn-primary {
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--brand) 70%, transparent);
+  }
+  .ui-btn-primary:hover { filter: brightness(1.1); }
+  .ui-btn-secondary {
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
+  }
+  .ui-btn-secondary:hover { background: hsl(var(--muted)); }
+  .ui-btn-primary:active,
+  .ui-btn-secondary:active { transform: scale(0.97); }
+  .ui-btn-primary:disabled,
+  .ui-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+  .ui-btn-primary:focus-visible,
+  .ui-btn-secondary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  /* Recarga suave (loadPhases): los datos se quedan y se atenúan mientras llegan los nuevos */
+  .refresh-root > :not(app-page-header) {
+    transition: opacity 0.3s ease, filter 0.3s ease;
+  }
+  .refresh-root[data-refreshing] > :not(app-page-header) {
+    opacity: 0.55;
+    filter: saturate(0.7);
+  }
+  /* Botón solo con icono (recargar, etc.): cuadrado; lleva aria-label y title */
+  .ui-btn-icon { width: 2.25rem; padding-inline: 0; }
+}
+
+/* ==========================================================================
+   Tablas del panel (.ui-table): filas más altas, encabezado fijo dentro de su
+   caja con scroll y acciones que aparecen al pasar el mouse (siempre visibles
+   en pantallas táctiles y con el teclado).
+   ========================================================================== */
+div:has(> table.ui-table) {
+  max-height: min(70vh, 720px);
+  overflow: auto;
+}
+table.ui-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: hsl(var(--popover));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
+  padding-block: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: hsl(var(--muted-foreground));
+}
+table.ui-table tbody td {
+  padding-block: 0.875rem;
+  vertical-align: middle;
+}
+table.ui-table tbody tr {
+  transition: background-color 120ms;
+}
+table.ui-table tbody tr:hover {
+  background: hsl(var(--muted) / 0.45);
+}
+@media (hover: hover) and (pointer: fine) {
+  table.ui-table.has-actions tbody tr > td:last-child > * {
+    opacity: 0.35;
+    transition: opacity 150ms;
+  }
+  table.ui-table.has-actions tbody tr:hover > td:last-child > *,
+  table.ui-table.has-actions tbody tr:focus-within > td:last-child > * {
+    opacity: 1;
+  }
+}
+
+/* ── Modo "noche de evento" (ThemeService.eventMode → html.event-mode) ──────────────
+   Para operar en el salón: fondo negro real, texto y bordes con más contraste, todo el
+   panel un 12,5 % más grande (las medidas de Tailwind van en rem) y sin textos de 10–11 px.
+   Solo afecta al panel (app-dashboard): el muro, la galería y la página del invitado no cambian. */
+html.dark.event-mode:has(app-dashboard) {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 246 40% 6%;
+  --card-foreground: 0 0% 100%;
+  --popover: 246 40% 8%;
+  --popover-foreground: 0 0% 100%;
+  --muted-foreground: 248 22% 78%;
+  --border: 248 30% 30%;
+  --input: 248 30% 34%;
+}
+
+html.event-mode:has(app-dashboard) {
+  font-size: 112.5%;
+}
+
+html.event-mode app-dashboard {
+  & .text-\[10px\],
+  & .text-\[11px\] {
+    font-size: 0.8125rem;
+  }
+
+  & .ui-btn-primary,
+  & .ui-btn-secondary {
+    height: 2.75rem;
+    padding-inline: 1.125rem;
+    font-size: 0.875rem;
+  }
+  & .ui-btn-icon {
+    width: 2.75rem;
+    padding-inline: 0;
+  }
+
+  & table.ui-table td {
+    padding-block: 1.125rem;
+  }
+
+  /* Las acciones de la fila siempre visibles: no hay tiempo para buscar con el mouse. */
+  & table.ui-table.has-actions tbody td:last-child > * {
+    opacity: 1;
+  }
+
+  & :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
 }

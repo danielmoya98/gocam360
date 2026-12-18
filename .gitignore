@@ -36,3 +36,13 @@ playwright-report/
 print-agent/impresiones/
 print-agent/pdf/
 print-agent/e2e-*/
+
+# IA local de prueba (npm run ai:setup)
+frontend/public/ai/
+
+# Supabase autoalojado: entorno generado por infra/scripts/frontend-env.mjs
+frontend/src/environments/environment.selfhost.ts
+
+# Respaldos locales y configuración de rclone (secretos)
+infra/backups/
+infra/backup/rclone/rclone.conf

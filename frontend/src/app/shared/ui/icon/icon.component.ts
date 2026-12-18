@@ -1,7 +1,11 @@
 import { Component, input } from '@angular/core';
 
 export type IconName =
-  | 'video'
+  | 'heart'
+  | 'play'
+  | 'maximize'
+  | 'minimize'
+  | 'x'
   | 'dashboard'
   | 'users'
   | 'user-plus'
@@ -58,7 +62,11 @@ export type IconName =
   | 'monitor'
   | 'arrow-right'
   | 'corner-down-left'
-  | 'zap';
+  | 'zap'
+  | 'alert'
+  | 'upload'
+  | 'wifi-off'
+  | 'power';
 
 @Component({
   selector: 'app-icon',
@@ -184,8 +192,20 @@ export type IconName =
         @case ('logout') {
           <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
         }
-        @case ('video') {
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        @case ('heart') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 20.25s-7.5-4.6-7.5-10.1A4.15 4.15 0 0112 7.5a4.15 4.15 0 017.5 2.65c0 5.5-7.5 10.1-7.5 10.1z" />
+        }
+        @case ('play') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 5.5v13a1 1 0 001.52.85l10.4-6.5a1 1 0 000-1.7L8.52 4.65A1 1 0 007 5.5z" />
+        }
+        @case ('maximize') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V5a1 1 0 011-1h4M15 4h4a1 1 0 011 1v4M20 15v4a1 1 0 01-1 1h-4M9 20H5a1 1 0 01-1-1v-4" />
+        }
+        @case ('minimize') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v4a1 1 0 01-1 1H4M20 9h-4a1 1 0 01-1-1V4M15 20v-4a1 1 0 011-1h4M4 15h4a1 1 0 011 1v4" />
+        }
+        @case ('x') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
         }
         @case ('camera') {
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -259,6 +279,18 @@ export type IconName =
         }
         @case ('zap') {
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 2 3 14h9l-1 8 10-12h-9z" />
+        }
+        @case ('alert') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4m0 4h.01" />
+        }
+        @case ('upload') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8-4-4m0 0L8 8m4-4v12" />
+        }
+        @case ('wifi-off') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="m2 2 20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M16.9 10.6a10 10 0 0 1 2.1 1.3M12 20h.01" />
+        }
+        @case ('power') {
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0" />
         }
       }
     </svg>

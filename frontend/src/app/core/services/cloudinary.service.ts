@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SupabaseService } from './supabase.service';
+import { MEDIA_PROVIDER, StorageMediaService, StoredMedia } from './storage-media.service';
 
 export interface CloudinaryUploadResult {
   secureUrl: string;
@@ -10,8 +11,6 @@ export interface CloudinaryUploadResult {
   height: number;
   format: string;
   bytes: number;
-  /** Solo videos: duración en segundos */
-  duration?: number;
 }
 
 /** Firma devuelta por la Edge Function `cloudinary-sign`. */
@@ -23,10 +22,7 @@ interface CloudinarySignature {
   folder: string;
   allowed_formats: string;
   tags?: string;
-  resourceType?: 'image' | 'video';
 }
-
-export type VideoEffect = 'NONE' | 'SLOWMO' | 'BOOMERANG';
 
 /** Texto dinámico que Cloudinary dibuja sobre la impresión (nombres, fecha). */
 export interface PrintCaption {
@@ -53,6 +49,9 @@ export interface EventArchive {
 })
 export class CloudinaryService {
   private readonly _supabase = inject(SupabaseService);
+  private readonly _storage = inject(StorageMediaService);
+  /** 'storage' = servidor propio (Supabase Storage); 'cloudinary' = nube. */
+  readonly provider = MEDIA_PROVIDER;
   private readonly cloudName = environment.cloudinary?.cloudName || 'gocam360';
 
   /**
@@ -90,32 +89,19 @@ export class CloudinaryService {
     folder = 'gocam360/media',
     tags: string[] = ['gocam360']
   ): Observable<CloudinaryUploadResult> {
-    return from(this.signedUpload(fileOrBase64, folder, tags, 'image'));
-  }
-
-  /**
-   * Sube un video (p. ej. 360° slow-motion) con firma del servidor. Solo staff.
-   * Informa el progreso (0–100) porque los videos pesan decenas de MB.
-   */
-  uploadVideo(
-    file: File,
-    folder: string,
-    onProgress?: (percent: number) => void,
-    tags: string[] = ['gocam360', 'video360']
-  ): Promise<CloudinaryUploadResult> {
-    return this.signedUpload(file, folder, tags, 'video', onProgress);
+    if (this.provider === 'storage') return from(this._storage.uploadImage(fileOrBase64, folder).then(toUploadResult));
+    return from(this.signedUpload(fileOrBase64, folder, tags));
   }
 
   private async signedUpload(
     file: File | Blob | string,
     folder: string,
     tags: string[],
-    resourceType: 'image' | 'video',
     onProgress?: (percent: number) => void
   ): Promise<CloudinaryUploadResult> {
     const { data: sig, error: sigError } = await this._supabase.client.functions.invoke<CloudinarySignature>(
       'cloudinary-sign',
-      { body: { folder, tags, resourceType } }
+      { body: { folder, tags } }
     );
 
     if (sigError || !sig?.signature) {
@@ -137,7 +123,7 @@ export class CloudinaryService {
     // XHR (y no fetch) para poder informar el progreso de subida.
     const data = await new Promise<any>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/${resourceType}/upload`);
+      xhr.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`);
       xhr.upload.onprogress = (e) => {
         if (onProgress && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
       };
@@ -163,35 +149,7 @@ export class CloudinaryService {
       height: data.height,
       format: data.format,
       bytes: data.bytes,
-      duration: data.duration,
     };
-  }
-
-  /**
-   * Video listo para reproducir: efecto del evento (cámara lenta o boomerang),
-   * logo del evento como marca de agua y formato/calidad automáticos.
-   */
-  videoUrl(
-    storagePath: string,
-    options: { effect?: VideoEffect | string | null; logoUrl?: string | null; maxWidth?: number } = {}
-  ): string {
-    const id = this.publicIdFromUrl(storagePath);
-    if (!id || !storagePath.includes('/video/upload/')) return storagePath;
-    const layers: string[] = [];
-    if (options.effect === 'SLOWMO') layers.push('e_accelerate:-50');
-    if (options.effect === 'BOOMERANG') layers.push('e_boomerang');
-    if (options.maxWidth) layers.push(`c_limit,w_${options.maxWidth}`);
-    const logoId = this.ownPublicId(options.logoUrl);
-    if (logoId) layers.push(`l_${logoId.replace(/\//g, ':')},w_0.2,fl_relative`, 'fl_layer_apply,g_south_east,x_24,y_24');
-    layers.push('q_auto');
-    return `https://res.cloudinary.com/${this.cloudName}/video/upload/${layers.join('/')}/${id}.mp4`;
-  }
-
-  /** Póster JPG (primer cuadro) de un video, para miniaturas. */
-  videoPosterUrl(storagePath: string, width = 600): string {
-    const id = this.publicIdFromUrl(storagePath);
-    if (!id) return storagePath;
-    return `https://res.cloudinary.com/${this.cloudName}/video/upload/so_0,c_limit,w_${width}/q_auto/${id}.jpg`;
   }
 
   /**
@@ -221,6 +179,9 @@ export class CloudinaryService {
   getOptimizedUrl(urlOrPublicId: string, options: { width?: number; height?: number; crop?: string } = {}): string {
     if (!urlOrPublicId) return '';
     if (urlOrPublicId.startsWith('data:')) return urlOrPublicId;
+    if (this._storage.isStorageUrl(urlOrPublicId)) {
+      return this._storage.resizedUrl(urlOrPublicId, { width: options.width, height: options.height });
+    }
 
     if (!urlOrPublicId.includes('res.cloudinary.com')) {
       return urlOrPublicId;
@@ -272,8 +233,13 @@ export class CloudinaryService {
       height?: number;
       caption?: PrintCaption | null;
       backgroundUrl?: string | null;
+      /** Servidor propio: el servicio media arma la impresión desde la fila de la foto. */
+      photoRowId?: string | null;
     } = {}
   ): string {
+    if (this._storage.isStorageUrl(photoUrl)) {
+      return options.photoRowId ? this._storage.printUrl(options.photoRowId) : photoUrl;
+    }
     const photoId = this.publicIdFromUrl(photoUrl);
     if (!photoId) return photoUrl;
 
@@ -339,4 +305,15 @@ export class CloudinaryService {
     }
     return (err as Error | null)?.message ?? null;
   }
+}
+
+function toUploadResult(m: StoredMedia): CloudinaryUploadResult {
+  return {
+    secureUrl: m.url,
+    publicId: m.path,
+    width: m.width,
+    height: m.height,
+    format: m.format,
+    bytes: m.bytes,
+  };
 }

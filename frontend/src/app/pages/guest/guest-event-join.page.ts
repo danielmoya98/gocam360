@@ -1,20 +1,24 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { BrandingService } from '../../core/services/branding.service';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
+import { ApertureComponent } from '../../shared/ui/aperture/aperture.component';
 import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { GuestExperienceService, MyPhotoDto } from './services/guest-experience.service';
+import { GuestExperienceService, MyPhotoDto, PublicEventError } from './services/guest-experience.service';
 import { PublicEventDto, PublicFrameDto } from '../../shared/models/event.model';
+import { CloudinaryService } from '../../core/services/cloudinary.service';
+import { StripBuilder } from './strip-builder';
+import { DEFAULT_PHONE_COUNTRY, PHONE_COUNTRIES, joinPhone, splitPhone } from '../../shared/utils/phone';
 
-export type StepType = 'STEP_1_CODE' | 'STEP_2_GUEST_INFO' | 'LOADING_EVENT' | 'WELCOME' | 'FRAME' | 'MY_PHOTOS' | 'SUCCESS';
+export type StepType = 'STEP_1_CODE' | 'STEP_2_GUEST_INFO' | 'LOADING_EVENT' | 'WELCOME' | 'FRAME' | 'STRIP' | 'MY_PHOTOS' | 'SUCCESS';
 export type { PublicEventDto, PublicFrameDto, MyPhotoDto };
 
 @Component({
   selector: 'app-guest-event-join-page',
   standalone: true,
-  imports: [IconComponent, BrandMarkComponent],
+  imports: [IconComponent, BrandMarkComponent, ApertureComponent],
   templateUrl: './guest-event-join.page.html',
   styleUrl: './guest-event-join.page.css',
 })
@@ -23,13 +27,31 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   private readonly _route = inject(ActivatedRoute);
   private readonly _guestService = inject(GuestExperienceService);
   private readonly _toast = inject(ToastService);
+  private readonly _cloudinary = inject(CloudinaryService);
 
   protected readonly currentStep = signal<StepType>('STEP_1_CODE');
   protected readonly currentGuestId = signal<string | null>(null);
   protected readonly displayEventCode = signal('');
   protected readonly guestName = signal('');
   protected readonly guestPhone = signal('');
-  protected readonly phoneCountryCode = signal('+591');
+  /** Por qué no se pudo entrar con el código (se muestra junto al campo, no solo en un aviso). */
+  protected readonly codeNotice = signal<{ reason: 'NOT_FOUND' | 'DRAFT' | 'FINISHED'; galleryToken: string | null } | null>(null);
+  protected readonly phoneCountries = PHONE_COUNTRIES;
+  protected readonly phoneCountry = signal(DEFAULT_PHONE_COUNTRY);
+
+  protected selectPhoneCountry(iso: string): void {
+    this.phoneCountry.set(PHONE_COUNTRIES.find((c) => c.iso === iso) ?? DEFAULT_PHONE_COUNTRY);
+  }
+
+  /** WhatsApp completo en formato internacional (+59171234567). Si escribió con "+", se respeta su país. */
+  private fullGuestPhone(): string {
+    const raw = this.guestPhone().trim();
+    if (raw.startsWith('+')) {
+      const p = splitPhone(raw);
+      return joinPhone(p.country, p.number);
+    }
+    return joinPhone(this.phoneCountry(), raw);
+  }
 
   // Control de cuotas de fotos e impresiones del invitado
   protected readonly photosUploaded = signal(0);
@@ -53,6 +75,32 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
     return Math.max(0, max - this.printsRequested());
   });
 
+  /** Color del evento (lo elige el operador) y el color de texto legible encima. */
+  protected readonly eventColor = computed(() => {
+    const c = this.eventData()?.primaryColor || this.brand().primaryColor || '#6C5CFF';
+    return /^#[0-9a-f]{6}$/i.test(c) ? c : '#6C5CFF';
+  });
+  protected readonly eventInk = computed(() => {
+    const hex = this.eventColor().slice(1);
+    const [r, g, b] = [0, 2, 4].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    // Contraste contra blanco vs. contra casi negro: gana el mayor.
+    return (1.05 / (lum + 0.05)) >= ((lum + 0.05) / 0.06) ? '#FFFFFF' : '#0B0A14';
+  });
+  /** Cuadritos del rollo de fotos (solo si el cupo es chico; si no, va en texto). */
+  protected readonly photoDots = computed(() => {
+    const max = this.eventData()?.maxPhotosPerGuest ?? 10;
+    if (max > 24) return [];
+    return Array.from({ length: max }, (_, i) => i < this.photosUploaded());
+  });
+  protected readonly firstName = computed(() => this.guestName().trim().split(/\s+/)[0] || '');
+  protected readonly orientationLabel = computed(() =>
+    ({ LANDSCAPE: 'Horizontal', PORTRAIT: 'Vertical', SQUARE: 'Cuadrada' })[this.detectedOrientation()],
+  );
+
   protected readonly isAutoTyping = signal(false);
   protected readonly isValidatingCode = signal(false);
   protected readonly isSubmitting = signal(false);
@@ -66,8 +114,11 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   protected readonly compatibleFrames = computed(() => {
     const all = this.framesList();
     const ori = this.detectedOrientation();
-    const matching = all.filter((f) => !f.orientation || f.orientation === ori || f.orientation === 'SQUARE');
-    return matching.length > 0 ? matching : all;
+    // Solo marcos de la misma orientación (o cuadrados): uno vertical sobre una
+    // foto horizontal sale estirado en la impresión. Sin compatibles, sin marco.
+    return all.filter(
+      (f) => f.layout !== 'STRIP' && (!f.orientation || f.orientation === ori || f.orientation === 'SQUARE')
+    );
   });
 
   protected readonly selectedPhotoUrl = signal<string>('https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&auto=format&fit=crop&q=80');
@@ -83,6 +134,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.strip.stopCamera();
     if (this.autoTypeTimeout) {
       clearTimeout(this.autoTypeTimeout);
     }
@@ -108,6 +160,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   onManualCodeInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.displayEventCode.set(target.value.toUpperCase().trim());
+    this.codeNotice.set(null);
   }
 
   // Paso 1: Validar Código de Evento
@@ -119,6 +172,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
     }
 
     this.isValidatingCode.set(true);
+    this.codeNotice.set(null);
     this._guestService.getPublicEvent(code).subscribe({
       next: (data) => {
         this.isValidatingCode.set(false);
@@ -133,8 +187,9 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isValidatingCode.set(false);
-        const msg = err?.message || 'Código de evento no encontrado. Verifica el acceso.';
-        this._toast.error('Evento no encontrado', msg);
+        const reason = err instanceof PublicEventError ? err.reason : 'NOT_FOUND';
+        this.codeNotice.set({ reason, galleryToken: err instanceof PublicEventError ? err.galleryToken : null });
+        if (reason === 'NOT_FOUND') this._toast.error('Evento no encontrado', 'Revisa el código del QR de tu mesa.');
       },
     });
   }
@@ -143,7 +198,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   onGuestRegisterSubmit(): void {
     const code = this.displayEventCode().trim();
     const name = this.guestName().trim();
-    let rawPhone = this.guestPhone().trim();
+    const rawPhone = this.guestPhone().trim();
 
     if (!name) {
       this._toast.error('Nombre requerido', 'Por favor ingresa tu nombre completo.');
@@ -154,11 +209,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
       return;
     }
 
-    let fullPhone = rawPhone;
-    if (!rawPhone.startsWith('+')) {
-      const cleanDigits = rawPhone.replace(/\D/g, '');
-      fullPhone = `${this.phoneCountryCode()} ${cleanDigits}`;
-    }
+    const fullPhone = this.fullGuestPhone();
 
     this.isSubmitting.set(true);
 
@@ -240,10 +291,9 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
         this.selectedPhotoUrl.set(base64);
 
         // Seleccionar automáticamente el primer marco compatible
+        // (o ninguno: no debe quedar el marco de la foto anterior).
         const comp = this.compatibleFrames();
-        if (comp.length > 0) {
-          this.selectedFrameId.set(comp[0].id);
-        }
+        this.selectedFrameId.set(comp.length > 0 ? comp[0].id : null);
 
         this.currentStep.set('FRAME');
       } catch {
@@ -267,7 +317,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   }
 
   // 1. Guardar la foto sólo en la Galería Digital (Sin Imprimir)
-  savePhotoDigitalOnly(): void {
+  async savePhotoDigitalOnly(): Promise<void> {
     if (this.remainingPhotos() <= 0) {
       this._toast.error('Límite de fotos alcanzado', 'Has alcanzado el número máximo de fotografías permitidas para este evento.');
       return;
@@ -366,7 +416,11 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
     });
   }
 
-  sendToPrintQueue(): void {
+  async sendToPrintQueue(): Promise<void> {
+    if (!this.selectedFrameId()) {
+      this._toast.error('Elige un marco', 'Solo se imprimen fotos con un marco del evento.');
+      return;
+    }
     if (this.remainingPhotos() <= 0) {
       this._toast.error('Límite de fotos alcanzado', 'Has alcanzado el número máximo de fotografías permitidas para este evento.');
       return;
@@ -407,24 +461,129 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
     });
   }
 
+  // ------------------------------------------------------------------
+  // Tira de fotos (servidor propio): una tira = una foto y una impresión
+  // ------------------------------------------------------------------
+  protected readonly strip = new StripBuilder(
+    () => this.eventData(),
+    () => this.framesList(),
+    () => this.eventColor()
+  );
+  protected readonly canMakeStrips = computed(
+    () =>
+      this.eventData()?.stripsEnabled === true &&
+      this._cloudinary.provider === 'storage' &&
+      // Las tiras siempre llevan un marco de tira que subió el dueño
+      this.framesList().some((f) => f.layout === 'STRIP' && (f.slots?.length ?? 0) >= 2)
+  );
+  /** Fotos propias que se pueden usar en una tira (no tiras ni rechazadas). */
+  protected readonly pickablePhotos = computed(() =>
+    this.myPhotosList().filter((p) => !p.isStrip && !p.isRejected)
+  );
+
+  openStrip(): void {
+    if (this.remainingPhotos() <= 0) {
+      this._toast.error('Límite de fotos alcanzado', 'Ya usaste todas tus fotos de este evento.');
+      return;
+    }
+    this.strip.open();
+    this.currentStep.set('STRIP');
+    const guestId = this.currentGuestId();
+    const eventId = this.eventData()?.id;
+    if (guestId && eventId) {
+      this._guestService.getMyPhotos(eventId, guestId).subscribe({
+        next: (photos) => this.myPhotosList.set(photos || []),
+        error: () => undefined,
+      });
+    }
+  }
+
+  closeStrip(): void {
+    this.strip.close();
+    this.currentStep.set('WELCOME');
+  }
+
+  async saveStrip(print: boolean): Promise<void> {
+    const guestId = this.currentGuestId();
+    const eventId = this.eventData()?.id;
+    if (!guestId || !eventId) {
+      this._toast.error('Error de sesión', 'Reingresa al evento para continuar.');
+      return;
+    }
+    if (!this.strip.ready()) return;
+    if (print && this.remainingPrints() <= 0) {
+      this._toast.error('Sin impresiones disponibles', 'Puedes guardar la tira en el álbum digital.');
+      return;
+    }
+
+    this.isUploading.set(true);
+    try {
+      await this._guestService.uploadStrip({
+        eventId,
+        guestId,
+        frameId: this.strip.design()?.frameId ?? null,
+        photosBase64: this.strip.shots() as string[],
+        print,
+      });
+      this.photosUploaded.update((n) => n + 1);
+      if (print) this.printsRequested.update((n) => n + 1);
+      this.strip.close();
+      if (print) {
+        this.currentStep.set('SUCCESS');
+      } else {
+        this._toast.success('Tira guardada', 'Está en tu álbum y en el muro del salón.');
+        this.openMyPhotos();
+      }
+    } catch (err: any) {
+      // "Failed to fetch" = el navegador no llegó al servidor (p. ej. el celular abre
+      // la página pero la API apunta a localhost): mensaje entendible para el invitado.
+      const offline = err instanceof TypeError || /failed to fetch|fetch failed|network/i.test(err?.message || '');
+      this._toast.error(
+        'No se pudo guardar la tira',
+        offline ? 'No hay conexión con el servidor de fotos. Revisa tu internet e inténtalo de nuevo.' : err?.message || 'Inténtalo de nuevo.'
+      );
+    } finally {
+      this.isUploading.set(false);
+    }
+  }
+
   takeAnotherPhoto(): void {
     this.currentStep.set('WELCOME');
   }
 
+  /**
+   * Consentimiento: "Pide una cotización" solo abre la confirmación; los datos se envían
+   * al CRM únicamente cuando el invitado acepta que el negocio lo contacte.
+   */
+  protected readonly isCrmConfirming = signal(false);
+  protected readonly isCrmSending = signal(false);
+
+  askCrmQuote(): void {
+    this.isCrmConfirming.set(true);
+  }
+
+  cancelCrmQuote(): void {
+    this.isCrmConfirming.set(false);
+  }
+
   sendCrmQuote(): void {
+    if (this.isCrmSending()) return;
+    this.isCrmSending.set(true);
     this._guestService.sendCrmQuote({
       name: this.guestName(),
-      phone: this.guestPhone(),
+      phone: this.fullGuestPhone(),
       eventId: this.eventData()?.id,
-      notes: 'Solicita cotización desde la app de invitado 360°',
+      notes: 'Pidió cotización desde la página del invitado y aceptó ser contactado por WhatsApp.',
     }).subscribe({
       next: () => {
+        this.isCrmSending.set(false);
+        this.isCrmConfirming.set(false);
         this.isCrmSubmitted.set(true);
-        this._toast.success('Solicitud Recibida', 'Nos pondremos en contacto contigo por WhatsApp.');
+        this._toast.success('Solicitud enviada', 'Te escribiremos por WhatsApp con la cotización.');
       },
       error: () => {
-        this.isCrmSubmitted.set(true);
-        this._toast.success('Solicitud Recibida', 'Nos pondremos en contacto contigo por WhatsApp.');
+        this.isCrmSending.set(false);
+        this._toast.error('No se pudo enviar', 'Revisa tu conexión e inténtalo de nuevo.');
       },
     });
   }

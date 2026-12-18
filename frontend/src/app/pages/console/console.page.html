@@ -1,0 +1,356 @@
+<div class="min-h-dvh bg-background text-foreground">
+  <!-- Barra superior: marca, evento, salir -->
+  <header class="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+    <div class="mx-auto max-w-7xl px-4 md:px-6 h-16 flex items-center gap-3">
+      <app-brand-mark size="sm" />
+      <div class="h-6 w-px bg-border hidden sm:block"></div>
+
+      @if (events().length > 1) {
+        <label class="sr-only" for="console-event">Evento</label>
+        <select id="console-event" class="min-w-0 max-w-[16rem] h-10 rounded-lg border border-border bg-card px-3 text-sm font-semibold"
+          [value]="eventId() ?? ''" (change)="selectEvent($any($event.target).value)">
+          @for (e of events(); track e.id) {
+            <option [value]="e.id">{{ e.name }} · {{ e.eventDate | date: 'd MMM' }}</option>
+          }
+        </select>
+      } @else if (event(); as ev) {
+        <span class="font-display font-bold truncate">{{ ev.name }}</span>
+      }
+
+      <div class="ml-auto flex items-center gap-2">
+        @if (user()?.name; as name) {
+          <span class="hidden md:block text-sm text-muted-foreground mr-1 truncate max-w-[12rem]">{{ name }}</span>
+        }
+        @if (isSuperAdmin()) {
+          <a routerLink="/dashboard" class="ui-btn-secondary hidden sm:inline-flex">Panel completo</a>
+        }
+        <button type="button" (click)="refresh()" class="ui-btn-secondary ui-btn-icon" aria-label="Actualizar" title="Actualizar">
+          <app-icon name="refresh" class="w-4 h-4" />
+        </button>
+        <button type="button" class="ui-btn-secondary" (click)="logout()" aria-label="Cerrar sesión">
+          <app-icon name="logout" class="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="grid place-items-center py-32"><app-aperture [spinning]="true" [size]="56" /></div>
+  } @else if (!event()) {
+    <main class="mx-auto max-w-3xl px-4 md:px-6 py-12 md:py-16 space-y-8">
+      <section class="space-y-2" aria-labelledby="console-empty-title">
+        <p class="text-sm text-muted-foreground">{{ firstName() ? 'Hola, ' + firstName() : 'Hola' }}</p>
+        <h1 id="console-empty-title" class="font-display text-3xl md:text-4xl font-bold tracking-tight">Todavía no tienes un evento asignado</h1>
+        <p class="text-muted-foreground max-w-xl">
+          El dueño asigna los eventos desde su panel. Esta pantalla lo detecta sola: en cuanto te asignen uno, aparece aquí sin recargar.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button type="button" class="ui-btn-primary" (click)="refresh()" [disabled]="checking()">
+            <app-icon name="refresh" class="w-4 h-4" [class.animate-spin]="checking()" />
+            <span>{{ checking() ? 'Buscando…' : 'Buscar de nuevo' }}</span>
+          </button>
+          @if (lastCheck(); as t) {
+            <span class="text-xs text-muted-foreground" aria-live="polite">Última revisión {{ t | date: 'HH:mm' }} · se revisa cada 30 s</span>
+          }
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="console-preview-title">
+        <h2 id="console-preview-title" class="font-display text-lg font-bold">Lo que vas a manejar desde aquí</h2>
+        <ul class="grid gap-3 sm:grid-cols-3">
+          <li class="rounded-xl border border-border bg-card p-4 space-y-2">
+            <app-icon name="printer" class="w-5 h-5 text-brand" />
+            <p class="font-semibold">Cola de impresión</p>
+            <p class="text-sm text-muted-foreground">Imprimir, reintentar y avisar por WhatsApp cuando la foto ya salió.</p>
+          </li>
+          <li class="rounded-xl border border-border bg-card p-4 space-y-2">
+            <app-icon name="check" class="w-5 h-5 text-brand" />
+            <p class="font-semibold">Fotos por aprobar</p>
+            <p class="text-sm text-muted-foreground">Si el evento modera, decides qué fotos llegan al muro y al álbum.</p>
+          </li>
+          <li class="rounded-xl border border-border bg-card p-4 space-y-2">
+            <app-icon name="monitor" class="w-5 h-5 text-brand" />
+            <p class="font-semibold">Muro y QR</p>
+            <p class="text-sm text-muted-foreground">Proyectar el muro en vivo y mostrar el QR para que los invitados se sumen.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="rounded-xl border border-border bg-card p-4 space-y-2" aria-labelledby="console-prep-title">
+        <h2 id="console-prep-title" class="font-semibold">Antes del evento, deja lista la estación</h2>
+        <ul class="text-sm text-muted-foreground list-disc pl-5 space-y-1">
+          <li>Impresora encendida, con papel y cinta, conectada por USB a la laptop.</li>
+          <li>Agente de impresión abierto en la laptop: en la carpeta <span class="font-mono">print-agent</span>, ejecuta <span class="font-mono">npm start</span>.</li>
+          <li>Internet estable en la mesa de fotos (el muro y los celulares de los invitados lo usan).</li>
+        </ul>
+      </section>
+    </main>
+  } @else {
+    @let ev = event()!;
+    <main class="mx-auto max-w-7xl px-4 md:px-6 py-6 space-y-6">
+      <!-- Encabezado del evento -->
+      <section class="flex flex-wrap items-end gap-x-6 gap-y-3" aria-label="Evento">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm text-muted-foreground">{{ ev.eventDate | date: "EEEE d 'de' MMMM" }}@if (ev.location) { · {{ ev.location }} }</p>
+          <h1 class="font-display text-3xl md:text-4xl font-bold tracking-tight truncate">{{ ev.name }}</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="inline-flex items-center gap-2 rounded-full border px-3 h-8 font-semibold"
+            [class]="ev.status === 'ACTIVE' ? 'border-emerald-500/40 text-emerald-400' : 'border-amber-500/40 text-amber-400'">
+            <span class="w-2 h-2 rounded-full" [class]="ev.status === 'ACTIVE' ? 'bg-emerald-400' : 'bg-amber-400'"></span>
+            {{ statusLabel[ev.status] || ev.status }}
+          </span>
+          <button type="button" class="inline-flex items-center gap-2 rounded-full border border-border px-3 h-8"
+            (click)="copy(ev.accessCode, 'Código del evento')" [attr.aria-label]="'Copiar código ' + ev.accessCode">
+            Código <span class="font-mono font-bold">{{ ev.accessCode }}</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Estado de la estación -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Estado de la estación">
+        <div class="rounded-xl border border-border bg-card p-4">
+          <p class="text-xs text-muted-foreground">Internet</p>
+          <p class="mt-1 flex items-center gap-2 font-semibold" [class]="online() ? 'text-emerald-400' : 'text-rose-400'">
+            <app-icon [name]="online() ? 'check' : 'wifi-off'" class="w-4 h-4" />{{ online() ? 'Conectado' : 'Sin conexión' }}
+          </p>
+        </div>
+        <div class="rounded-xl border border-border bg-card p-4">
+          <p class="text-xs text-muted-foreground">Impresora</p>
+          @if (liveAgent(); as a) {
+            <p class="mt-1 flex items-center gap-2 font-semibold" [class]="a.last_error || a.dry_run ? 'text-amber-400' : 'text-emerald-400'">
+              <app-icon name="printer" class="w-4 h-4" />{{ a.dry_run ? 'Modo prueba' : a.last_error ? 'Con error' : 'Lista' }}
+            </p>
+            <p class="text-xs text-muted-foreground truncate" [title]="a.printer || ''">
+              {{ a.mode === 'auto' ? 'Automática' : 'Manual' }}@if (a.printer) { · {{ a.printer }} }
+            </p>
+          } @else {
+            <p class="mt-1 flex items-center gap-2 font-semibold text-rose-400"><app-icon name="power" class="w-4 h-4" />Desconectada</p>
+            @if (lastAgent(); as l) { <p class="text-xs text-muted-foreground">Última señal {{ ago(l.last_seen) }}</p> }
+          }
+        </div>
+        <div class="rounded-xl border border-border bg-card p-4">
+          <p class="text-xs text-muted-foreground">En cola</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums">{{ queue().length }}</p>
+        </div>
+        <div class="rounded-xl border border-border bg-card p-4">
+          <p class="text-xs text-muted-foreground">Impresas</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums">{{ printed().length }}</p>
+        </div>
+      </section>
+
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <!-- Columna principal -->
+        <div class="space-y-6 min-w-0">
+          <!-- ¿Algo falla? (problemas detectados) -->
+          @if (problems().length) {
+            <section class="space-y-2" aria-labelledby="problemas">
+              <h2 id="problemas" class="font-display text-lg font-bold">Atiende esto</h2>
+              @for (p of problems(); track p.id) {
+                <div class="rounded-xl border p-4 flex gap-3 items-start" role="status"
+                  [class]="p.level === 'error' ? 'border-rose-500/40 bg-rose-500/5' : p.level === 'warn' ? 'border-amber-500/40 bg-amber-500/5' : 'border-border bg-card'">
+                  <app-icon [name]="p.level === 'info' ? 'info' : 'alert'" class="w-5 h-5 shrink-0 mt-0.5"
+                    [class]="p.level === 'error' ? 'text-rose-400' : p.level === 'warn' ? 'text-amber-400' : 'text-brand'" />
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold">{{ p.title }}</p>
+                    <p class="text-sm text-muted-foreground">{{ p.detail }}</p>
+                  </div>
+                  @if (p.action; as a) {
+                    <button type="button" class="ui-btn-secondary shrink-0" (click)="a.run()">{{ a.label }}</button>
+                  }
+                </div>
+              }
+            </section>
+          } @else {
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex items-center gap-3" role="status">
+              <app-icon name="check" class="w-5 h-5 text-emerald-400" />
+              <p class="font-semibold">Todo en orden. La impresora está lista y no hay pendientes.</p>
+            </div>
+          }
+
+          <!-- Cola de impresión -->
+          <section class="space-y-3" aria-labelledby="cola">
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 id="cola" class="font-display text-lg font-bold mr-auto">Impresiones</h2>
+              <div class="inline-flex rounded-lg border border-border p-1 bg-card" role="tablist" aria-label="Filtrar impresiones">
+                @for (t of [{ id: 'cola', label: 'En cola', n: queue().length }, { id: 'impresas', label: 'Impresas', n: printed().length }, { id: 'canceladas', label: 'Canceladas', n: cancelled().length }]; track t.id) {
+                  <button type="button" role="tab" [attr.aria-selected]="queueTab() === t.id" (click)="queueTab.set($any(t.id))"
+                    class="px-3 h-8 rounded-md text-sm font-semibold"
+                    [class]="queueTab() === t.id ? 'bg-brand text-white' : 'text-muted-foreground hover:text-foreground'">
+                    {{ t.label }} <span class="tabular-nums opacity-80">{{ t.n }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (!visibleList().length) {
+              <app-empty-state [compact]="true" icon="printer"
+                [title]="queueTab() === 'cola' ? 'No hay pedidos en cola' : queueTab() === 'impresas' ? 'Aún no hay fotos impresas' : 'No hay pedidos cancelados'"
+                [description]="queueTab() === 'cola' ? 'Los pedidos de los invitados aparecen aquí al instante.' : ''" />
+            } @else {
+              <ul class="space-y-2">
+                @for (p of visibleList(); track p.id) {
+                  <li class="rounded-xl border bg-card p-3 flex flex-wrap items-center gap-3"
+                    [class]="p.printError ? 'border-amber-500/40' : 'border-border'">
+                    <button type="button" class="shrink-0" (click)="openPrint(p)" [attr.aria-label]="'Ver impresión de ' + p.photo.guest.name">
+                      <img [src]="p.photo.thumbnailPath" alt="" class="w-16 h-16 rounded-lg object-cover bg-muted" loading="lazy" />
+                    </button>
+                    <div class="min-w-0 flex-1">
+                      <p class="font-semibold truncate">{{ p.photo.guest.name }}@if ((p.quantity ?? 1) > 1) { <span class="text-muted-foreground"> · {{ p.quantity }} copias</span> }</p>
+                      <p class="text-sm text-muted-foreground">
+                        @switch (p.status) {
+                          @case ('PENDING') { Esperando · {{ ago(p.requestedAt) }} }
+                          @case ('PRINTING') { Imprimiendo… }
+                          @case ('PRINTED') {
+                            Impresa {{ ago(p.printedAt) }}
+                            @if (p.notifyStatus === 'SENT') { · avisado por WhatsApp }
+                            @else if (p.notifyStatus === 'FAILED') { · <span class="text-amber-400">aviso no enviado</span> }
+                          }
+                          @case ('CANCELLED') { Cancelada }
+                        }
+                      </p>
+                      @if (p.printError) { <p class="text-sm text-amber-400">{{ p.printError }}</p> }
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                      @switch (p.status) {
+                        @case ('PENDING') {
+                          <button type="button" class="ui-btn-primary flex-1 sm:flex-none" [disabled]="isBusy(p.id)" (click)="setStatus(p, 'PRINTING')">
+                            <app-icon name="printer" class="w-4 h-4" /><span>{{ p.printError ? 'Reintentar' : 'Imprimir' }}</span>
+                          </button>
+                          <button type="button" class="ui-btn-secondary" [disabled]="isBusy(p.id)" (click)="setStatus(p, 'CANCELLED')">Cancelar</button>
+                        }
+                        @case ('PRINTING') {
+                          <button type="button" class="ui-btn-secondary flex-1 sm:flex-none" [disabled]="isBusy(p.id)" (click)="setStatus(p, 'PRINTED')">Ya salió</button>
+                          <button type="button" class="ui-btn-secondary" [disabled]="isBusy(p.id)" (click)="setStatus(p, 'PENDING')">Volver a la cola</button>
+                        }
+                        @case ('PRINTED') {
+                          <button type="button" class="ui-btn-secondary flex-1 sm:flex-none" (click)="whatsappGuest(p)">Avisar por WhatsApp</button>
+                          <button type="button" class="ui-btn-secondary" [disabled]="isBusy(p.id)" (click)="setStatus(p, 'PRINTING')">Reimprimir</button>
+                        }
+                        @case ('CANCELLED') {
+                          <button type="button" class="ui-btn-secondary" [disabled]="isBusy(p.id)" (click)="setStatus(p, 'PENDING')">Recuperar</button>
+                        }
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <!-- Moderación -->
+          @if (ev.moderationEnabled || pendingPhotos().length) {
+            <section class="space-y-3" aria-labelledby="moderacion">
+              <div class="flex items-center gap-3">
+                <h2 id="moderacion" class="font-display text-lg font-bold mr-auto">Fotos por aprobar</h2>
+                @if (pendingPhotos().length > 1) {
+                  <button type="button" class="ui-btn-secondary" (click)="approveAll()">Aprobar todas ({{ pendingPhotos().length }})</button>
+                }
+              </div>
+              @if (!pendingPhotos().length) {
+                <app-empty-state [compact]="true" icon="shield" title="Nada por revisar" description="Las fotos nuevas aparecen aquí antes de salir en el muro." />
+              } @else {
+                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+                  @for (ph of pendingPhotos(); track ph.id) {
+                    <figure class="rounded-xl border border-border bg-card overflow-hidden">
+                      <img [src]="ph.thumbUrl" [alt]="'Foto de ' + ph.guestName" class="w-full aspect-square object-cover bg-muted" loading="lazy" />
+                      <figcaption class="p-2 space-y-2">
+                        <p class="text-xs text-muted-foreground truncate">{{ ph.guestName }}</p>
+                        <div class="flex gap-2">
+                          <button type="button" class="ui-btn-primary flex-1 !px-2" (click)="moderate(ph, 'APPROVED')" [attr.aria-label]="'Aprobar foto de ' + ph.guestName">
+                            <app-icon name="check" class="w-4 h-4" />
+                          </button>
+                          <button type="button" class="ui-btn-secondary flex-1 !px-2" (click)="moderate(ph, 'REJECTED')" [attr.aria-label]="'Rechazar foto de ' + ph.guestName">
+                            <app-icon name="x" class="w-4 h-4" />
+                          </button>
+                        </div>
+                      </figcaption>
+                    </figure>
+                  }
+                </div>
+              }
+            </section>
+          }
+        </div>
+
+        <!-- Columna lateral: accesos -->
+        <aside class="space-y-6">
+          <section class="rounded-xl border border-border bg-card p-4 space-y-2" aria-labelledby="accesos">
+            <h2 id="accesos" class="font-display text-lg font-bold mb-1">Para el evento</h2>
+            <a [href]="wallUrl()" target="_blank" rel="noopener" class="ui-btn-primary w-full justify-center">
+              <app-icon name="monitor" class="w-4 h-4" /><span>Abrir el muro en vivo</span>
+            </a>
+            <button type="button" class="ui-btn-secondary w-full justify-center" (click)="showQr.set(true)">
+              <app-icon name="qr" class="w-4 h-4" /><span>Mostrar QR para invitados</span>
+            </button>
+            <button type="button" class="ui-btn-secondary w-full justify-center" (click)="copy(joinUrl(), 'Enlace para invitados')">
+              <app-icon name="link" class="w-4 h-4" /><span>Copiar enlace de invitados</span>
+            </button>
+          </section>
+
+          <section class="rounded-xl border border-border bg-card p-4 space-y-2" aria-labelledby="anfitrion">
+            <h2 id="anfitrion" class="font-display text-lg font-bold mb-1">Para el anfitrión</h2>
+            <p class="text-sm text-muted-foreground">{{ ev.hostName || 'Anfitrión' }}@if (ev.hostPhone) { · {{ ev.hostPhone }} }</p>
+            <button type="button" class="ui-btn-secondary w-full justify-center" (click)="shareWithHost()">
+              <app-icon name="share-2" class="w-4 h-4" /><span>Enviar álbum por WhatsApp</span>
+            </button>
+            <button type="button" class="ui-btn-secondary w-full justify-center" (click)="copy(galleryUrl(), 'Enlace del álbum')">
+              <app-icon name="copy" class="w-4 h-4" /><span>Copiar enlace del álbum</span>
+            </button>
+            <button type="button" class="ui-btn-secondary w-full justify-center" (click)="downloadZip()" [disabled]="zipBusy()">
+              <app-icon name="zip" class="w-4 h-4" /><span>{{ zipBusy() ? 'Preparando el ZIP…' : 'Descargar todas las fotos' }}</span>
+            </button>
+          </section>
+
+          <section class="rounded-xl border border-border bg-card p-4" aria-labelledby="ayuda">
+            <button type="button" class="w-full flex items-center gap-2 text-left" (click)="showHelp.set(!showHelp())" [attr.aria-expanded]="showHelp()">
+              <h2 id="ayuda" class="font-display text-lg font-bold mr-auto">¿Algo falla?</h2>
+              <app-icon name="chevron-down" class="w-4 h-4 transition-transform" [class.rotate-180]="showHelp()" />
+            </button>
+            @if (showHelp()) {
+              <dl class="mt-3 space-y-3 text-sm">
+                <div>
+                  <dt class="font-semibold">Un invitado no puede entrar</dt>
+                  <dd class="text-muted-foreground">Que escanee el QR de nuevo o escriba el código {{ ev.accessCode }}. El evento debe estar "Activo" y el celular con internet.</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold">Dice que ya no puede imprimir</dt>
+                  <dd class="text-muted-foreground">Cada invitado tiene {{ ev.maxPrintsPerGuest }} impresiones y {{ ev.maxPhotosPerGuest }} fotos. Solo el dueño puede cambiar ese límite.</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold">No le aparece "Imprimir"</dt>
+                  <dd class="text-muted-foreground">Solo se imprimen fotos con un marco del evento. Si su foto es horizontal y no hay marco horizontal, avisa al dueño.</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold">Su foto no sale en el muro</dt>
+                  <dd class="text-muted-foreground">Si el evento modera, apruébala en "Fotos por aprobar". Si el muro se congeló, recarga la página del muro.</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold">La impresora no imprime</dt>
+                  <dd class="text-muted-foreground">Mira el recuadro "Impresora": debe decir "Lista". Revisa papel, cinta y cable USB; reinicia el agente con "npm start" en la carpeta print-agent.</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold">El WhatsApp no llegó</dt>
+                  <dd class="text-muted-foreground">En "Impresas", pulsa "Avisar por WhatsApp": abre el chat con el mensaje listo.</dd>
+                </div>
+              </dl>
+            }
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- QR grande para que escaneen -->
+    @if (showQr()) {
+      <div class="fixed inset-0 z-50 bg-black/80 grid place-items-center p-6" role="dialog" aria-modal="true" aria-label="QR para invitados"
+        (click)="showQr.set(false)" (keydown.escape)="showQr.set(false)" tabindex="-1">
+        <div class="rounded-2xl bg-white p-6 text-center space-y-3 max-w-sm w-full" (click)="$event.stopPropagation()">
+          <img [src]="joinQr()" alt="Escanear QR" class="w-full aspect-square" />
+          <p class="text-black font-display text-2xl font-bold">{{ ev.name }}</p>
+          <p class="text-black/70">Escanea o entra con el código <span class="font-mono font-bold text-black">{{ ev.accessCode }}</span></p>
+          <button type="button" class="ui-btn-secondary w-full justify-center" (click)="showQr.set(false)">Cerrar</button>
+        </div>
+      </div>
+    }
+  }
+</div>

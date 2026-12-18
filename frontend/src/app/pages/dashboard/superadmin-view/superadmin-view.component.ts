@@ -6,18 +6,24 @@ import { forkJoin } from 'rxjs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ToastService } from '../../../shared/services/toast.service';
-import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { IconComponent, IconName } from '../../../shared/ui/icon/icon.component';
 import { DashboardService, SuperAdminMetricsResponseDto } from '../services/dashboard.service';
 import { EventsService, EventItemResponseDto } from '../../events/services/events.service';
 import { PrintsService, PrintRequestItemDto } from '../../prints/services/prints.service';
 import { UsersService, AdminUserResponseDto } from '../../users/services/users.service';
 import { AuthService } from '../../../entities/session/auth.service';
 import { SettingsService } from '../../../core/services/settings.service';
+import { DASHBOARD_SECTIONS, DashboardSection, ServerService } from '../../../core/services/server.service';
+import { ServerHealthComponent } from './server-health.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { loadPhases } from '../../../shared/utils/load-phases';
 
 @Component({
   selector: 'app-superadmin-view',
   standalone: true,
-  imports: [IconComponent, DatePipe, RouterLink],
+  imports: [IconComponent, DatePipe, RouterLink, ServerHealthComponent, PageHeaderComponent, EmptyStateComponent],
+  host: { '(document:click)': 'sectionsMenuOpen.set(false)' },
   templateUrl: './superadmin-view.component.html',
   styleUrl: './superadmin-view.component.css',
 })
@@ -32,11 +38,100 @@ export class SuperadminViewComponent implements OnInit {
   private readonly _toastService = inject(ToastService);
 
   protected readonly isLoading = signal(true);
+  protected readonly phase = loadPhases(this.isLoading);
   protected readonly isGeneratingPdf = signal(false);
   protected readonly isPurging = signal(false);
   protected readonly metrics = signal<SuperAdminMetricsResponseDto | null>(null);
 
   protected readonly infraHealth = computed(() => this.metrics()?.infrastructureHealth);
+
+  // Secciones visibles (public.server_settings.dashboard_sections, compartido por los dueños).
+  private readonly _server = inject(ServerService);
+  protected readonly sectionOptions = DASHBOARD_SECTIONS;
+  protected readonly sectionsMenuOpen = signal(false);
+  private readonly _sections = signal<ReadonlySet<DashboardSection>>(new Set(DASHBOARD_SECTIONS.map((s) => s.id)));
+
+  protected isVisible(id: DashboardSection): boolean {
+    return this._sections().has(id);
+  }
+
+  /** La única sección marcada no se puede quitar: el inicio nunca queda vacío. */
+  protected isLastVisible(id: DashboardSection): boolean {
+    return this._sections().size === 1 && this._sections().has(id);
+  }
+
+  protected async toggleSection(id: DashboardSection): Promise<void> {
+    if (this.isLastVisible(id)) return;
+    const previous = this._sections();
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this._sections.set(next);
+    try {
+      await this._server.update({ dashboard_sections: DASHBOARD_SECTIONS.map((s) => s.id).filter((s) => next.has(s)) });
+    } catch (e) {
+      this._sections.set(previous);
+      this._toastService.error('No se pudo guardar', (e as Error).message);
+    }
+  }
+
+  private async loadSections(): Promise<void> {
+    try {
+      const saved = (await this._server.settings()).dashboard_sections ?? [];
+      if (saved.length) this._sections.set(new Set(saved));
+    } catch {
+      /* stack sin server_settings: se muestran todas */
+    }
+  }
+
+  /** Las cuatro tarjetas de arriba: mismo diseño, lenguaje simple. */
+  protected readonly kpiCards = computed(() => {
+    const c = this.metrics()?.cards;
+    const muted = 'text-muted-foreground';
+    const good = 'text-emerald-500';
+    return [
+      {
+        label: 'Equipo', icon: 'users' as IconName, link: '/dashboard/users',
+        value: c?.admins?.total ?? 0,
+        accent: `${c?.admins?.active ?? 0} con acceso`, accentClass: good,
+        footLabel: 'Cuentas desactivadas', footValue: c?.admins?.inactive ?? 0,
+      },
+      {
+        label: 'Eventos', icon: 'events' as IconName, link: '/dashboard/events',
+        value: c?.events?.total ?? 0,
+        accent: `${c?.events?.active ?? 0} en curso`, accentClass: (c?.events?.active ?? 0) > 0 ? good : muted,
+        footLabel: 'Terminados', footValue: c?.events?.finished ?? 0,
+      },
+      {
+        label: 'Fotos', icon: 'camera' as IconName, link: '/dashboard/events',
+        value: c?.photos?.total ?? 0,
+        accent: `${c?.photos?.today ?? 0} hoy`, accentClass: (c?.photos?.today ?? 0) > 0 ? good : muted,
+        footLabel: 'Espacio usado', footValue: `${c?.storage?.usedGB ?? 0} GB`,
+      },
+      {
+        label: 'Impresiones', icon: 'printer' as IconName, link: '/dashboard/prints',
+        value: c?.prints?.total ?? 0,
+        accent: `${c?.prints?.week ?? 0} esta semana`, accentClass: (c?.prints?.week ?? 0) > 0 ? 'text-amber-400' : muted,
+        footLabel: 'Cola de impresión', footValue: 'Abrir',
+      },
+    ];
+  });
+
+  protected readonly eventsSplit = computed(() => {
+    const e = this.metrics()?.cards?.events;
+    return { total: e?.total ?? 0, active: e?.active ?? 0, finished: e?.finished ?? 0 };
+  });
+
+  protected readonly eventsDashArray = computed(() => {
+    const { total, active } = this.eventsSplit();
+    return `${total > 0 ? Math.round((active / total) * 100) : 0}, 100`;
+  });
+
+  /** Alto de cada barra (% del día con más actividad); mínimo visible si hubo algo. */
+  private readonly _trendMax = computed(() => Math.max(1, ...this.trendPoints().flatMap((p) => [p.photos, p.prints])));
+  protected barHeight(n: number): number {
+    return n > 0 ? Math.max(4, (n / this._trendMax()) * 100) : 0;
+  }
 
   protected readonly trendPoints = computed(() => {
     return this.metrics()?.charts?.activityTrends || this.metrics()?.activityTrends || [];
@@ -94,6 +189,7 @@ export class SuperadminViewComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadMetrics();
+    void this.loadSections();
   }
 
   loadMetrics(): void {

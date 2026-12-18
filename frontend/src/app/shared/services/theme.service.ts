@@ -3,8 +3,8 @@ import { Injectable, computed, effect, signal } from '@angular/core';
 /** Modo de color efectivo (lo que leen los íconos sol/luna). */
 export type Theme = 'light' | 'dark';
 
-/** Lo que elige la persona. "Revelado" es oscuro con luz de seguridad roja. */
-export type ThemePreference = 'light' | 'dark' | 'darkroom' | 'system';
+/** Lo que elige la persona en el panel: Claro o Revelado (oscuro con luz de seguridad roja). */
+export type ThemePreference = 'light' | 'darkroom';
 
 export interface ThemeOption {
   id: ThemePreference;
@@ -14,48 +14,53 @@ export interface ThemeOption {
 
 export const THEME_OPTIONS: ThemeOption[] = [
   { id: 'light', label: 'Claro', hint: 'Papel blanco, ideal de día' },
-  { id: 'dark', label: 'Oscuro', hint: 'Para salones con poca luz' },
-  { id: 'darkroom', label: 'Revelado', hint: 'Cuarto oscuro con luz roja' },
-  { id: 'system', label: 'Sistema', hint: 'Sigue la configuración del equipo' },
+  { id: 'darkroom', label: 'Revelado', hint: 'Cuarto oscuro con luz roja, para el salón' },
 ];
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly STORAGE_KEY = 'gocam360_theme';
-  private readonly _systemDark = signal(this.querySystemDark());
+  private readonly EVENT_MODE_KEY = 'gocam360_event_mode';
 
   readonly preference = signal<ThemePreference>(this.readPreference());
 
+  /**
+   * Modo "noche de evento": fuerza Revelado, sube el contraste y agranda botones, campos y filas
+   * para operar en el salón con poca luz y con prisa. Independiente del tema elegido.
+   */
+  readonly eventMode = signal<boolean>(this.readEventMode());
+
   /** Modo efectivo: claro u oscuro (Revelado cuenta como oscuro). */
   readonly theme = computed<Theme>(() => {
-    const p = this.preference();
-    if (p === 'system') return this._systemDark() ? 'dark' : 'light';
-    return p === 'light' ? 'light' : 'dark';
+    if (this.eventMode()) return 'dark';
+    return this.preference() === 'light' ? 'light' : 'dark';
   });
 
   constructor() {
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      window
-        .matchMedia('(prefers-color-scheme: dark)')
-        .addEventListener('change', (e) => this._systemDark.set(e.matches));
-    }
-
     effect(() => {
       const root = document.documentElement;
       root.classList.toggle('dark', this.theme() === 'dark');
-      root.classList.toggle('theme-darkroom', this.preference() === 'darkroom');
+      // El panel no tiene oscuro "liso": todo lo oscuro es Revelado (también el Modo evento).
+      root.classList.toggle('theme-darkroom', this.theme() === 'dark');
+      root.classList.toggle('event-mode', this.eventMode());
       root.style.colorScheme = this.theme();
       try {
         localStorage.setItem(this.STORAGE_KEY, this.preference());
+        localStorage.setItem(this.EVENT_MODE_KEY, this.eventMode() ? '1' : '0');
       } catch {
         /* almacenamiento no disponible */
       }
     });
   }
 
-  /** Alterna claro ↔ oscuro (botón sol/luna). */
+  toggleEventMode(): void {
+    this.eventMode.update((v) => !v);
+  }
+
+  /** Alterna Claro ↔ Revelado (botón sol/luna). */
   toggleTheme(): void {
-    this.setTheme(this.theme() === 'light' ? 'dark' : 'light');
+    if (this.eventMode()) this.eventMode.set(false);
+    this.setTheme(this.theme() === 'light' ? 'darkroom' : 'light');
   }
 
   /** Cambia de tema con un barrido animado (View Transitions) si el navegador lo permite. */
@@ -78,11 +83,21 @@ export class ThemeService {
   private readPreference(): ThemePreference {
     try {
       const saved = localStorage.getItem(this.STORAGE_KEY);
-      if (saved === 'light' || saved === 'dark' || saved === 'darkroom' || saved === 'system') return saved;
+      // Temas que ya no existen: "Oscuro" pasa a Revelado; "Sistema" sigue al equipo una sola vez.
+      if (saved === 'light') return 'light';
+      if (saved === 'darkroom' || saved === 'dark') return 'darkroom';
     } catch {
       /* sin acceso */
     }
-    return 'system';
+    return this.querySystemDark() ? 'darkroom' : 'light';
+  }
+
+  private readEventMode(): boolean {
+    try {
+      return localStorage.getItem(this.EVENT_MODE_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 
   private querySystemDark(): boolean {

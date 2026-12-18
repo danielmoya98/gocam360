@@ -54,6 +54,7 @@ export class PrintsService {
         thumbnailPath: photo['thumbnail_path'] || photo['storage_path'] || '',
         // Versión lista para imprimir: 10x15 a 300 dpi, marco aplicado, JPG q95.
         renderedPath: this._cloudinary.buildPrintUrl(photo['storage_path'] || '', {
+          photoRowId: photo['id'] || row['photo_id'],
           frameOverlayUrl: frame['overlay_image'],
           width: photo['width'],
           height: photo['height'],

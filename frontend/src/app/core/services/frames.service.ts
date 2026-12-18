@@ -3,6 +3,7 @@ import { Observable, from, of, tap, map } from 'rxjs';
 import { SupabaseService } from './supabase.service';
 import { CloudinaryService } from './cloudinary.service';
 import { AuthService } from '../../entities/session/auth.service';
+import { StripSlot } from '../../shared/models/photo-strip';
 
 export type FrameOrientation = 'PORTRAIT' | 'LANDSCAPE' | 'SQUARE';
 
@@ -12,15 +13,22 @@ export interface FrameItemDto {
   previewImage: string;
   overlayImage: string;
   orientation: FrameOrientation;
+  /** 'STRIP' = tira de fotos con varios huecos (slots) */
+  layout: FrameLayout;
+  slots: StripSlot[] | null;
   active: boolean;
   createdBy?: string;
   createdAt: string | Date;
 }
 
+export type FrameLayout = 'SINGLE' | 'STRIP';
+
 export interface CreateFrameDto {
   name: string;
   fileOrBase64: File | Blob | string;
   orientation?: FrameOrientation;
+  layout?: FrameLayout;
+  slots?: StripSlot[] | null;
   active?: boolean;
 }
 
@@ -55,6 +63,8 @@ export class FramesService {
       previewImage: row['preview_image'] || row['previewImage'] || '',
       overlayImage: row['overlay_image'] || row['overlayImage'] || '',
       orientation: (row['orientation'] as FrameOrientation) || 'PORTRAIT',
+      layout: row['layout'] === 'STRIP' ? 'STRIP' : 'SINGLE',
+      slots: Array.isArray(row['slots']) ? (row['slots'] as StripSlot[]) : null,
       active: row['active'] ?? true,
       createdBy: row['created_by'] || row['createdBy'],
       createdAt: row['created_at'] || row['createdAt'] || new Date(),
@@ -142,6 +152,8 @@ export class FramesService {
           preview_image: uploadResult.secureUrl,
           overlay_image: uploadResult.secureUrl,
           orientation: detectedOrientation,
+          layout: dto.layout ?? 'SINGLE',
+          slots: dto.layout === 'STRIP' ? dto.slots ?? null : null,
           created_by: currentUserId || null,
           active: dto.active ?? true,
         })

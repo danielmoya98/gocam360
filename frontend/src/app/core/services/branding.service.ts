@@ -15,7 +15,7 @@ export interface Branding {
 
 export const DEFAULT_BRANDING: Branding = {
   name: 'gocam360',
-  tagline: 'Experiencias 360° e impresión instantánea',
+  tagline: 'Fotos impresas al momento para tus eventos',
   logoUrl: null,
   primaryColor: '#6C5CFF',
   supportWhatsapp: null,
@@ -96,7 +96,8 @@ export class BrandingService {
 
   private apply(brand: Branding): void {
     if (typeof document === 'undefined') return;
-    document.title = brand.tagline ? `${brand.name} · ${brand.tagline}` : brand.name;
+    // La pestaña muestra solo el nombre de la marca (el lema queda para la página).
+    document.title = brand.name;
     document.documentElement.style.setProperty('--brand', brand.primaryColor);
 
     let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');

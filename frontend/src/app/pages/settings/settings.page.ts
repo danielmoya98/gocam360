@@ -1,12 +1,15 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { form, FormField, submit } from '@angular/forms/signals';
 import { ToastService } from '../../shared/services/toast.service';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 import { EventsService, EventItemResponseDto } from '../events/services/events.service';
 import { SettingsService, SystemSettingsDto } from '../../core/services/settings.service';
 import { BrandingService, DEFAULT_BRANDING } from '../../core/services/branding.service';
 import { CloudinaryService } from '../../core/services/cloudinary.service';
+import { BackupSettingsComponent } from './backup-settings.component';
 
 /** Formulario de marca blanca: todo texto (vacío = sin valor). */
 interface BrandForm {
@@ -23,7 +26,7 @@ interface BrandForm {
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [FormField, IconComponent, HlmInputDirective],
+  imports: [PageHeaderComponent, FormField, IconComponent, HlmInputDirective, BackupSettingsComponent],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.css',
 })
@@ -33,6 +36,7 @@ export class SettingsPage implements OnInit {
   private readonly _toastService = inject(ToastService);
   private readonly _branding = inject(BrandingService);
   private readonly _cloudinary = inject(CloudinaryService);
+  private readonly _route = inject(ActivatedRoute);
 
   protected readonly isSavingBrand = signal(false);
   protected readonly isUploadingLogo = signal(false);
@@ -57,6 +61,15 @@ export class SettingsPage implements OnInit {
   protected readonly settingsForm = form(this.settingsModel);
 
   ngOnInit(): void {
+    // El chip "Respaldo…" del dashboard enlaza a #respaldos; esta página scrollea en un contenedor propio.
+    const fragment = this._route.snapshot.fragment;
+    if (fragment) {
+      setTimeout(() => document.getElementById(fragment)?.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      }), 300);
+    }
+
     this._branding.load().then((b) => this.brandModel.set(this.toForm(b)));
 
     this._settingsService.loadSettings().subscribe({
@@ -80,10 +93,7 @@ export class SettingsPage implements OnInit {
       this._settingsService.updateSettings(currentValues).subscribe({
         next: () => {
           this.isSaving.set(false);
-          this._toastService.success(
-            'Configuración Guardada',
-            'Los parámetros globales y reglas de retención han sido actualizados en Supabase.'
-          );
+          this._toastService.success('Configuración guardada', 'Los eventos nuevos usarán estos valores.');
         },
         error: (err) => {
           this.isSaving.set(false);
@@ -95,20 +105,18 @@ export class SettingsPage implements OnInit {
 
   onRunManualPurge(): void {
     this.isPurging.set(true);
-    this._toastService.info('Ejecutando Purga', 'Analizando eventos expirados en Supabase y Cloudinary...');
-
     this._settingsService.runManualPurge().subscribe({
       next: (res) => {
         this.isPurging.set(false);
         this._toastService.success(
-          'Purga Completada',
-          `Se procesaron ${res.expiredEventsCount} eventos expirados y se liberaron ${res.deletedPhotosCount} fotos.` +
-            (res.cloudinaryPurgeRequested ? ` Borrando ${res.pendingAssets ?? 0} archivo(s) de Cloudinary en segundo plano.` : '')
+          'Limpieza terminada',
+          `${res.expiredEventsCount} evento(s) vencido(s), ${res.deletedPhotosCount} foto(s) borradas.` +
+            (res.cloudinaryPurgeRequested ? ` Liberando ${res.pendingAssets ?? 0} archivo(s) en segundo plano.` : '')
         );
       },
       error: (err) => {
         this.isPurging.set(false);
-        this._toastService.error('Error de Purga', err?.message || 'No se pudo completar la purga.');
+        this._toastService.error('No se pudo limpiar', err?.message || 'Inténtalo de nuevo.');
       },
     });
   }

@@ -1,10 +1,9 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, afterEveryRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { BrandingService } from '../../core/services/branding.service';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
 import { AuthService } from '../../entities/session/auth.service';
-import { THEME_OPTIONS, ThemePreference, ThemeService } from '../../shared/services/theme.service';
-import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { navFor } from '../../shared/navigation';
 
 @Component({
@@ -21,7 +20,6 @@ export class SidebarWidget {
   protected readonly brand = inject(BrandingService).brand;
   private readonly _authService = inject(AuthService);
   private readonly _router = inject(Router);
-  protected readonly themeService = inject(ThemeService);
 
   readonly isCollapsed = input(false);
   readonly toggleCollapse = output<void>();
@@ -32,11 +30,25 @@ export class SidebarWidget {
     navFor(this._authService.userRole(), ['Evento en curso', 'Negocio', 'Sistema'])
   );
 
-  protected readonly themes: { id: ThemePreference; icon: IconName; label: string }[] = THEME_OPTIONS.map((t) => ({
-    id: t.id,
-    label: t.label,
-    icon: ({ light: 'sun', dark: 'moon', darkroom: 'aperture', system: 'monitor' } as const)[t.id],
-  }));
+  private readonly _nav = viewChild<ElementRef<HTMLElement>>('nav');
+  /** Posición del indicador del ítem activo, medida del DOM después de cada render. */
+  protected readonly indicator = signal({ top: 0, height: 36, visible: false, ready: false });
+
+  constructor() {
+    afterEveryRender({
+      read: () => {
+        const nav = this._nav()?.nativeElement;
+        const active = nav?.querySelector<HTMLElement>('.nav-link.is-active');
+        const cur = this.indicator();
+        const next = active
+          ? { top: active.offsetTop, height: active.offsetHeight, visible: true, ready: cur.visible }
+          : { ...cur, visible: false };
+        if (next.top !== cur.top || next.height !== cur.height || next.visible !== cur.visible || next.ready !== cur.ready) {
+          this.indicator.set(next);
+        }
+      },
+    });
+  }
 
   protected tourId(route: string): string {
     return 'tour-nav-' + (route === '/dashboard' ? 'dashboard' : route.replace('/dashboard/', ''));

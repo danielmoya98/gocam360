@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { form, FormField, submit, required } from '@angular/forms/signals';
@@ -5,12 +7,13 @@ import { AuthService } from '../../entities/session/auth.service';
 import { UsersService } from '../users/services/users.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [FormField, IconComponent, HlmInputDirective, SlicePipe],
+  imports: [PageHeaderComponent, FormField, IconComponent, HlmInputDirective, SlicePipe, RouterLink, RoleLabelPipe],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.css',
 })

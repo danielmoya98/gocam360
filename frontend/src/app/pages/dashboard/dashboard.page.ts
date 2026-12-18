@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, effect, OnInit } from '@angular/core';
 import { BrandingService } from '../../core/services/branding.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet, Router, NavigationEnd, RouterLink, RouterLinkActive } from '@angular/router';
@@ -49,7 +49,7 @@ import { navFor } from '../../shared/navigation';
         />
 
         <!-- Main Body (Allows mouse scroll, hides scrollbar visually) -->
-        <main class="vt-page flex-1 p-5 md:p-8 overflow-y-auto no-scrollbar">
+        <main class="vt-page relative flex-1 p-5 md:p-8 overflow-y-auto no-scrollbar">
           <router-outlet />
           
           <!-- Default Dashboard Views when at /dashboard base path -->
@@ -79,7 +79,7 @@ import { navFor } from '../../shared/navigation';
               <img [src]="u.avatar" [alt]="u.name" class="w-10 h-10 rounded-full object-cover ring-2 ring-primary/30 shrink-0" />
               <div class="min-w-0 flex-1">
                 <p class="font-extrabold text-foreground text-sm leading-tight truncate">{{ u.name }}</p>
-                <span class="text-[11px] text-muted-foreground font-mono truncate block">{{ u.email }}</span>
+                <span class="text-[11px] text-muted-foreground tabular-nums truncate block">{{ u.email }}</span>
               </div>
             </div>
           }
@@ -154,6 +154,13 @@ export class DashboardPage implements OnInit {
   });
 
   protected readonly userRole = this._authService.userRole;
+
+  // El operador no tiene "inicio" del panel: su pantalla es la consola del evento
+  private readonly _operatorHome = effect(() => {
+    if (this.isRootDashboardRoute() && this.userRole() === 'ADMIN') {
+      this._router.navigate(['/consola'], { replaceUrl: true });
+    }
+  });
   protected readonly isSidebarCollapsed = this._preferencesService.isSidebarCollapsed;
 
   protected readonly isMobileNavOpen = signal(false);

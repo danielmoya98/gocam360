@@ -15,7 +15,16 @@
     </div>
 
     <!-- Navegación -->
-    <nav class="flex-1 overflow-y-auto no-scrollbar px-3 pb-4 space-y-5" aria-label="Navegación principal">
+    <nav #nav class="relative flex-1 overflow-y-auto no-scrollbar px-3 pb-4 space-y-5" aria-label="Navegación principal">
+      <!-- Indicador del ítem activo: se desliza por debajo de los enlaces (no tapa el texto). -->
+      <span
+        class="nav-indicator"
+        aria-hidden="true"
+        [class.is-ready]="indicator().ready"
+        [style.opacity]="indicator().visible ? 1 : 0"
+        [style.transform]="'translateY(' + indicator().top + 'px)'"
+        [style.height.px]="indicator().height"
+      ></span>
       @for (group of navGroups(); track group.category) {
         <div class="space-y-0.5">
           @if (!isCollapsed()) {
@@ -36,10 +45,6 @@
               class="nav-link group relative flex items-center gap-3 h-9 px-2.5 rounded-lg text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/70 transition-colors"
               [class.justify-center]="isCollapsed()"
             >
-              @if (rla.isActive) {
-                <span class="absolute inset-0 rounded-lg bg-accent [view-transition-name:active-nav-pill]"></span>
-                <span class="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-brand"></span>
-              }
               <app-icon [name]="item.icon" class="relative w-[18px] h-[18px] shrink-0" [class.text-brand]="rla.isActive" />
               @if (!isCollapsed()) {
                 <span class="relative truncate" [class.text-foreground]="rla.isActive" [class.font-semibold]="rla.isActive">{{ item.label }}</span>
@@ -51,27 +56,8 @@
     </nav>
   </div>
 
-  <!-- Pie: tema + cuenta -->
+  <!-- Pie: cuenta (el tema se cambia en la barra superior) -->
   <div id="tour-user-footer" class="p-3 border-t border-border space-y-2 shrink-0">
-    @if (!isCollapsed()) {
-      <div class="grid grid-cols-4 gap-1 p-1 rounded-lg bg-muted" role="radiogroup" aria-label="Tema de color">
-        @for (t of themes; track t.id) {
-          <button
-            type="button"
-            role="radio"
-            [attr.aria-checked]="themeService.preference() === t.id"
-            [title]="t.label"
-            (click)="themeService.setTheme(t.id)"
-            class="h-7 rounded-md flex items-center justify-center transition-all cursor-pointer"
-            [class]="themeService.preference() === t.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-          >
-            <app-icon [name]="t.icon" class="w-3.5 h-3.5" />
-            <span class="sr-only">{{ t.label }}</span>
-          </button>
-        }
-      </div>
-    }
-
     <div class="relative">
       <button
         type="button"

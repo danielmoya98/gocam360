@@ -47,6 +47,9 @@ const cfg = {
   eventCode: (process.env.EVENT_CODE || '').trim().toUpperCase(),
   printer: process.env.PRINTER_NAME || '',
   paper: process.env.PAPER_NAME || '',
+  // Tiras de fotos: hoja 10x15 con dos tiras 5x15 iguales (la DNP corta al medio
+  // con el papel "PR (2x6) x2"). Vacío = usa PAPER_NAME.
+  stripPaper: process.env.STRIP_PAPER_NAME || '',
   mode: (process.env.MODE || 'manual').toLowerCase() === 'auto' ? 'auto' : 'manual',
   outputDir: resolve(HERE, process.env.OUTPUT_DIR || 'impresiones'),
   dryRun: /^(1|true|si|yes)$/i.test(process.env.DRY_RUN || ''),
@@ -56,7 +59,7 @@ const cfg = {
   maxRetries: 3,
 };
 
-const missing = ['supabaseUrl', 'anonKey', 'cloudName', 'email', 'password', 'eventCode'].filter((k) => !cfg[k]);
+const missing = ['supabaseUrl', 'anonKey', 'email', 'password', 'eventCode'].filter((k) => !cfg[k]);
 if (!cfg.dryRun && !cfg.printer) missing.push('printer (PRINTER_NAME)');
 if (missing.length) {
   console.error(`Faltan variables en .env: ${missing.join(', ')}`);
@@ -130,10 +133,11 @@ function runPowerShell(args) {
   });
 }
 
-async function printFile(file, copies, baseName) {
+async function printFile(file, copies, baseName, isStrip = false) {
   if (cfg.dryRun) return 'DRY_RUN (solo guardado)';
   const args = ['-ImagePath', file, '-PrinterName', cfg.printer, '-Copies', String(copies)];
-  if (cfg.paper) args.push('-PaperName', cfg.paper);
+  const paper = (isStrip && cfg.stripPaper) || cfg.paper;
+  if (paper) args.push('-PaperName', paper);
   if (cfg.printToFileDir) {
     mkdirSync(cfg.printToFileDir, { recursive: true });
     args.push('-PrintToFile', join(cfg.printToFileDir, `${baseName}.pdf`));
@@ -150,11 +154,12 @@ const supabase = createClient(cfg.supabaseUrl, cfg.anonKey, {
 
 const SELECT = `
   id, status, quantity, agent_id, requested_at,
-  photo:photos(id, storage_path, width, height, status, guest_name,
+  photo:photos(id, storage_path, width, height, status, guest_name, strip_parts,
                frame:frames(overlay_image))
 `;
 
 let event = null;
+let lastError = null; // último fallo, para la consola del operador (se limpia al imprimir bien)
 const failures = new Map(); // id → intentos fallidos en esta sesión
 let busy = false;
 let pending = false;
@@ -181,8 +186,15 @@ async function processJob(job) {
   log(`▶ ${photo?.guest_name || 'Invitado'} · ${job.quantity} copia(s) · ${job.id.slice(0, 8)}`);
 
   try {
-    const url = buildPrintUrl(cfg.cloudName, photo, photo?.frame?.overlay_image, event);
-    if (!url) throw new Error('La foto no es de Cloudinary');
+    // Servidor propio (Supabase Storage): el servicio media arma la impresión
+    // (recorte, marco y texto) desde la fila de la foto, igual que
+    // CloudinaryService.buildPrintUrl con photoRowId.
+    // Las tiras de fotos (/media/v1/strip/) también: dos tiras iguales en una hoja 10x15.
+    const fromStorage = /\/(storage\/v1\/object\/public\/media|media\/v1\/strip)\//.test(photo?.storage_path || '');
+    const url = fromStorage
+      ? `${cfg.supabaseUrl.replace(/\/$/, '')}/media/v1/print/${photo.id}.jpg`
+      : cfg.cloudName && buildPrintUrl(cfg.cloudName, photo, photo?.frame?.overlay_image, event);
+    if (!url) throw new Error('La foto no es del servidor propio y falta CLOUDINARY_CLOUD_NAME');
 
     // Quitar fondo se procesa en segundo plano: Cloudinary responde 423 hasta que está lista.
     let res;
@@ -191,7 +203,7 @@ async function processJob(job) {
       if (res.status !== 423) break;
       await new Promise((r) => setTimeout(r, 3000));
     }
-    if (!res.ok) throw new Error(`Cloudinary HTTP ${res.status} ${res.headers.get('x-cld-error') || ''}`.trim());
+    if (!res.ok) throw new Error(`Servidor de medios HTTP ${res.status} ${res.headers.get('x-cld-error') || ''}`.trim());
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error('La respuesta no es un JPG');
 
@@ -200,16 +212,19 @@ async function processJob(job) {
     const file = join(dir, `${baseName}.jpg`);
     writeFileSync(file, buf);
 
-    const result = await printFile(file, job.quantity || 1, baseName);
+    const result = await printFile(file, job.quantity || 1, baseName, (photo?.strip_parts?.length ?? 0) > 0);
 
     const { error } = await supabase.from('print_requests').update({ status: 'PRINTED', print_error: null }).eq('id', job.id);
     if (error) throw new Error(`Impresa, pero no se pudo marcar: ${error.message}`);
     failures.delete(job.id);
+    lastError = null;
     log(`✔ impresa → ${file} (${Math.round(buf.length / 1024)} KB) · ${result}`);
   } catch (e) {
     const n = (failures.get(job.id) || 0) + 1;
     failures.set(job.id, n);
     log(`✖ ${job.id.slice(0, 8)} falló (${n}/${cfg.maxRetries}): ${e.message}`);
+    lastError = e.message.slice(0, 500);
+    void heartbeat();
     // Devuelve el trabajo a la cola con el motivo visible para el operador.
     await supabase
       .from('print_requests')
@@ -217,6 +232,20 @@ async function processJob(job) {
       .eq('id', job.id)
       .eq('agent_id', cfg.agentId);
   }
+}
+
+/** Latido: la consola del operador muestra "Impresora conectada" mientras llega. */
+async function heartbeat() {
+  if (!event) return;
+  const { error } = await supabase.rpc('print_agent_heartbeat', {
+    p_event_id: event.id,
+    p_agent_id: cfg.agentId,
+    p_printer: cfg.dryRun ? null : cfg.printer || null,
+    p_mode: cfg.mode,
+    p_dry_run: cfg.dryRun,
+    p_last_error: lastError,
+  });
+  if (error) log(`Latido no enviado: ${error.message}`);
 }
 
 const EVENT_FIELDS = 'id, name, access_code, status, print_caption, caption_color, caption_position, background_image';
@@ -292,6 +321,8 @@ async function main() {
     .subscribe((status) => log(`Realtime: ${status}`));
 
   setInterval(drain, cfg.pollSeconds * 1000); // respaldo si Realtime se corta
+  await heartbeat();
+  setInterval(heartbeat, 15_000);
   await drain();
 
   if (process.env.AGENT_ONCE) {

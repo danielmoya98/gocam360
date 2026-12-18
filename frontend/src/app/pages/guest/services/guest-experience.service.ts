@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom, from } from 'rxjs';
 import { SupabaseService } from '../../../core/services/supabase.service';
-import { CloudinaryService } from '../../../core/services/cloudinary.service';
+import { CloudinaryService, CloudinaryUploadResult } from '../../../core/services/cloudinary.service';
 import { PublicEventDto, PublicFrameDto } from '../../../shared/models/event.model';
 
 export interface JoinEventPayload {
@@ -15,6 +15,8 @@ export interface UploadPhotoPayload {
   guestId: string;
   frameId?: string | null;
   photoBase64: string;
+  /** Original ya subida (tiras: fotos ya tomadas). */
+  uploaded?: CloudinaryUploadResult | null;
 }
 
 export interface CrmQuotePayload {
@@ -27,6 +29,11 @@ export interface CrmQuotePayload {
 export interface MyPhotoDto {
   id: string;
   storagePath: string;
+  /** Original sin efecto (para armar una tira con fotos ya tomadas) */
+  originalPath: string | null;
+  isStrip: boolean;
+  /** Solo las fotos con marco del evento se pueden imprimir */
+  hasFrame: boolean;
   uploadedAt: string | Date;
   isPrinted: boolean;
   isPendingPrint: boolean;
@@ -34,6 +41,17 @@ export interface MyPhotoDto {
   /** Moderación: la foto aún no aparece en el muro ni en la galería. */
   isPendingReview: boolean;
   isRejected: boolean;
+}
+
+/** Por qué un invitado no puede entrar al evento (lo decide get_public_event). */
+export class PublicEventError extends Error {
+  constructor(
+    message: string,
+    readonly reason: 'NOT_FOUND' | 'DRAFT' | 'FINISHED',
+    readonly galleryToken: string | null,
+  ) {
+    super(message);
+  }
 }
 
 @Injectable({
@@ -54,7 +72,12 @@ export class GuestExperienceService {
       });
 
       if (error || !data) {
-        throw new Error(error?.message || 'Evento no encontrado o código inválido');
+        // La base explica por qué no se puede entrar: hint NOT_FOUND | DRAFT | FINISHED (detail = token del álbum).
+        throw new PublicEventError(
+          error?.message || 'Evento no encontrado o código inválido',
+          (['DRAFT', 'FINISHED'].includes(error?.hint ?? '') ? error!.hint : 'NOT_FOUND') as PublicEventError['reason'],
+          error?.hint === 'FINISHED' && error?.details ? error.details : null,
+        );
       }
 
       const eventRow = data as Record<string, any>;
@@ -70,6 +93,8 @@ export class GuestExperienceService {
           overlayUrl: f.overlay_image || f.overlayImage || '',
           orientation: f.orientation || 'PORTRAIT',
           thumbnailColor: '#6366f1',
+          layout: f.layout === 'STRIP' ? 'STRIP' : 'SINGLE',
+          slots: Array.isArray(f.slots) ? f.slots : null,
         }));
 
       return {
@@ -87,6 +112,8 @@ export class GuestExperienceService {
         maxPhotosPerGuest: eventRow['max_photos_per_guest'] ?? 10,
         maxPrintsPerGuest: eventRow['max_prints_per_guest'] ?? 1,
         moderationEnabled: eventRow['moderation_enabled'] === true,
+        stripsEnabled: eventRow['strips_enabled'] === true,
+        eventDate: eventRow['event_date'] || undefined,
         status: eventRow['status'] || 'ACTIVE',
         frames,
       };
@@ -134,17 +161,12 @@ export class GuestExperienceService {
   }
 
   /**
-   * Sube la foto a Cloudinary (carpeta del evento, firma del servidor) y la
+   * Sube la foto (Cloudinary o Storage, carpeta del evento) y la
    * registra en public.photos. El invitado, el cupo y el estado de moderación
    * los resuelven los triggers de la base.
    */
   private async uploadAndRegisterPhoto(payload: UploadPhotoPayload): Promise<any> {
-    const uploadRes = await firstValueFrom(
-      this._cloudinary.uploadImage(payload.photoBase64, `gocam360/events/${payload.eventId}/photos`, [
-        'guest_photo',
-        payload.eventId,
-      ])
-    );
+    const uploadRes = payload.uploaded ?? (await this.uploadOriginal(payload.eventId, payload.photoBase64));
 
     const frameIdParam = payload.frameId && payload.frameId.length > 10 ? payload.frameId : null;
 
@@ -155,7 +177,11 @@ export class GuestExperienceService {
         guest_id: payload.guestId,
         frame_id: frameIdParam,
         storage_path: uploadRes.secureUrl,
-        thumbnail_path: uploadRes.secureUrl,
+        // Storage: miniatura redimensionada por imgproxy; Cloudinary: la deriva el navegador al mostrarla.
+        thumbnail_path:
+          this._cloudinary.provider === 'storage'
+            ? this._cloudinary.getOptimizedUrl(uploadRes.secureUrl, { width: 600 })
+            : uploadRes.secureUrl,
         original_path: uploadRes.secureUrl,
         public_id: uploadRes.publicId,
         width: uploadRes.width,
@@ -171,6 +197,16 @@ export class GuestExperienceService {
     }
 
     return photoRow;
+  }
+
+  /**
+   * Sube la foto original a la carpeta del evento sin registrarla todavía.
+   * Se usa para las tiras de fotos.
+   */
+  uploadOriginal(eventId: string, photoBase64: string): Promise<CloudinaryUploadResult> {
+    return firstValueFrom(
+      this._cloudinary.uploadImage(photoBase64, `gocam360/events/${eventId}/photos`, ['guest_photo', eventId])
+    );
   }
 
   /**
@@ -196,6 +232,46 @@ export class GuestExperienceService {
   }
 
   /**
+   * Tira de fotos (servidor propio): sube cada foto a la carpeta del evento y
+   * registra UNA fila con strip_parts; la base valida y apunta storage_path a
+   * la tira que arma el servicio media. Con `print`, pide una impresión
+   * (una tira = una impresión: salen dos tiras en la hoja para cortar).
+   */
+  async uploadStrip(payload: {
+    eventId: string;
+    guestId: string;
+    frameId: string | null;
+    photosBase64: string[];
+    print: boolean;
+  }): Promise<any> {
+    const parts: string[] = [];
+    for (const base64 of payload.photosBase64) {
+      const up = await this.uploadOriginal(payload.eventId, base64);
+      parts.push(up.secureUrl);
+    }
+    const { data: photoRow, error } = await this._supabase
+      .from('photos')
+      .insert({
+        event_id: payload.eventId,
+        guest_id: payload.guestId,
+        frame_id: payload.frameId,
+        storage_path: parts[0],
+        strip_parts: parts,
+      })
+      .select('*')
+      .single();
+    if (error || !photoRow) throw new Error(error?.message || 'No se pudo guardar la tira');
+
+    if (payload.print) {
+      const { error: printError } = await this._supabase
+        .from('print_requests')
+        .insert({ photo_id: photoRow.id, guest_id: payload.guestId });
+      if (printError) throw new Error(`Tu tira se guardó, pero no se pudo enviar a imprimir: ${printError.message}`);
+    }
+    return photoRow;
+  }
+
+  /**
    * Sube la foto solo a la galería digital (sin imprimir).
    */
   uploadPhotoOnly(payload: UploadPhotoPayload): Observable<any> {
@@ -209,7 +285,7 @@ export class GuestExperienceService {
     const fetchPromise = async (): Promise<MyPhotoDto[]> => {
       const { data, error } = await this._supabase
         .from('photos')
-        .select('id, storage_path, uploaded_at, status, print_requests(id, status)')
+        .select('id, storage_path, original_path, strip_parts, frame_id, uploaded_at, status, print_requests(id, status)')
         .eq('event_id', eventId)
         .eq('guest_id', guestId)
         .order('uploaded_at', { ascending: false });
@@ -227,6 +303,9 @@ export class GuestExperienceService {
         return {
           id: row.id,
           storagePath: row.storage_path,
+          originalPath: row.original_path || null,
+          isStrip: Array.isArray(row.strip_parts),
+          hasFrame: !!row.frame_id,
           uploadedAt: row.uploaded_at,
           isPrinted,
           isPendingPrint,
@@ -269,23 +348,22 @@ export class GuestExperienceService {
    */
   sendCrmQuote(payload: CrmQuotePayload): Observable<any> {
     const quotePromise = async () => {
-      const { data, error } = await this._supabase
+      // Solo insert: el invitado puede crear el lead pero no leerlo (RLS leads_insert / leads_admin),
+      // así que pedir la fila de vuelta (.select()) fallaría siempre.
+      const { error } = await this._supabase
         .from('crm_leads')
         .insert({
           event_id: payload.eventId || null,
           name: payload.name.trim(),
           phone: payload.phone.trim(),
-          notes: payload.notes || 'Solicitud de cotización desde la app 360°',
+          notes: payload.notes || 'Solicitud de cotización desde la página del invitado',
           status: 'NEW',
-        })
-        .select('*')
-        .single();
+        });
 
-      if (error) {
-        console.warn('Aviso CRM:', error.message);
-      }
+      // Sin éxito real no se le dice al invitado que lo contactaremos
+      if (error) throw new Error(error.message);
 
-      return data || { success: true };
+      return { success: true };
     };
 
     return from(quotePromise());
