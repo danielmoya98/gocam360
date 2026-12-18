@@ -462,7 +462,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   }
 
   // ------------------------------------------------------------------
-  // Tira de fotos (servidor propio): una tira = una foto y una impresión
+  // Tira de fotos: una tira = una foto y una impresión
   // ------------------------------------------------------------------
   protected readonly strip = new StripBuilder(
     () => this.eventData(),
@@ -472,7 +472,6 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
   protected readonly canMakeStrips = computed(
     () =>
       this.eventData()?.stripsEnabled === true &&
-      this._cloudinary.provider === 'storage' &&
       // Las tiras siempre llevan un marco de tira que subió el dueño
       this.framesList().some((f) => f.layout === 'STRIP' && (f.slots?.length ?? 0) >= 2)
   );
@@ -522,7 +521,9 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
         eventId,
         guestId,
         frameId: this.strip.design()?.frameId ?? null,
-        photosBase64: this.strip.shots() as string[],
+        // Servidor propio: suben las fotos y la tira la arma el servicio media. Nube: sube la tira armada.
+        photosBase64:
+          this._cloudinary.provider === 'storage' ? (this.strip.shots() as string[]) : [await this.strip.renderFinal()],
         print,
       });
       this.photosUploaded.update((n) => n + 1);

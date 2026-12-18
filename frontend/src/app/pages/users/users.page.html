@@ -167,14 +167,7 @@
             </td>
             <td class="py-2.5 px-3 column-smooth animate-in fade-in duration-200">
               <div class="flex items-center gap-2.5">
-                @if (admin.avatarUrl) {
-                  <img [src]="admin.avatarUrl" [alt]="admin.fullName" class="w-7 h-7 rounded-full object-cover border border-border shrink-0 shadow-xs ring-1 ring-primary/20" />
-                } @else {
-                  <div
-                    class="w-7 h-7 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-border shrink-0 uppercase tabular-nums">
-                    {{ admin.fullName.substring(0, 2) }}
-                  </div>
-                }
+                <app-avatar [src]="admin.avatarUrl" [name]="admin.fullName" class="w-7 h-7 border border-border" />
                 <span class="font-bold text-foreground group-hover:text-primary transition-colors leading-tight">{{
                   admin.fullName }}</span>
                 @if (isMe(admin)) {
@@ -284,14 +277,7 @@
         class="p-4 rounded-lg border border-border/80 bg-card space-y-3 relative group hover:border-primary/50 transition-all duration-200 shadow-none table-row-smooth animate-in fade-in duration-200">
         <div class="flex items-start justify-between">
           <div class="flex items-center gap-2.5">
-            @if (admin.avatarUrl) {
-              <img [src]="admin.avatarUrl" [alt]="admin.fullName" class="w-9 h-9 rounded-full object-cover border border-border shrink-0 shadow-xs ring-1 ring-primary/20" />
-            } @else {
-              <div
-                class="w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-border shrink-0 uppercase tabular-nums">
-                {{ admin.fullName.substring(0, 2) }}
-              </div>
-            }
+            <app-avatar [src]="admin.avatarUrl" [name]="admin.fullName" class="w-9 h-9 border border-border" />
             <div>
               <h4 class="text-xs font-bold text-foreground">{{ admin.fullName }}@if (isMe(admin)) { <span class="ml-1 px-1.5 py-0.5 rounded bg-brand/10 text-brand text-[10px] font-bold">Tú</span> }</h4>
               <p class="text-[11px] text-muted-foreground tabular-nums">{{ admin.email }}</p>
@@ -480,7 +466,7 @@
 
   <!-- BULK DELETE CONFIRM DIALOG -->
   <app-confirm-dialog [(isOpen)]="isBulkDeleteConfirmOpen" [title]="'¿Eliminar ' + selectedAdminIds().length + ' cuentas?'"
-    [message]="'Se borra su acceso de forma definitiva. Sus eventos terminados, fotos, impresiones y la bitácora se conservan. Las cuentas con eventos en borrador o activos no se eliminan: primero asigna esos eventos a otra persona.'"
+    [message]="'Se borra su acceso de forma definitiva. Sus eventos terminados, fotos, impresiones y la auditoría se conservan. Las cuentas con eventos en borrador o activos no se eliminan: primero asigna esos eventos a otra persona.'"
     [confirmLabel]="'Eliminar ' + selectedAdminIds().length + ' cuentas'"
     (confirmed)="executeBulkDelete()" />
 

@@ -1,3 +1,4 @@
+import { AvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { RouterLink } from '@angular/router';
 import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
@@ -13,7 +14,7 @@ import { HlmInputDirective } from '../../shared/ui/input/hlm-input.directive';
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [PageHeaderComponent, FormField, IconComponent, HlmInputDirective, SlicePipe, RouterLink, RoleLabelPipe],
+  imports: [AvatarComponent, PageHeaderComponent, FormField, IconComponent, HlmInputDirective, SlicePipe, RouterLink, RoleLabelPipe],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.css',
 })
@@ -63,15 +64,6 @@ export class ProfilePage implements OnInit {
     }
   }
 
-  getInitials(name?: string): string {
-    if (!name) return 'SA';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  }
-
   onSaveProfile(): void {
     submit(this.profileForm, async () => {
       const userObj = this.user();
@@ -107,8 +99,8 @@ export class ProfilePage implements OnInit {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      this._toastService.error('Imagen Muy Pesada', 'La foto debe pesar menos de 5 MB.');
+    if (file.size > 2 * 1024 * 1024) {
+      this._toastService.error('Imagen Muy Pesada', 'La foto debe pesar menos de 2 MB.');
       return;
     }
 

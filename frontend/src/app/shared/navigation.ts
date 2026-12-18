@@ -24,7 +24,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   { label: 'Moderación', icon: 'shield', route: '/dashboard/moderation', group: 'Evento en curso', keywords: 'aprobar fotos revisar', key: 'm' },
   { label: 'Clientes potenciales', icon: 'phone', route: '/dashboard/crm-leads', group: 'Negocio', superOnly: true, keywords: 'crm leads cotizaciones ventas', key: 'c' },
   { label: 'Equipo', icon: 'users', route: '/dashboard/users', group: 'Negocio', superOnly: true, keywords: 'usuarios operadores administradores', key: 'u' },
-  { label: 'Bitácora', icon: 'history', route: '/dashboard/audit-logs', group: 'Negocio', superOnly: true, keywords: 'auditoria logs registro cambios' },
+  { label: 'Auditoría', icon: 'history', route: '/dashboard/audit-logs', group: 'Negocio', superOnly: true, keywords: 'bitacora logs registro cambios historial' },
   { label: 'Guía de marcos', icon: 'image', route: '/dashboard/guia-marcos', group: 'Sistema', superOnly: true, keywords: 'canva marcos tiras plantilla png transparente' },
   { label: 'Configuración', icon: 'settings', route: '/dashboard/settings', group: 'Sistema', superOnly: true, keywords: 'marca blanca logo color whatsapp purga ajustes', key: 's' },
   { label: 'Mi perfil', icon: 'crown', route: '/dashboard/profile', group: 'Cuenta', keywords: 'cuenta contraseña avatar' },

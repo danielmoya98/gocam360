@@ -1,3 +1,4 @@
+import { AvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { Component, ElementRef, afterEveryRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { BrandingService } from '../../core/services/branding.service';
@@ -12,7 +13,7 @@ import { navFor } from '../../shared/navigation';
     class: 'hidden md:block shrink-0 relative z-20 h-screen select-none',
     '(document:click)': 'showUserMenu.set(false)',
   },
-  imports: [RouterLink, RouterLinkActive, IconComponent, BrandMarkComponent],
+  imports: [AvatarComponent, RouterLink, RouterLinkActive, IconComponent, BrandMarkComponent],
   templateUrl: './sidebar.widget.html',
   styleUrl: './sidebar.widget.css',
 })

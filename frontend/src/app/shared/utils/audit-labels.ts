@@ -26,7 +26,7 @@ const STATUSES: Record<string, string> = {
   true: 'activa', false: 'desactivada',
 };
 
-/** Textos de la bitácora: la base guarda códigos (INSERT, events, DRAFT → ACTIVE). */
+/** Textos de la auditoría: la base guarda códigos (INSERT, events, DRAFT → ACTIVE). */
 export const auditAction = (code: string): string => ACTIONS[code] ?? code;
 export const auditEntity = (code: string): string => ENTITIES[code] ?? code;
 export const auditDetails = (text: string): string =>

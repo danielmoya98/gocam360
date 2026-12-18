@@ -208,7 +208,8 @@ export class LiveWallPage implements OnInit, OnDestroy {
       guestName: row.guest?.name || row.guest_name || 'Invitado',
       uploadedAt: row.uploaded_at || new Date(),
       likesCount: row.likes_count || 0,
-      isStrip: path.includes('/media/v1/strip/'),
+      // is_strip: RPC del muro; strip_parts: fila que llega en vivo
+      isStrip: row.is_strip === true || Array.isArray(row.strip_parts) || path.includes('/media/v1/strip/'),
     };
   }
 

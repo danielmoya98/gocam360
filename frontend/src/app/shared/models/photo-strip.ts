@@ -1,7 +1,8 @@
 /**
  * Tiras de fotos (2x6", 620×1844 a 300 dpi = media hoja 10x15).
- * La tira final la arma el servicio media (infra/media/src/strip.mjs); aquí solo
- * hay una vista previa en canvas. El diseño sin marco debe coincidir con strip.mjs.
+ * En el servidor propio la tira final la arma el servicio media (infra/media/src/strip.mjs)
+ * y aquí solo hay una vista previa en canvas. En la nube (Cloudinary) no existe ese servicio:
+ * la tira final sale de aquí (`renderStripFinal`). El diseño sin marco debe coincidir con strip.mjs.
  */
 
 export interface StripSlot {
@@ -88,8 +89,7 @@ export function detectStripSlots(img: HTMLImageElement | ImageBitmap): StripSlot
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-/** Vista previa de la tira (no es la imagen final: esa la arma el servidor). */
-export async function renderStripPreview(opts: {
+interface StripRenderOptions {
   photos: (string | null)[];
   slots: StripSlot[];
   overlayUrl?: string | null;
@@ -97,7 +97,19 @@ export async function renderStripPreview(opts: {
   dateText?: string;
   accent?: string;
   width?: number;
-}): Promise<string> {
+}
+
+/** Vista previa de la tira (si una imagen no carga, deja su hueco vacío). */
+export function renderStripPreview(opts: StripRenderOptions): Promise<string> {
+  return renderStrip(opts, false);
+}
+
+/** Tira terminada en 620×1844 (nube). Falla si no carga alguna foto o el marco. */
+export function renderStripFinal(opts: Omit<StripRenderOptions, 'width'>): Promise<string> {
+  return renderStrip({ ...opts, width: STRIP_SIZE.w }, true);
+}
+
+async function renderStrip(opts: StripRenderOptions, final: boolean): Promise<string> {
   const scale = (opts.width ?? 310) / STRIP_SIZE.w;
   const W = Math.round(STRIP_SIZE.w * scale);
   const H = Math.round(STRIP_SIZE.h * scale);
@@ -105,10 +117,13 @@ export async function renderStripPreview(opts: {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
 
-  const images = await Promise.all(opts.photos.map((src) => (src ? loadImage(src).catch(() => null) : null)));
+  const load = (src: string) => (final ? loadImage(src) : loadImage(src).catch(() => null));
+  const images = await Promise.all(opts.photos.map((src) => (src ? load(src) : null)));
+  if (final && images.filter(Boolean).length !== opts.slots.length) throw new Error('Faltan fotos para armar la tira');
   opts.slots.forEach((s, i) => {
     const x = s.x * W, y = s.y * H, w = s.w * W, h = s.h * H;
     const img = images[i];
@@ -122,14 +137,14 @@ export async function renderStripPreview(opts: {
       ctx.fillText(String(i + 1), x + w / 2, y + h / 2);
       return;
     }
-    // Recorte "cover" centrado (el servidor además prioriza las caras)
+    // Recorte "cover" centrado (el servidor propio además prioriza las caras)
     const r = Math.max(w / img.width, h / img.height);
     const sw = w / r, sh = h / r;
     ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
   });
 
   if (opts.overlayUrl) {
-    const overlay = await loadImage(opts.overlayUrl).catch(() => null);
+    const overlay = await load(opts.overlayUrl);
     if (overlay) ctx.drawImage(overlay, 0, 0, W, H);
   } else {
     const top = H - FOOTER * scale;
@@ -146,7 +161,7 @@ export async function renderStripPreview(opts: {
     ctx.font = `400 ${26 * scale}px sans-serif`;
     ctx.fillText(opts.dateText ?? '', W / 2, top + 176 * scale);
   }
-  return canvas.toDataURL('image/jpeg', 0.85);
+  return canvas.toDataURL('image/jpeg', final ? 0.95 : 0.85);
 }
 
 export async function loadImage(src: string): Promise<HTMLImageElement> {

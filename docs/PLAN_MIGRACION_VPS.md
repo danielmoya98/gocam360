@@ -176,10 +176,10 @@ El interruptor es `OWN_SERVER` (`core/services/storage-media.service.ts`).
 |---|---|---|
 | Inicio → sección "Servidor" (CPU, RAM, disco, servicios) | Oculta, también en "Personalizar" | Visible |
 | Inicio → "Almacenamiento" y "Espacio usado" | Espacio real en Cloudinary (función `media-usage`) | Disco y Storage del servidor |
-| Evento → "Ofrecer tiras de fotos" | Oculta (las arma el servicio `media`) | Visible |
+| Evento → "Ofrecer tiras de fotos" | Visible: la tira la arma el celular (recorte al centro) | Visible: la arma el servicio `media` (recorte que busca la zona importante) |
 
 **Por hacer al pasar al VPS**
-- [ ] Comprobar que reaparecen "Servidor" y las tiras de fotos.
+- [ ] Comprobar que reaparece "Servidor" y que una tira nueva la arma el servicio `media` (URL `/media/v1/strip/…`).
 - [ ] "Espacio usado" de la tarjeta Fotos y del PDF sale de `get_dashboard_metrics`, con un límite fijo de 25 GB pensado para Cloudinary: cambiarlo por el espacio real del disco.
 
 ## Esfuerzo total estimado

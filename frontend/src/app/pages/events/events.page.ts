@@ -23,7 +23,6 @@ import { PreferencesService } from '../../shared/services/preferences.service';
 import { PrintsService } from '../prints/services/prints.service';
 import { FramesService, FrameItemDto, FrameOrientation } from '../../core/services/frames.service';
 import { CloudinaryService } from '../../core/services/cloudinary.service';
-import { OWN_SERVER } from '../../core/services/storage-media.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { AuthService } from '../../entities/session/auth.service';
 import { FrameIssue, checkFrameFile } from '../../shared/models/frame-check';
@@ -84,8 +83,6 @@ export interface DisplayEventFrame {
   styleUrl: './events.page.css',
 })
 export class EventsPage implements OnInit {
-  /** Las tiras de fotos las arma el servicio media: en la nube no se ofrecen. */
-  protected readonly ownServer = OWN_SERVER;
   private readonly _eventsService = inject(EventsService);
   private readonly _usersService = inject(UsersService);
   private readonly _printsService = inject(PrintsService);

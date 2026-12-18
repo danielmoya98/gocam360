@@ -90,6 +90,19 @@ const ownPublicId = (cloudName, url) => (url && url.includes(`res.cloudinary.com
 export function buildPrintUrl(cloudName, photo, frameOverlayUrl, event = {}) {
   const photoId = publicIdFromUrl(photo.storage_path);
   if (!photoId) return null;
+  // Tira ya armada (nube): dos iguales en la hoja 10x15; la impresora corta al medio.
+  if (photo.strip_parts?.length) {
+    const half = PRINT.shortSide / 2;
+    const strip = [
+      `c_fill,w_${half},h_${PRINT.longSide}`,
+      `c_pad,g_west,w_${PRINT.shortSide},h_${PRINT.longSide},b_white`,
+      `l_${photoId.replace(/\//g, ':')}`,
+      `c_fill,w_${half},h_${PRINT.longSide}`,
+      'fl_layer_apply,g_east',
+      'f_jpg,q_95',
+    ];
+    return `https://res.cloudinary.com/${cloudName}/image/upload/${strip.join('/')}/${photoId}`;
+  }
   const landscape = (photo.width || 0) > (photo.height || 0);
   const [w, h] = landscape ? [PRINT.longSide, PRINT.shortSide] : [PRINT.shortSide, PRINT.longSide];
   const layers = [];

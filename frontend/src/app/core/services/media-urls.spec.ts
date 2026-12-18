@@ -58,5 +58,14 @@ describe('URLs de medios (Storage + servicio media + Cloudinary)', () => {
       expect(media.buildPrintUrl(original)).toBe(original);
     });
 
+    it('en la nube una tira sale dos veces en la hoja, sin repetir el marco', () => {
+      const url = media.buildPrintUrl(`https://res.cloudinary.com/x/image/upload/v1/gocam360/events/${ev}/photos/abc.jpg`, {
+        isStrip: true,
+        frameOverlayUrl: 'https://res.cloudinary.com/x/image/upload/v1/gocam360/frames/marco.png',
+      });
+      expect(url).toContain(`/c_fill,w_620,h_1844/c_pad,g_west,w_1240,h_1844,b_white/l_gocam360:events:${ev}:photos:abc/`);
+      expect(url).not.toContain('marco');
+    });
+
   });
 });

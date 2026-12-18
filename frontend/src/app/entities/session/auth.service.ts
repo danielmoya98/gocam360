@@ -103,7 +103,7 @@ export class AuthService {
         avatar:
           profile?.avatar_url ||
           data.user.user_metadata?.['avatar_url'] ||
-          `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
+          undefined,
         tenantName:
           userRole === 'SUPERADMIN' ? 'gocam360' : 'gocam360',
       };
@@ -233,7 +233,7 @@ export class AuthService {
         avatar:
           profile?.avatar_url ||
           authUser.user_metadata?.['avatar_url'] ||
-          `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
+          undefined,
         tenantName:
           userRole === 'SUPERADMIN' ? 'gocam360' : 'gocam360',
       };
@@ -365,7 +365,6 @@ export class AuthService {
         name: data.name.trim(),
         email: data.email.trim(),
         role: 'SUPERADMIN',
-        avatar: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
         tenantName: data.companyName || 'gocam360',
       };
 
@@ -412,6 +411,8 @@ export class AuthService {
       const parsed = JSON.parse(raw);
       if (parsed) {
         parsed.role = this.normalizeRole(parsed.role);
+        // Sesiones guardadas cuando se ponía una foto de ejemplo a las cuentas sin foto.
+        if (parsed.avatar?.startsWith('https://images.unsplash.com/')) delete parsed.avatar;
       }
       return parsed;
     } catch {

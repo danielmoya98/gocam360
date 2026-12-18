@@ -1,3 +1,4 @@
+import { AvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { Component, inject, signal, computed, effect, OnInit } from '@angular/core';
 import { BrandingService } from '../../core/services/branding.service';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -20,6 +21,7 @@ import { navFor } from '../../shared/navigation';
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    AvatarComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -76,7 +78,7 @@ import { navFor } from '../../shared/navigation';
           <!-- User Profile Card Header -->
           @if (user(); as u) {
             <div class="p-3.5 rounded-xl border border-border bg-card flex items-center gap-3 shadow-xs">
-              <img [src]="u.avatar" [alt]="u.name" class="w-10 h-10 rounded-full object-cover ring-2 ring-primary/30 shrink-0" />
+              <app-avatar [src]="u.avatar" [name]="u.name" class="w-10 h-10 ring-2 ring-primary/30" />
               <div class="min-w-0 flex-1">
                 <p class="font-extrabold text-foreground text-sm leading-tight truncate">{{ u.name }}</p>
                 <span class="text-[11px] text-muted-foreground tabular-nums truncate block">{{ u.email }}</span>

@@ -1,3 +1,4 @@
+import { AvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../entities/session/auth.service';
 import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
@@ -27,6 +28,7 @@ import { loadPhases } from '../../shared/utils/load-phases';
   selector: 'app-users-page',
   standalone: true,
   imports: [
+    AvatarComponent,
     RoleLabelPipe,
     FormField,
     HlmInputDirective,
@@ -419,7 +421,7 @@ export class UsersPage implements OnInit {
     return {
       title: `¿Eliminar al ${who} ${a?.fullName ?? ''}?`,
       message:
-        'Se borra su acceso de forma definitiva. Sus eventos terminados, fotos, impresiones y la bitácora se conservan. ' +
+        'Se borra su acceso de forma definitiva. Sus eventos terminados, fotos, impresiones y la auditoría se conservan. ' +
         (owner ? '' : 'Si tiene eventos en borrador o activos no se puede eliminar: primero asígnalos a otra persona. ') +
         'Si solo quieres que deje de entrar, desactiva la cuenta desde "Editar cuenta": se puede revertir.',
       confirm: `Eliminar ${who}`,
@@ -439,7 +441,7 @@ export class UsersPage implements OnInit {
         next: () => {
           this.adminsList.update((list) => list.filter((u) => u.id !== id));
           this.selectedAdminIds.update((ids) => ids.filter((i) => i !== id));
-          this._toastService.success('Cuenta eliminada', 'Su historial queda en eventos, impresiones y bitácora.');
+          this._toastService.success('Cuenta eliminada', 'Su historial queda en eventos, impresiones y auditoría.');
         },
         error: (err) => {
           this._toastService.error('No se pudo eliminar', err?.message || 'Inténtalo de nuevo.');

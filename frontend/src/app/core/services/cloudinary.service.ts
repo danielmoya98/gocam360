@@ -235,6 +235,8 @@ export class CloudinaryService {
       backgroundUrl?: string | null;
       /** Servidor propio: el servicio media arma la impresión desde la fila de la foto. */
       photoRowId?: string | null;
+      /** Tira ya armada (nube): dos iguales en la hoja, sin volver a poner marco ni texto. */
+      isStrip?: boolean;
     } = {}
   ): string {
     if (this._storage.isStorageUrl(photoUrl)) {
@@ -242,6 +244,20 @@ export class CloudinaryService {
     }
     const photoId = this.publicIdFromUrl(photoUrl);
     if (!photoId) return photoUrl;
+
+    if (options.isStrip) {
+      const { shortSide: w, longSide: h } = PRINT_10X15;
+      const half = w / 2;
+      const strip = [
+        `c_fill,w_${half},h_${h}`,
+        `c_pad,g_west,w_${w},h_${h},b_white`,
+        `l_${photoId.replace(/\//g, ':')}`,
+        `c_fill,w_${half},h_${h}`,
+        'fl_layer_apply,g_east',
+        'f_jpg,q_95',
+      ];
+      return `https://res.cloudinary.com/${this.cloudName}/image/upload/${strip.join('/')}/${photoId}`;
+    }
 
     const orientation =
       options.orientation ?? (options.width && options.height && options.width > options.height ? 'LANDSCAPE' : 'PORTRAIT');

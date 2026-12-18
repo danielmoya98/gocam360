@@ -23,17 +23,7 @@
     <!-- Header con Avatar y Rol -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
       <div class="relative group">
-        @if (user()?.avatar) {
-          <img
-            [src]="user()?.avatar"
-            [alt]="user()?.name"
-            class="w-20 h-20 rounded-full object-cover shadow-lg ring-2 ring-primary/40 border-2 border-background"
-          />
-        } @else {
-          <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-indigo-900 via-purple-900 to-slate-900 text-white flex items-center justify-center text-2xl font-black shadow-lg ring-2 ring-primary/40 tabular-nums">
-            {{ getInitials(user()?.name) }}
-          </div>
-        }
+        <app-avatar [src]="user()?.avatar" [name]="user()?.name ?? ''" class="w-20 h-20 shadow-lg ring-2 ring-primary/40 border-2 border-background" />
 
         <button
           type="button"
@@ -41,6 +31,7 @@
           [disabled]="isUploadingAvatar()"
           class="absolute bottom-0 right-0 p-2 rounded-full bg-brand text-white border-2 border-background text-xs shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-all"
           title="Cambiar foto de perfil"
+          aria-label="Cambiar foto de perfil"
         >
           @if (isUploadingAvatar()) {
             <app-icon name="refresh" class="w-3.5 h-3.5 animate-spin" />

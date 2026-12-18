@@ -888,7 +888,6 @@
                 </span>
               </label>
 
-              @if (ownServer) {
               <label class="flex items-start gap-2.5 pt-2 cursor-pointer">
                 <input type="checkbox" [formField]="eventForm.stripsEnabled" class="mt-0.5 h-4 w-4 accent-primary cursor-pointer" />
                 <span class="space-y-0.5">
@@ -896,8 +895,7 @@
                   <span class="block text-[10px] text-muted-foreground">El invitado arma una tira (ráfaga con cuenta regresiva o eligiendo fotos) con uno de los marcos de tira que subas al evento. Cuenta como una foto y una impresión; se imprimen dos tiras en una hoja 10x15 y la impresora las corta (papel de 2x6).</span>
                 </span>
               </label>
-              }
-              @if (ownServer && eventModel().stripsEnabled && !hasStripFrame()) {
+              @if (eventModel().stripsEnabled && !hasStripFrame()) {
                 <div role="status" class="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-snug text-amber-700 dark:text-amber-400">
                   <app-icon name="alert" class="w-3.5 h-3.5 mt-px" />
                   <span>

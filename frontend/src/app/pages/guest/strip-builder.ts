@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { PublicEventDto, PublicFrameDto } from '../../shared/models/event.model';
-import { fetchFresh, renderStripPreview, StripSlot } from '../../shared/models/photo-strip';
+import { fetchFresh, renderStripFinal, renderStripPreview, StripSlot } from '../../shared/models/photo-strip';
 import { MyPhotoDto } from './services/guest-experience.service';
 
 /** Diseño de tira: uno de los marcos de tira que el dueño subió al evento. */
@@ -23,7 +23,8 @@ const MAX_SIDE = 1600;
  * compartir sus estilos). Dos formas de llenar la tira:
  *  - ráfaga: la cámara en vivo hace una cuenta regresiva y toma las fotos seguidas;
  *  - elegir: fotos que ya subió al evento o del carrete del celular.
- * La vista previa se arma en el navegador; la tira final la arma el servidor.
+ * La vista previa se arma en el navegador; la tira final la arma el
+ * servicio media del servidor propio o, en la nube, también el navegador (`renderFinal`).
  */
 export class StripBuilder {
   readonly phase = signal<StripPhase>('design');
@@ -111,6 +112,17 @@ export class StripBuilder {
         width: 360,
       })
     );
+  }
+
+  /** Tira terminada (620×1844) para la nube, donde no hay servicio media que la arme. */
+  async renderFinal(): Promise<string> {
+    const d = this.design();
+    if (!d) throw new Error('Elige un diseño de tira.');
+    try {
+      return await renderStripFinal({ photos: this.shots(), slots: d.slots, overlayUrl: d.overlayUrl });
+    } catch {
+      throw new Error('No pudimos armar tu tira. Revisa tu internet e inténtalo de nuevo.');
+    }
   }
 
   // ---------------------------------------------------------------- Ráfaga

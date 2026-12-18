@@ -55,6 +55,7 @@ export class PrintsService {
         // Versión lista para imprimir: 10x15 a 300 dpi, marco aplicado, JPG q95.
         renderedPath: this._cloudinary.buildPrintUrl(photo['storage_path'] || '', {
           photoRowId: photo['id'] || row['photo_id'],
+          isStrip: Array.isArray(photo['strip_parts']),
           frameOverlayUrl: frame['overlay_image'],
           width: photo['width'],
           height: photo['height'],
@@ -108,6 +109,7 @@ export class PrintsService {
             event_id,
             storage_path,
             thumbnail_path,
+            strip_parts,
             uploaded_at,
             width,
             height,
@@ -171,6 +173,7 @@ export class PrintsService {
             event_id,
             storage_path,
             thumbnail_path,
+            strip_parts,
             uploaded_at,
             width,
             height,

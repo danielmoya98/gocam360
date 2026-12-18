@@ -268,6 +268,29 @@ begin
   select count(*) into v_n from public.storage_purge_queue where event_id = v_event and asset_url like 'cloudinary-folder:%';
   v_log := v_log || format(E'\n[%s] borrar el evento encola su carpeta (%s)', case when v_n = 1 then 'OK' else 'FALLA' end, v_n);
 
+  -- ---------- 022: tiras de fotos en la nube ----------
+  insert into public.events (admin_id, name, host_name, event_date, access_code, status, strips_enabled)
+  values (v_op, 'Smoke Tiras', 'Host', current_date, 'SMOKE2', 'ACTIVE', true) returning id into v_event;
+  insert into public.frames (name, preview_image, overlay_image, orientation, layout, slots)
+  values ('Tira smoke', 'https://x.test/p.png', 'https://x.test/o.png', 'PORTRAIT', 'STRIP',
+          '[{"x":0.1,"y":0.05,"w":0.8,"h":0.3},{"x":0.1,"y":0.4,"w":0.8,"h":0.3}]') returning id into v_frame;
+  insert into public.event_frames (event_id, frame_id, display_order) values (v_event, v_frame, 1);
+  v_txt := 'https://res.cloudinary.com/x/image/upload/v1/gocam360/events/' || v_event || '/photos/tira1.jpg';
+  insert into public.photos (event_id, frame_id, storage_path, strip_parts)
+  values (v_event, v_frame, v_txt, array[v_txt]) returning id into v_photo;
+  select storage_path = v_txt and width = 620 and height = 1844 into v_ok from public.photos where id = v_photo;
+  v_log := v_log || format(E'\n[%s] la tira armada en el celular se guarda tal cual', case when v_ok then 'OK' else 'FALLA' end);
+  v_json := public.get_live_wall('SMOKE2');
+  v_log := v_log || format(E'\n[%s] el muro sabe que es una tira', case when (v_json->'photos'->0->>'is_strip')::boolean then 'OK' else 'FALLA' end);
+  begin
+    insert into public.photos (event_id, frame_id, storage_path, strip_parts)
+    values (v_event, v_frame, 'https://otro.test/a.jpg', array['https://otro.test/a.jpg']);
+    v_log := v_log || E'\n[FALLA] tira de otra carpeta permitida';
+  exception when others then v_log := v_log || E'\n[OK] tira de otra carpeta rechazada'; end;
+  delete from public.photos where id = v_photo;
+  select count(*) into v_n from public.storage_purge_queue where event_id = v_event and asset_url = v_txt;
+  v_log := v_log || format(E'\n[%s] borrar la tira encola su archivo', case when v_n = 1 then 'OK' else 'FALLA' end);
+
   -- ---------- 009: marca blanca ----------
   set local role anon;
   v_json := public.get_public_branding();

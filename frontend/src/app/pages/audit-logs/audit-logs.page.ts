@@ -95,7 +95,7 @@ export class AuditLogsPage implements OnInit {
         },
         error: () => {
           this.hasError.set(true);
-          this._toast.error('No se pudo actualizar', 'No se pudo cargar la bitácora. Revisa tu conexión.');
+          this._toast.error('No se pudo actualizar', 'No se pudo cargar la auditoría. Revisa tu conexión.');
         },
       });
   }

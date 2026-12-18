@@ -232,9 +232,10 @@ export class GuestExperienceService {
   }
 
   /**
-   * Tira de fotos (servidor propio): sube cada foto a la carpeta del evento y
-   * registra UNA fila con strip_parts; la base valida y apunta storage_path a
-   * la tira que arma el servicio media. Con `print`, pide una impresión
+   * Tira de fotos: sube cada foto a la carpeta del evento y registra UNA fila con
+   * strip_parts; la base valida y apunta storage_path a la tira que arma el
+   * servicio media. En la nube `photosBase64` trae una sola imagen: la tira ya
+   * armada en el celular (StripBuilder.renderFinal). Con `print`, pide una impresión
    * (una tira = una impresión: salen dos tiras en la hoja para cortar).
    */
   async uploadStrip(payload: {
