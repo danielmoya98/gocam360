@@ -125,7 +125,7 @@ export class PrintsPage implements OnInit, OnDestroy {
   setupRealtimeSubscription(): void {
     this.realtimeSubscription = this._printsService.subscribeToPrints(() => {
       this.playDingSound();
-      this._toastService.info('Nueva Solicitud', 'Se ha recibido una orden de impresión en vivo.');
+      this._toastService.info('Nueva Solicitud', 'Un invitado pidió imprimir su foto.');
       this.loadAllData(false);
     });
   }
@@ -177,7 +177,7 @@ export class PrintsPage implements OnInit, OnDestroy {
 
   getEventName(eventId: string): string {
     const ev = this.eventsList().find((e) => e.id === eventId);
-    return ev ? (ev.title || ev.name) : 'Evento 360°';
+    return ev ? (ev.title || ev.name) : 'Evento';
   }
 
   protected readonly totalPhotosCount = computed(() =>
@@ -219,7 +219,7 @@ export class PrintsPage implements OnInit, OnDestroy {
           list.map((r) => (r.id === id ? updatedItem : r))
         );
         if (status === 'PRINTING') {
-          this._toastService.success('Impresión Enviada', 'La orden fue enviada a la estación térmica.');
+          this._toastService.success('Impresión Enviada', 'La foto ya está en la impresora.');
         } else if (status === 'PRINTED') {
           this._toastService.success('Foto Impresa', 'La fotografía fue marcada como impresa.');
         } else if (status === 'CANCELLED') {
@@ -261,7 +261,7 @@ export class PrintsPage implements OnInit, OnDestroy {
       this.previewState.set({ isOpen: true, url: URL.createObjectURL(blob), fileName, blob });
     } catch (err: any) {
       this.previewState.set({ isOpen: false, url: '' });
-      this._toastService.error('Vista previa', err?.message || 'No se pudo generar la versión de impresión. Revisa que el marco exista en Cloudinary.');
+      this._toastService.error('Vista previa', err?.message || 'No se pudo generar la versión de impresión. Revisa que el marco del evento siga subido.');
     }
   }
 
@@ -334,7 +334,7 @@ export class PrintsPage implements OnInit, OnDestroy {
     const url = this.selectedZipEventGalleryUrl();
     if (!url) return;
     navigator.clipboard.writeText(url).then(() => {
-      this._toastService.success('Enlace Copiado', 'Link del álbum copiado al portapapeles.');
+      this._toastService.success('Enlace Copiado', 'Ya puedes pegarlo donde quieras.');
     });
   }
 

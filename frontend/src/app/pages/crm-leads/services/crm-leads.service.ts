@@ -41,14 +41,14 @@ export class CrmLeadsService {
         .order('created_at', { ascending: false });
 
       if (error) {
-        throw new Error(error.message || 'Error al cargar prospectos comerciales');
+        throw new Error(error.message || 'No se pudieron cargar los clientes potenciales');
       }
 
       const mapped: CrmLeadDto[] = (data || []).map((row: any) => {
         const ev = Array.isArray(row.event) ? row.event[0] : row.event;
         return {
           id: row.id,
-          name: row.name || 'Prospecto sin nombre',
+          name: row.name || 'Sin nombre',
           phone: row.phone || '',
           eventId: row.event_id,
           eventType: row.event_type || 'Evento Social',
@@ -95,7 +95,7 @@ export class CrmLeadsService {
         .single();
 
       if (error || !data) {
-        throw new Error(error?.message || 'Error al actualizar el estado del prospecto');
+        throw new Error(error?.message || 'Error al actualizar el estado del cliente');
       }
 
       const row = data as any;
@@ -135,7 +135,7 @@ export class CrmLeadsService {
         .eq('id', id);
 
       if (error) {
-        throw new Error(error.message || 'Error al eliminar el prospecto');
+        throw new Error(error.message || 'Error al eliminar el cliente');
       }
     };
 

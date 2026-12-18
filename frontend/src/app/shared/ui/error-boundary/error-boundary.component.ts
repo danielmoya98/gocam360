@@ -31,7 +31,7 @@ import { HlmButtonDirective } from '../button/hlm-button.directive';
           class="font-bold cursor-pointer border-rose-500/30 hover:bg-rose-500/10 text-rose-400"
         >
           <app-icon name="refresh" class="w-3.5 h-3.5 mr-1.5" />
-          <span>Reintentar Cargar</span>
+          <span>Reintentar</span>
         </button>
 
         <button
@@ -42,7 +42,7 @@ import { HlmButtonDirective } from '../button/hlm-button.directive';
           (click)="reloadPage()"
           class="font-medium cursor-pointer text-muted-foreground hover:text-foreground"
         >
-          Recargar Página
+          Recargar página
         </button>
       </div>
     </div>
@@ -50,8 +50,8 @@ import { HlmButtonDirective } from '../button/hlm-button.directive';
   styles: [],
 })
 export class ErrorBoundaryComponent {
-  @Input() title = '¡Ups! Ocurrió un fallo inesperado';
-  @Input() message = 'Se produjo un error al procesar esta vista. No te preocupes, los datos están seguros. Intenta reintentar o recargar la página.';
+  @Input() title = 'Algo falló en esta pantalla';
+  @Input() message = 'Tus datos están a salvo. Reintenta o recarga la página.';
 
   @Output() onRetry = new EventEmitter<void>();
 

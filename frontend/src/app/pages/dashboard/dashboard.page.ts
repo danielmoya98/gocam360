@@ -69,7 +69,7 @@ import { navFor } from '../../shared/navigation';
       <!-- Mobile Navigation Drawer (Right-to-Left Slide Over Sheet) -->
       <app-drawer
         [(isOpen)]="isMobileNavOpen"
-        title="Navegación & Menú Móvil"
+        title="Menú"
         [subtitle]="brand().name + ' · Panel de control'"
       >
         <div class="h-full flex flex-col justify-between space-y-6 pt-1">

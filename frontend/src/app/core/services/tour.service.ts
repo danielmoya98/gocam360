@@ -29,7 +29,7 @@ export class TourService {
             popover: {
               title: `Bienvenido a ${this._branding.brand().name}`,
               description:
-                'Esta es tu plataforma SaaS integral para photo booths 360°, galerías digitales, proyección en vivo y estaciones de impresión térmica.',
+                'Desde aquí manejas tus eventos, las fotos, las impresiones y el muro en vivo. Te mostramos lo principal.',
               side: 'bottom',
               align: 'start',
             },
@@ -37,9 +37,9 @@ export class TourService {
           {
             element: '#tour-nav-dashboard',
             popover: {
-              title: 'Dashboard Global & KPIs',
+              title: 'Resumen',
               description:
-                'Monitorea el uso de recursos en tiempo real, el estado de tu base de datos en Supabase, el consumo de Cloudinary y la tendencia semanal de actividad.',
+                'Cómo van tus eventos: fotos, impresiones, espacio usado y actividad de la semana.',
               side: 'right',
               align: 'start',
             },
@@ -47,9 +47,9 @@ export class TourService {
           {
             element: '#tour-nav-events',
             popover: {
-              title: 'Gestión Integral de Eventos',
+              title: 'Eventos',
               description:
-                'Crea y administra bodas, XV años y fiestas corporativas. Asigna operadores, configura límites de fotos por invitado y reglas de retención automática.',
+                'Crea el evento, asígnalo a un operador, sube sus marcos y define cuántas fotos e impresiones tiene cada invitado.',
               side: 'right',
               align: 'start',
             },
@@ -57,9 +57,9 @@ export class TourService {
           {
             element: '#tour-nav-prints',
             popover: {
-              title: 'Estación de Impresión Térmica',
+              title: 'Impresiones',
               description:
-                'Controla la cola de impresión física en formato 10x15. Recibe alertas sonoras en vivo y envía notificaciones por WhatsApp a los invitados cuando su foto esté lista.',
+                'La cola de fotos 10x15. Suena cuando llega un pedido y puedes avisar al invitado por WhatsApp cuando su foto está lista.',
               side: 'right',
               align: 'start',
             },
@@ -67,9 +67,9 @@ export class TourService {
           {
             element: '#tour-nav-users',
             popover: {
-              title: 'Operadores y Equipo',
+              title: 'Equipo',
               description:
-                'Crea y administra cuentas para tus operadores de cabina. Cada operador solo tendrá acceso a los eventos que tú le asignes.',
+                'Crea las cuentas de tus operadores. Cada uno ve solo los eventos que le asignas.',
               side: 'right',
               align: 'start',
             },
@@ -77,9 +77,9 @@ export class TourService {
           {
             element: '#tour-nav-crm',
             popover: {
-              title: 'Prospectos Comerciales (CRM Leads)',
+              title: 'Clientes potenciales',
               description:
-                'Convierte a los asistentes de las fiestas en clientes potenciales. Todos los que soliciten cotizaciones desde el QR aparecerán aquí listos para exportar a Excel.',
+                'Los invitados que pidieron una cotización. Escríbeles por WhatsApp o descarga la lista.',
               side: 'right',
               align: 'start',
             },
@@ -87,9 +87,9 @@ export class TourService {
           {
             element: '#tour-nav-audit',
             popover: {
-              title: 'Bitácora y Auditoría de Seguridad',
+              title: 'Auditoría',
               description:
-                'Registro cronológico inmutable de accesos, creación de eventos y operaciones administrativas para máxima transparencia y control.',
+                'Quién hizo qué y cuándo: cuentas, eventos, marcos y configuración.',
               side: 'right',
               align: 'start',
             },
@@ -97,9 +97,9 @@ export class TourService {
           {
             element: '#tour-nav-settings',
             popover: {
-              title: 'Configuración Global & Purga',
+              title: 'Configuración',
               description:
-                'Personaliza los mensajes de WhatsApp, cuotas por defecto para nuevos eventos y ejecuta la purga nocturna de almacenamiento para mantenerte siempre en el plan gratuito.',
+                'Tu marca, los valores de los eventos nuevos, los mensajes de WhatsApp y la limpieza de galerías vencidas.',
               side: 'right',
               align: 'start',
             },
@@ -107,9 +107,9 @@ export class TourService {
           {
             element: '#tour-user-footer',
             popover: {
-              title: 'Tu Perfil y Avatar',
+              title: 'Tu cuenta',
               description:
-                'Actualiza tu foto de perfil almacenada en Supabase Storage, cambia tu contraseña y gestiona tu sesión.',
+                'Cambia tu foto y tu contraseña, o cierra sesión.',
               side: 'top',
               align: 'start',
             },
@@ -119,9 +119,9 @@ export class TourService {
           {
             element: '#tour-brand-header',
             popover: {
-              title: 'Panel de Operador de Cabina',
+              title: 'Tu panel',
               description:
-                '¡Bienvenido a tu estación de trabajo en vivo! Desde aquí controlarás la experiencia 360° durante el evento.',
+                'Desde aquí manejas las fotos y las impresiones durante el evento.',
               side: 'bottom',
               align: 'start',
             },
@@ -129,9 +129,9 @@ export class TourService {
           {
             element: '#tour-nav-dashboard',
             popover: {
-              title: 'Dashboard de Operaciones',
+              title: 'Inicio',
               description:
-                'Visualiza el balance en tiempo real de fotos capturadas y órdenes de impresión de tus eventos asignados.',
+                'Las fotos y los pedidos de impresión de tus eventos.',
               side: 'right',
               align: 'start',
             },
@@ -139,9 +139,9 @@ export class TourService {
           {
             element: '#tour-nav-events',
             popover: {
-              title: 'Tus Eventos Asignados',
+              title: 'Tus eventos',
               description:
-                'Accede a los códigos QR de mesa, abre el Muro en Vivo para proyectar en el salón y comparte el enlace de la galería final con el anfitrión.',
+                'Muestra el QR de las mesas, abre el muro en vivo y comparte el álbum con el anfitrión.',
               side: 'right',
               align: 'start',
             },
@@ -149,9 +149,9 @@ export class TourService {
           {
             element: '#tour-nav-prints',
             popover: {
-              title: 'Cola de Impresión en Vivo',
+              title: 'Impresiones',
               description:
-                'Tu centro de operaciones principal: conecta la impresora DNP/Fuji 10x15, escucha las alertas sonoras y avisa a los invitados por WhatsApp con 1 clic.',
+                'Los pedidos de los invitados. Suena cuando llega uno nuevo y avisas por WhatsApp cuando la foto está lista.',
               side: 'right',
               align: 'start',
             },
@@ -159,9 +159,9 @@ export class TourService {
           {
             element: '#tour-user-footer',
             popover: {
-              title: 'Tu Perfil y Configuración',
+              title: 'Tu cuenta',
               description:
-                'Gestiona tus datos personales y cambia entre modo claro y oscuro.',
+                'Cambia tus datos y tu contraseña, o cierra sesión.',
               side: 'top',
               align: 'start',
             },
@@ -179,7 +179,7 @@ export class TourService {
       stageRadius: 12,
       nextBtnText: 'Siguiente →',
       prevBtnText: '← Anterior',
-      doneBtnText: '¡Comenzar! ',
+      doneBtnText: 'Empezar',
       progressText: 'Paso {{current}} de {{total}}',
       steps,
       onDestroyStarted: () => {

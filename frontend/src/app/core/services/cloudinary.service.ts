@@ -137,7 +137,7 @@ export class CloudinaryService {
         }
         if (xhr.status >= 200 && xhr.status < 300 && body && !body.error) resolve(body);
         // Sin fallback a base64: la base solo acepta URLs https de Cloudinary.
-        else reject(new Error(body?.error?.message || `Error en la subida a Cloudinary (HTTP ${xhr.status})`));
+        else reject(new Error(body?.error?.message || `No se pudo subir el archivo (HTTP ${xhr.status})`));
       };
       xhr.send(formData);
     });
@@ -161,11 +161,11 @@ export class CloudinaryService {
       const res = await fetch(url);
       if (res.ok) return res.blob();
       if (res.status !== 423) {
-        throw new Error(res.headers.get('x-cld-error') || `Cloudinary respondió HTTP ${res.status}`);
+        throw new Error(res.headers.get('x-cld-error') || `El servidor de imágenes respondió HTTP ${res.status}`);
       }
       await new Promise((r) => setTimeout(r, delayMs));
     }
-    throw new Error('Cloudinary sigue procesando la imagen. Intenta de nuevo en un momento.');
+    throw new Error('La imagen todavía se está procesando. Intenta de nuevo en un momento.');
   }
 
   /** public_id solo si la URL es de esta cuenta de Cloudinary (las capas no aceptan otras). */

@@ -9,7 +9,7 @@
         class="px-3 py-1.5 rounded-md border font-semibold text-xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-xs"
         [title]="isSoundEnabled() ? 'Alertas sonoras activas (clic para silenciar)' : 'Alertas sonoras silenciadas (clic para activar)'">
         <app-icon [name]="isSoundEnabled() ? 'volume-2' : 'volume-x'" class="w-3.5 h-3.5" />
-        <span>{{ isSoundEnabled() ? 'Sonido Activo' : 'Silenciado' }}</span>
+        <span>{{ isSoundEnabled() ? 'Sonido activo' : 'Silenciado' }}</span>
       </button>
       <button type="button" (click)="loadAllData(true)"
         class="ui-btn-secondary ui-btn-icon" aria-label="Actualizar cola de impresión" title="Actualizar cola de impresión">
@@ -18,7 +18,7 @@
       <button type="button" (click)="openZipModal()"
         class="ui-btn-primary">
         <app-icon name="zip" class="w-3.5 h-3.5" />
-        <span>Descargar ZIP Fotos</span>
+        <span>Descargar fotos</span>
       </button>
     </ng-container>
   </app-page-header>
@@ -230,10 +230,10 @@
         <thead
           class="bg-popover-solid border-b border-border/60 text-muted-foreground font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs">
           <tr>
-            <th class="py-2.5 px-4 bg-popover-solid">Invitado & Foto</th>
+            <th class="py-2.5 px-4 bg-popover-solid">Invitado</th>
             <th class="py-2.5 px-3 bg-popover-solid">Evento</th>
             <th class="py-2.5 px-3 bg-popover-solid">Teléfono</th>
-            <th class="py-2.5 px-3 bg-popover-solid">Marco PNG</th>
+            <th class="py-2.5 px-3 bg-popover-solid">Marco</th>
             <th class="py-2.5 px-3 bg-popover-solid">Hora</th>
             <th class="py-2.5 px-3 bg-popover-solid">Estado</th>
             <th class="py-2.5 px-4 text-right bg-popover-solid">Acciones</th>
@@ -339,7 +339,7 @@
             <app-icon name="refresh" class="w-4 h-4 animate-spin" /> Componiendo la impresión 10x15…
           </div>
         } @else {
-          <img [src]="previewState().url" alt="Preview Foto HD" class="w-full h-full object-contain" />
+          <img [src]="previewState().url" alt="Vista previa de la foto" class="w-full h-full object-contain" />
         }
       </div>
 
@@ -368,8 +368,8 @@
         
         <div class="flex items-center justify-between border-b border-border/60 pb-3">
           <div>
-            <h3 class="text-sm font-extrabold text-foreground">Descargar Álbum & Compartir</h3>
-            <p class="text-[11px] text-muted-foreground">Exporta el archivo .ZIP o genera un enlace para el anfitrión</p>
+            <h3 class="text-sm font-extrabold text-foreground">Descargar y compartir el álbum</h3>
+            <p class="text-[11px] text-muted-foreground">Descarga las fotos o mándale el enlace al anfitrión</p>
           </div>
           <button (click)="closeZipModal()" class="text-muted-foreground hover:text-foreground cursor-pointer text-xs font-bold p-1">✕</button>
         </div>
@@ -378,7 +378,7 @@
           <!-- Selector de Evento -->
           <div class="space-y-1.5">
             <label class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
-              Seleccionar Evento 360°:
+              Evento:
             </label>
             <div class="relative">
               <select
@@ -409,7 +409,7 @@
               <div class="grid grid-cols-2 gap-2 text-muted-foreground text-[11px] font-medium pt-1">
                 <div>Anfitrión: <span class="text-foreground font-bold">{{ ev.hostName || 'Sin especificar' }}</span></div>
                 <div>Ubicación: <span class="text-foreground font-bold">{{ ev.location }}</span></div>
-                <div>Fotos Capturadas: <span class="text-emerald-500 font-bold tabular-nums">{{ ev.totalPhotos || 0 }} fotos</span></div>
+                <div>Fotos: <span class="text-emerald-500 font-bold tabular-nums">{{ ev.totalPhotos || 0 }} fotos</span></div>
                 <div>Impresiones: <span class="text-amber-400 font-bold tabular-nums">{{ ev.totalPrints || 0 }} entregadas</span></div>
               </div>
             </div>
@@ -422,8 +422,8 @@
                     <app-icon name="zip" class="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 class="font-bold text-foreground text-xs">Descargar Fotografías (.ZIP)</h4>
-                    <p class="text-[10px] text-muted-foreground">Empaqueta todas las imágenes HD en un archivo comprimido</p>
+                    <h4 class="font-bold text-foreground text-xs">Descargar fotos</h4>
+                    <p class="text-[10px] text-muted-foreground">Todas las fotos en un archivo ZIP</p>
                   </div>
                 </div>
               </div>
@@ -443,7 +443,7 @@
                   class="w-full h-10 rounded-xl bg-brand text-white hover:opacity-90 font-extrabold text-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   <app-icon name="download" class="w-4 h-4" />
-                  <span>Generar y Descargar {{ ev.title }}.ZIP</span>
+                  <span>Descargar {{ ev.title }}</span>
                 </button>
               }
             </div>
@@ -456,8 +456,8 @@
                     <app-icon name="link" class="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 class="font-bold text-foreground text-xs">Álbum Digital para Anfitrión</h4>
-                    <p class="text-[10px] text-muted-foreground">El anfitrión podrá ver su galería e ingresar cuando desee</p>
+                    <h4 class="font-bold text-foreground text-xs">Álbum para el anfitrión</h4>
+                    <p class="text-[10px] text-muted-foreground">Puede abrirlo cuando quiera desde este enlace</p>
                   </div>
                 </div>
               </div>

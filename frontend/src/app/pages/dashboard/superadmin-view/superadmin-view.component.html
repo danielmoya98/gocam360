@@ -197,8 +197,8 @@
       <div class="lg:col-span-2 p-5 rounded-lg border border-border/80 bg-card shadow-none space-y-4">
         <div class="flex items-center justify-between border-b border-border/40 pb-3">
           <div>
-            <h3 class="text-sm font-bold text-foreground">Actividad Reciente en la Plataforma</h3>
-            <p class="text-[11px] text-muted-foreground">Eventos creados, capturas subidas y colas de impresión térmicas</p>
+            <h3 class="text-sm font-bold text-foreground">Actividad reciente</h3>
+            <p class="text-[11px] text-muted-foreground">Eventos creados, fotos subidas e impresiones pedidas</p>
           </div>
           <span class="px-2 py-0.5 rounded bg-muted text-[10px] tabular-nums text-muted-foreground">En Vivo</span>
         </div>
@@ -227,16 +227,16 @@
             </div>
           } @empty {
             <div class="p-8 text-center text-xs text-muted-foreground">
-              No hay actividad reciente registrada en la base de datos.
+              Todavía no hay actividad.
             </div>
           }
         </div>
       </div>
 
-      <!-- Acciones Rápidas del SuperAdmin (1 Col) -->
+      <!-- Accesos rápidos del SuperAdmin (1 Col) -->
       <div class="p-5 rounded-lg border border-border/80 bg-card shadow-none space-y-4 flex flex-col justify-between">
         <div class="border-b border-border/40 pb-3">
-          <h3 class="text-sm font-bold text-foreground">Acciones Rápidas</h3>
+          <h3 class="text-sm font-bold text-foreground">Accesos rápidos</h3>
           <p class="text-[11px] text-muted-foreground">Accesos directos de gestión</p>
         </div>
 
@@ -248,7 +248,7 @@
             <div class="p-2.5 rounded-lg bg-card text-foreground group-hover:scale-110 transition-transform shadow-xs">
               <app-icon name="events" class="w-5 h-5" />
             </div>
-            <span class="text-xs font-bold text-foreground leading-snug">Gestionar<br>Eventos</span>
+            <span class="text-xs font-bold text-foreground leading-snug">Eventos</span>
           </a>
 
           <a
@@ -258,7 +258,7 @@
             <div class="p-2.5 rounded-lg bg-card text-foreground group-hover:scale-110 transition-transform shadow-xs">
               <app-icon name="users" class="w-5 h-5" />
             </div>
-            <span class="text-xs font-bold text-foreground leading-snug">Gestionar<br>Admins</span>
+            <span class="text-xs font-bold text-foreground leading-snug">Equipo</span>
           </a>
 
           <a
@@ -268,7 +268,7 @@
             <div class="p-2.5 rounded-lg bg-card text-foreground group-hover:scale-110 transition-transform shadow-xs">
               <app-icon name="printer" class="w-5 h-5" />
             </div>
-            <span class="text-xs font-bold text-foreground leading-snug">Cola de<br>Impresión</span>
+            <span class="text-xs font-bold text-foreground leading-snug">Impresiones</span>
           </a>
 
           <a
@@ -278,12 +278,12 @@
             <div class="p-2.5 rounded-lg bg-card text-foreground group-hover:scale-110 transition-transform shadow-xs">
               <app-icon name="settings" class="w-5 h-5" />
             </div>
-            <span class="text-xs font-bold text-foreground leading-snug">Ajustes<br>Sistema</span>
+            <span class="text-xs font-bold text-foreground leading-snug">Configuración</span>
           </a>
         </div>
 
         <div class="p-3 rounded-lg border border-border/60 bg-muted/10 text-[10px] text-muted-foreground tabular-nums">
-          Consejo: Utiliza la paleta <kbd class="px-1 py-0.2 rounded bg-card border border-border text-foreground font-bold">⌘K</kbd> para buscar comandos en cualquier lugar.
+          Pulsa <kbd class="px-1 py-0.2 rounded bg-card border border-border text-foreground font-bold">Ctrl K</kbd> para buscar en todo el panel.
         </div>
       </div>
 

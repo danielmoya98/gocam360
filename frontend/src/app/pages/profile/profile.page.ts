@@ -108,20 +108,20 @@ export class ProfilePage implements OnInit {
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      this._toastService.error('Imagen Muy Pesada', 'El avatar no debe exceder 5 MB.');
+      this._toastService.error('Imagen Muy Pesada', 'La foto debe pesar menos de 5 MB.');
       return;
     }
 
     this.isUploadingAvatar.set(true);
-    this._toastService.info('Subiendo Avatar', 'Guardando foto de perfil en Supabase Storage...');
+    this._toastService.info('Subiendo foto', 'Un momento…');
 
     try {
       await this._authService.uploadAvatar(file);
       this.isUploadingAvatar.set(false);
-      this._toastService.success('Avatar Actualizado', 'Tu foto de perfil ha sido subida a Supabase Storage con éxito.');
+      this._toastService.success('Foto actualizada', 'Ya se ve en tu perfil.');
     } catch (err: any) {
       this.isUploadingAvatar.set(false);
-      this._toastService.error('Error al Subir', err?.message || 'No se pudo guardar el avatar en Supabase Storage.');
+      this._toastService.error('Error al Subir', err?.message || 'No se pudo guardar la foto.');
     } finally {
       input.value = '';
     }
@@ -152,7 +152,7 @@ export class ProfilePage implements OnInit {
         },
         error: (err) => {
           this.isSavingPassword.set(false);
-          const msg = err?.error?.message || 'No se pudo actualizar la contraseña.';
+          const msg = err?.message || 'No se pudo actualizar la contraseña.';
           this._toastService.error('Error de Seguridad', msg);
         },
       });

@@ -8,6 +8,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import { AuditLogsService } from './services/audit-logs.service';
 import { AuditLogDto } from '../../shared/models/audit.model';
 import { loadPhases } from '../../shared/utils/load-phases';
+import { auditAction, auditDetails, auditEntity } from '../../shared/utils/audit-labels';
 
 export type { AuditLogDto };
 
@@ -28,6 +29,9 @@ export class AuditLogsPage implements OnInit {
   private readonly _auditService = inject(AuditLogsService);
   private readonly _toast = inject(ToastService);
 
+  protected readonly actionLabel = auditAction;
+  protected readonly entityLabel = auditEntity;
+  protected readonly detailsLabel = auditDetails;
   protected readonly isLoading = this._auditService.isLoading;
   protected readonly phase = loadPhases(this.isLoading);
   protected readonly filterQuery = signal('');

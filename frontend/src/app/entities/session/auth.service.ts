@@ -105,7 +105,7 @@ export class AuthService {
           data.user.user_metadata?.['avatar_url'] ||
           `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
         tenantName:
-          userRole === 'SUPERADMIN' ? 'gocam360 Global' : 'gocam360 Operations',
+          userRole === 'SUPERADMIN' ? 'gocam360' : 'gocam360',
       };
 
       // Actualizar timestamp de último login de manera asíncrona
@@ -155,7 +155,7 @@ export class AuthService {
       });
 
     if (uploadError) {
-      throw new Error(uploadError.message || 'Error al subir foto de perfil a Supabase Storage');
+      throw new Error(uploadError.message || 'No se pudo subir la foto de perfil');
     }
 
     const { data: urlData } = this._supabase.storage
@@ -171,7 +171,7 @@ export class AuthService {
       .eq('id', user.id);
 
     if (dbError) {
-      throw new Error(dbError.message || 'Error al guardar la URL del avatar en el perfil');
+      throw new Error(dbError.message || 'No se pudo guardar la foto de perfil');
     }
 
     // Actualizar usuario en sesión
@@ -235,7 +235,7 @@ export class AuthService {
           authUser.user_metadata?.['avatar_url'] ||
           `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
         tenantName:
-          userRole === 'SUPERADMIN' ? 'gocam360 Global' : 'gocam360 Operations',
+          userRole === 'SUPERADMIN' ? 'gocam360' : 'gocam360',
       };
 
       this.setSessionUser(user);
@@ -339,11 +339,11 @@ export class AuthService {
         p_email: data.email.trim(),
         p_password: data.password,
         p_full_name: data.name.trim(),
-        p_company_name: data.companyName?.trim() || 'gocam360 Enterprise',
+        p_company_name: data.companyName?.trim() || 'gocam360',
       });
 
       if (rpcError) {
-        throw new Error(rpcError.message || 'No se pudo completar el setup inicial.');
+        throw new Error(rpcError.message || 'No se pudo crear la cuenta.');
       }
 
       // 2. Iniciar sesión automáticamente con Supabase Auth signInWithPassword
@@ -366,7 +366,7 @@ export class AuthService {
         email: data.email.trim(),
         role: 'SUPERADMIN',
         avatar: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
-        tenantName: data.companyName || 'gocam360 Enterprise',
+        tenantName: data.companyName || 'gocam360',
       };
 
       this.setSessionUser(user);

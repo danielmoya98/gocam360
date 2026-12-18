@@ -207,12 +207,12 @@ export class SuperadminViewComponent implements OnInit {
 
   reloadMetrics(): void {
     this.loadMetrics();
-    this._toastService.info('Métricas Actualizadas', 'Se recargaron los datos globales de la base de datos');
+    this._toastService.info('Datos actualizados', 'Ya ves los datos más recientes.');
   }
 
   runQuickPurge(): void {
     this.isPurging.set(true);
-    this._toastService.info('Ejecutando Purga', 'Depurando fotos y eventos expirados para liberar espacio...');
+    this._toastService.info('Limpiando', 'Borrando las galerías vencidas para liberar espacio…');
 
     this._settingsService.runManualPurge().subscribe({
       next: (res) => {
@@ -220,13 +220,13 @@ export class SuperadminViewComponent implements OnInit {
         this._toastService.success(
           'Espacio Liberado',
           `Se procesaron ${res.expiredEventsCount} eventos y se liberaron ${res.deletedPhotosCount} fotos.` +
-            (res.cloudinaryPurgeRequested ? ` Borrando ${res.pendingAssets ?? 0} archivo(s) de Cloudinary en segundo plano.` : '')
+            (res.cloudinaryPurgeRequested ? ` Borrando ${res.pendingAssets ?? 0} archivo(s) en segundo plano.` : '')
         );
         this.loadMetrics();
       },
       error: (err) => {
         this.isPurging.set(false);
-        this._toastService.error('Error', err?.message || 'No se pudo completar la purga.');
+        this._toastService.error('Error', err?.message || 'No se pudo completar la limpieza.');
       },
     });
   }
@@ -235,7 +235,7 @@ export class SuperadminViewComponent implements OnInit {
   exportReport(): void {
     if (this.isGeneratingPdf()) return;
     this.isGeneratingPdf.set(true);
-    this._toastService.info('Generando PDF', 'Recopilando datos globales de eventos, impresiones y administradores...');
+    this._toastService.info('Generando PDF', 'Reuniendo los datos de eventos, impresiones y equipo…');
 
     forkJoin({
       metrics: this._dashboardService.getSuperAdminMetrics(),
@@ -262,7 +262,7 @@ export class SuperadminViewComponent implements OnInit {
   ): void {
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const currentUser = this._authService.currentUser();
-    const emisorName = currentUser?.name || 'Super Admin';
+    const emisorName = currentUser?.name || 'Dueño';
     const emisorEmail = currentUser?.email || 'admin@gocam360.com';
     const currentDate = new Date().toLocaleDateString('es-ES', {
       year: 'numeric',
@@ -283,18 +283,18 @@ export class SuperadminViewComponent implements OnInit {
 
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(13);
-    doc.text('REPORTE EJECUTIVO GLOBAL DE PLATAFORMA', 14, 25);
+    doc.text('REPORTE GENERAL', 14, 25);
 
     doc.setTextColor(148, 163, 184); // Slate 400
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text('Monitoreo de Almacenamiento Cloudinary, Eventos 360°, Fotos e Impresiones', 14, 32);
+    doc.text('Eventos, fotos, impresiones y espacio usado', 14, 32);
 
     doc.setFontSize(8);
     doc.setTextColor(255, 255, 255);
     doc.text(`Fecha: ${currentDate}`, 145, 16);
     doc.text(`Emisor: ${emisorName}`, 145, 22);
-    doc.text(`Perfil: SUPERADMIN`, 145, 28);
+    doc.text(`Perfil: Dueño`, 145, 28);
 
     let startY = 46;
 
@@ -302,7 +302,7 @@ export class SuperadminViewComponent implements OnInit {
     doc.setTextColor(15, 23, 42);
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('1. RESUMEN DE INDICADORES CLAVE (KPIs)', 14, startY);
+    doc.text('1. RESUMEN', 14, startY);
 
     const cards = metricsData?.cards;
     const adminTotal = cards?.admins?.total ?? usersList.length;
@@ -322,13 +322,13 @@ export class SuperadminViewComponent implements OnInit {
 
     autoTable(doc, {
       startY: startY + 4,
-      head: [['Métrica / Indicador', 'Valor Registrado', 'Detalle / Estado de Plataforma']],
+      head: [['Indicador', 'Valor', 'Detalle']],
       body: [
-        ['Administradores', `${adminTotal} usuarios`, `${adminActive} activos • ${adminInactive} inactivos`],
-        ['Eventos 360°', `${eventTotal} eventos`, `${eventActive} en vivo • ${eventFinished} finalizados`],
-        ['Fotografías Capturadas', `${totalPhotos} fotos`, `Fotos guardadas en BD y Cloudinary`],
-        ['Impresiones Entregadas', `${totalPrints} impresiones`, `Solicitudes térmicas procesadas (PRINTED)`],
-        ['Almacenamiento Cloudinary', `${storageUsed} GB de ${storageLimit} GB`, `${storagePercent}% del espacio utilizado en nube`],
+        ['Equipo', `${adminTotal} usuarios`, `${adminActive} activos • ${adminInactive} inactivos`],
+        ['Eventos', `${eventTotal} eventos`, `${eventActive} en vivo • ${eventFinished} finalizados`],
+        ['Fotos', `${totalPhotos} fotos`, `Fotos guardadas`],
+        ['Impresiones Entregadas', `${totalPrints} impresiones`, `Pedidos ya impresos`],
+        ['Espacio usado', `${storageUsed} GB de ${storageLimit} GB`, `${storagePercent}% del espacio disponible`],
       ],
       headStyles: { fillColor: [30, 27, 75], textColor: 255, fontStyle: 'bold', fontSize: 9 },
       bodyStyles: { fontSize: 8.5 },
@@ -340,7 +340,7 @@ export class SuperadminViewComponent implements OnInit {
     // 3. Sección: Distribución de Eventos por Administrador (SuperAdmin vs Admins)
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('2. DISTRIBUCIÓN DE EVENTOS POR ADMINISTRADOR', 14, startY);
+    doc.text('2. DISTRIBUCIÓN DE EVENTOS POR PERSONA', 14, startY);
 
     const adminRows = usersList.map((user) => {
       const isSuper = user.role === 'SUPERADMIN';
@@ -350,7 +350,7 @@ export class SuperadminViewComponent implements OnInit {
       const eventNames = userEvents.length > 0 ? userEvents.map((e) => e.title).join(', ') : 'Sin eventos asignados';
       const photosCount = userEvents.reduce((acc, e) => acc + (e.totalPhotos || 0), 0);
       const printsCount = userEvents.reduce((acc, e) => acc + (e.totalPrints || 0), 0);
-      const roleLabel = isSuper ? 'SUPER ADMIN (Tú)' : 'ADMINISTRADOR';
+      const roleLabel = isSuper ? 'Dueño' : 'Operador';
 
       return [
         user.fullName || user.email,
@@ -364,12 +364,12 @@ export class SuperadminViewComponent implements OnInit {
 
     // En caso de que no haya usuarios cargados
     if (adminRows.length === 0) {
-      adminRows.push(['Sin usuarios registrados', 'N/A', '0 eventos', 'Sin eventos asignados', '0 fotos', '0 imp.']);
+      adminRows.push(['Sin usuarios registrados', '—', '0 eventos', 'Sin eventos asignados', '0 fotos', '0 imp.']);
     }
 
     autoTable(doc, {
       startY: startY + 4,
-      head: [['Administrador', 'Rol', 'Cant. Eventos', 'Lista de Eventos a Cargo', 'Fotos Capt.', 'Impresiones']],
+      head: [['Persona', 'Rol', 'Eventos', 'Eventos a cargo', 'Fotos', 'Impresiones']],
       body: adminRows,
       headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: 'bold', fontSize: 8.5 },
       bodyStyles: { fontSize: 8 },
@@ -398,13 +398,13 @@ export class SuperadminViewComponent implements OnInit {
       );
       const totalCopies = eventPrints.reduce((acc, p) => acc + (p.quantity || 1), 0);
       const printsText = totalCopies > 0 ? `${totalCopies} copias impresas` : 'Sin impresiones registradas';
-      const photosText = ev.totalPhotos > 0 ? `${ev.totalPhotos} fotos` : 'Sin fotografías capturadas';
+      const photosText = ev.totalPhotos > 0 ? `${ev.totalPhotos} fotos` : 'Sin fotos';
 
       return [
         ev.title,
         ev.hostName || 'Sin anfitrión',
-        ev.adminName || 'Administrador',
-        ev.accessCode || ev.uniqueCode || 'N/A',
+        ev.adminName || 'Sin asignar',
+        ev.accessCode || ev.uniqueCode || '—',
         photosText,
         printsText,
         ev.status === 'ACTIVE' ? 'EN VIVO' : 'FINALIZADO',
@@ -412,12 +412,12 @@ export class SuperadminViewComponent implements OnInit {
     });
 
     if (eventRows.length === 0) {
-      eventRows.push(['Sin eventos registrados', 'N/A', 'N/A', 'N/A', 'Sin fotografías capturadas', 'Sin impresiones registradas', 'N/A']);
+      eventRows.push(['Sin eventos registrados', '—', '—', '—', 'Sin fotos', 'Sin impresiones registradas', '—']);
     }
 
     autoTable(doc, {
       startY: startY + 4,
-      head: [['Nombre del Evento', 'Anfitrión', 'Encargado (admin_id)', 'Código', 'Fotos HD', 'Impresiones Copias', 'Estado']],
+      head: [['Nombre del Evento', 'Anfitrión', 'Encargado', 'Código', 'Fotos', 'Impresiones', 'Estado']],
       body: eventRows,
       headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: 'bold', fontSize: 8.5 },
       bodyStyles: { fontSize: 8 },
@@ -430,12 +430,11 @@ export class SuperadminViewComponent implements OnInit {
       doc.setPage(i);
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
-      doc.text(`Página ${i} de ${totalPages} — Documento Confidencial ${this.brand().name}`, 14, 290);
-      doc.text(`Generado en tiempo real con datos de Supabase & Cloudinary`, 130, 290);
+      doc.text(`Página ${i} de ${totalPages} — Documento confidencial de ${this.brand().name}`, 14, 290);
     }
 
     // Descargar el archivo PDF
     doc.save(`reporte_ejecutivo_${new Date().toISOString().substring(0, 10)}.pdf`);
-    this._toastService.success('Reporte PDF Descargado', 'Se generó el informe ejecutivo profesional correctamente.');
+    this._toastService.success('Reporte descargado', 'El PDF está en tus descargas.');
   }
 }

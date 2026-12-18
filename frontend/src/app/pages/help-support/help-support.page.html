@@ -15,7 +15,7 @@
         class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
       >
         <app-icon name="phone" class="w-3.5 h-3.5 text-white" />
-        <span>Soporte WhatsApp En Vivo</span>
+        <span>Escribir a soporte</span>
       </a>
       }
     </ng-container>
@@ -27,31 +27,31 @@
       <div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
         <app-icon name="events" class="w-5 h-5" />
       </div>
-      <h3 class="text-sm font-extrabold text-foreground">Guía Rápida de Eventos</h3>
-      <p class="text-xs text-muted-foreground leading-relaxed">Aprende a crear eventos 360°, personalizar marcas de agua PNG y generar códigos QR de acceso instantáneo.</p>
+      <h3 class="text-sm font-extrabold text-foreground">Eventos</h3>
+      <p class="text-xs text-muted-foreground leading-relaxed">Crea el evento, sube sus marcos y pon el QR en las mesas.</p>
     </div>
 
     <div class="p-4 rounded-xl border border-border/80 bg-popover-solid space-y-2 shadow-none hover:border-amber-500/50 transition-all group">
       <div class="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500">
         <app-icon name="printer" class="w-5 h-5" />
       </div>
-      <h3 class="text-sm font-extrabold text-foreground">Hardware & Impresión Térmica</h3>
-      <p class="text-xs text-muted-foreground leading-relaxed">Conexión de impresoras térmicas DNP/Fuji por USB o cola de red y configuración de formatos de foto 10x15.</p>
+      <h3 class="text-sm font-extrabold text-foreground">Impresión</h3>
+      <p class="text-xs text-muted-foreground leading-relaxed">Conecta la impresora DNP o Fuji por USB y maneja la cola de fotos 10x15.</p>
     </div>
 
     <div class="p-4 rounded-xl border border-border/80 bg-popover-solid space-y-2 shadow-none hover:border-emerald-500/50 transition-all group">
       <div class="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-        <app-icon name="shield" class="w-5 h-5" />
+        <app-icon name="phone" class="w-5 h-5" />
       </div>
-      <h3 class="text-sm font-extrabold text-foreground">Seguridad & CRM Prospectos</h3>
-      <p class="text-xs text-muted-foreground leading-relaxed">Captación de números móviles con código OTP y seguimiento de clientes interesados vía WhatsApp.</p>
+      <h3 class="text-sm font-extrabold text-foreground">Clientes potenciales</h3>
+      <p class="text-xs text-muted-foreground leading-relaxed">Invitados que pidieron una cotización, para escribirles por WhatsApp.</p>
     </div>
   </div>
 
   <!-- Categorías Pills Reutilizables -->
   <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shrink-0">
     <app-search-input
-      placeholder="Buscar en el centro de ayuda (ej. Impresión, QR, Eventos)..."
+      placeholder="Buscar en la ayuda..."
       containerClass="w-full md:w-80"
       (searchInput)="onSearchChange($event)"
     />
@@ -65,7 +65,7 @@
 
   <!-- Lista Acordeón Interactivo de FAQ Con Animaciones Fluidas y Alineación Perfecta -->
   <div class="rounded-xl border border-border/80 bg-popover-solid text-popover-foreground p-4 space-y-3 shadow-none flex-1">
-    <h3 class="text-sm font-extrabold text-foreground pb-2 border-b border-border/60">Preguntas Frecuentes Respondidas</h3>
+    <h3 class="text-sm font-extrabold text-foreground pb-2 border-b border-border/60">Preguntas frecuentes</h3>
 
     <div class="space-y-2.5">
       @for (faq of filteredFaqs(); track faq.id) {

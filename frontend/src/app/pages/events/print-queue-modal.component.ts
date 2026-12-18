@@ -41,10 +41,10 @@ export interface PrintPhotoItem {
           <div class="p-4 sm:p-5 border-b border-border/80 flex items-center justify-between bg-popover-solid sticky top-0 z-10 shadow-xs">
             <div>
               <div class="flex items-center gap-2">
-                <h3 class="text-base sm:text-lg font-black tracking-tight text-foreground">Cola de Impresiones & Feed 360°</h3>
+                <h3 class="text-base sm:text-lg font-black tracking-tight text-foreground">Fotos e impresiones del evento</h3>
                 <span hlmBadge variant="success" class="tabular-nums text-xs font-bold">{{ eventTitle }}</span>
               </div>
-              <p class="text-xs text-muted-foreground mt-0.5">Gestión visual e impresión instantánea de capturas por evento.</p>
+              <p class="text-xs text-muted-foreground mt-0.5">Todas las fotos del evento y cuáles ya se imprimieron.</p>
             </div>
             <button
               type="button"
@@ -99,7 +99,7 @@ export interface PrintPhotoItem {
             </div>
 
             <p class="text-[11px] text-muted-foreground tabular-nums hidden sm:block">
-              Total: <span class="font-bold text-foreground">{{ displayedPhotos().length }}</span> publicaciones
+              Total: <span class="font-bold text-foreground">{{ displayedPhotos().length }}</span> fotos
             </p>
           </div>
 
@@ -118,7 +118,7 @@ export interface PrintPhotoItem {
                       </div>
                       <div class="min-w-0">
                         <p class="text-xs font-black text-foreground truncate leading-tight">{{ photo.guestName }}</p>
-                        <p class="text-[10px] text-muted-foreground tabular-nums truncate">{{ photo.guestPhone || 'Sin cel' }}</p>
+                        <p class="text-[10px] text-muted-foreground tabular-nums truncate">{{ photo.guestPhone || 'Sin teléfono' }}</p>
                       </div>
                     </div>
 
@@ -143,13 +143,13 @@ export interface PrintPhotoItem {
                       class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
 
-                    <!-- Botones Flotantes de Acción en Hover (Ver HD & WhatsApp) -->
+                    <!-- Botones Flotantes de Acción en Hover (Ver en grande & WhatsApp) -->
                     <div class="absolute top-2 right-2 flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity z-10">
                       <button
                         type="button"
                         (click)="$event.stopPropagation(); openPreviewModal(photo.photoUrl)"
                         class="w-8 h-8 rounded-xl bg-slate-950/70 hover:bg-slate-950 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-md border border-white/20 shadow-md"
-                        title="Ver HD"
+                        title="Ver en grande"
                       >
                         <app-icon name="eye" class="w-4 h-4" />
                       </button>
@@ -197,8 +197,8 @@ export interface PrintPhotoItem {
               } @empty {
                 <div class="col-span-full py-16 text-center text-muted-foreground space-y-3">
                   <app-icon name="printer" class="flex w-12 h-12 mx-auto text-muted-foreground/50" />
-                  <h4 class="text-sm font-extrabold text-foreground">No hay capturas registradas</h4>
-                  <p class="text-xs max-w-xs mx-auto">Las fotos tomadas por los invitados aparecerán en esta galería instantáneamente.</p>
+                  <h4 class="text-sm font-extrabold text-foreground">Todavía no hay fotos</h4>
+                  <p class="text-xs max-w-xs mx-auto">Las fotos de los invitados aparecen aquí al instante.</p>
                 </div>
               }
             </div>
@@ -206,7 +206,7 @@ export interface PrintPhotoItem {
 
           <!-- Modal Footer -->
           <div class="p-3.5 border-t border-border/80 bg-popover-solid flex items-center justify-between shrink-0">
-            <span class="text-xs text-muted-foreground tabular-nums">Total: {{ photos.length }} fotografías</span>
+            <span class="text-xs text-muted-foreground tabular-nums">Total: {{ photos.length }} fotos</span>
             <button
               type="button"
               (click)="close()"
@@ -225,11 +225,11 @@ export interface PrintPhotoItem {
           <div class="fixed inset-0 w-full h-full bg-black/80 backdrop-blur-md" (click)="closePreviewModal()"></div>
           <div class="relative bg-slate-950 text-white border border-white/15 rounded-3xl shadow-2xl p-4 w-full max-w-xl z-[300001] animate-in zoom-in-95 duration-200">
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
-              <h4 class="text-sm font-bold">Vista Previa HD</h4>
+              <h4 class="text-sm font-bold">Vista previa</h4>
               <button (click)="closePreviewModal()" class="text-white/70 hover:text-white cursor-pointer text-xs font-bold">✕</button>
             </div>
             <div class="my-3 rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[70vh]">
-              <img [src]="previewState().url" alt="Preview Foto HD" class="w-full h-full object-contain" />
+              <img [src]="previewState().url" alt="Vista previa de la foto" class="w-full h-full object-contain" />
             </div>
             <div class="flex justify-end">
               <button (click)="closePreviewModal()" class="px-4 py-1.5 text-xs font-bold rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer">

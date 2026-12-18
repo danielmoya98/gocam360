@@ -42,7 +42,7 @@ export class PrintsService {
       createdAt: row['requested_at'] || row['created_at'] || new Date(),
       requestedAt: row['requested_at'] || row['created_at'],
       printedAt: row['printed_at'],
-      eventTitle: event['name'] || 'Evento 360°',
+      eventTitle: event['name'] || 'Evento',
       notifyStatus: row['notify_status'] ?? null,
       notifyError: row['notify_error'] ?? null,
       agentId: row['agent_id'] ?? null,
@@ -73,7 +73,7 @@ export class PrintsService {
         frame: frame['id']
           ? {
               id: frame['id'],
-              name: frame['name'] || 'Marco 360',
+              name: frame['name'] || 'Marco',
             }
           : undefined,
       },

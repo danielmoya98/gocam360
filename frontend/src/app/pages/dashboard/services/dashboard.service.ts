@@ -101,7 +101,7 @@ export class DashboardService {
       const { data, error } = await this._supabase.rpc('get_dashboard_metrics');
 
       if (error) {
-        throw new Error(error.message || 'Error al obtener métricas del dashboard');
+        throw new Error(error.message || 'No se pudieron cargar los datos del resumen');
       }
 
       return data as SuperAdminMetricsResponseDto;

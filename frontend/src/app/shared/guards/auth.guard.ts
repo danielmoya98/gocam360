@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../../entities/session/auth.service';
 import { ToastService } from '../services/toast.service';
+import { roleLabel } from '../pipes/role-label.pipe';
 
 /**
  * Guard para verificar si el usuario ha iniciado sesión antes de acceder al Dashboard
@@ -33,7 +34,7 @@ export const roleGuard = (allowedRoles: string[]): CanActivateFn => {
       return true;
     }
 
-    toast.error('Acceso restringido', `Tu rol (${userRole || 'Invitado'}) no tiene acceso a esta sección`);
+    toast.error('Acceso restringido', `Tu rol (${roleLabel(userRole) || 'Invitado'}) no tiene acceso a esta sección`);
     return router.parseUrl('/dashboard');
   };
 };

@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { spanishError } from '../utils/spanish-error';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -96,7 +97,7 @@ export class ToastService {
   }
 
   error(title: string, message?: string): void {
-    this.show(title, message, 'error');
+    this.show(title, message && spanishError(message), 'error');
   }
 
   info(title: string, message?: string): void {

@@ -112,7 +112,7 @@ export class SettingsService {
       const { data, error } = await this._supabase.rpc('purge_expired_storage');
 
       if (error) {
-        throw new Error(error.message || 'Error al ejecutar la purga de almacenamiento');
+        throw new Error(error.message || 'No se pudo limpiar las galerías vencidas');
       }
 
       return data as PurgeResultDto;

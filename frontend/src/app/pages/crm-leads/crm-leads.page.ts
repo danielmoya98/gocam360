@@ -102,7 +102,7 @@ export class CrmLeadsPage implements OnInit {
     const newStatus = select.value as LeadStatus;
     this._crmService.updateLeadStatus(id, newStatus).subscribe({
       next: () => {
-        this._toast.success('Estado Actualizado', `Lead cambiado a ${newStatus}`);
+        this._toast.success('Estado Actualizado', `Ahora figura como ${{ NEW: 'nuevo', CONTACTED: 'contactado', CONVERTED: 'convertido', DISCARDED: 'descartado' }[newStatus]}.`);
       },
     });
   }
@@ -115,7 +115,7 @@ export class CrmLeadsPage implements OnInit {
   openWhatsApp(lead: CrmLeadDto): void {
     const cleanPhone = lead.phone.replace(/[^0-9]/g, '');
     const message = encodeURIComponent(
-      `¡Hola ${lead.name}! Vimos tu interés en contratar la plataforma 360° e impresión instantánea para tu próximo evento. ¿Cómo podemos ayudarte?`
+      `¡Hola ${lead.name}! Vimos tu interés en contratar las fotos impresas al momento para tu próximo evento. ¿Cómo podemos ayudarte?`
     );
     window.open(`https://wa.me/${cleanPhone}?text=${message}`, '_blank');
   }
@@ -123,16 +123,16 @@ export class CrmLeadsPage implements OnInit {
   exportLeadsToCsv(): void {
     const list = this.filteredLeads();
     if (list.length === 0) {
-      this._toast.info('Sin Datos', 'No hay prospectos para exportar con los filtros actuales.');
+      this._toast.info('Sin Datos', 'No hay clientes potenciales para exportar con los filtros actuales.');
       return;
     }
 
-    const headers = ['ID', 'Nombre', 'Teléfono', 'Evento Origen', 'Tipo de Evento', 'Estado', 'Fecha Registro', 'Notas'];
+    const headers = ['ID', 'Nombre', 'Teléfono', 'Evento', 'Tipo de Evento', 'Estado', 'Fecha Registro', 'Notas'];
     const rows = list.map((l) => [
       `"${l.id}"`,
       `"${(l.name || '').replace(/"/g, '""')}"`,
       `"${l.phone || ''}"`,
-      `"${(l.event?.name || 'WebApp Captura').replace(/"/g, '""')}"`,
+      `"${(l.event?.name || 'Página del evento').replace(/"/g, '""')}"`,
       `"${(l.eventType || '').replace(/"/g, '""')}"`,
       `"${l.status}"`,
       `"${new Date(l.createdAt).toLocaleDateString('es-ES')}"`,
@@ -144,12 +144,12 @@ export class CrmLeadsPage implements OnInit {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `gocam360_prospectos_${new Date().toISOString().substring(0, 10)}.csv`);
+    link.setAttribute('download', `clientes_potenciales_${new Date().toISOString().substring(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    this._toast.success('CSV Descargado', `Se exportaron ${list.length} prospectos comerciales.`);
+    this._toast.success('CSV Descargado', `Se exportaron ${list.length} clientes potenciales.`);
   }
 }

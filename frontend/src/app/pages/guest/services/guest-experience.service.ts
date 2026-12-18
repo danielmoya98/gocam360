@@ -88,7 +88,7 @@ export class GuestExperienceService {
         .filter((f: any) => !!f && f.active !== false)
         .map((f: any) => ({
           id: f.id,
-          name: f.name || 'Marco 360',
+          name: f.name || 'Marco',
           previewUrl: f.preview_image || f.previewImage || '',
           overlayUrl: f.overlay_image || f.overlayImage || '',
           orientation: f.orientation || 'PORTRAIT',
@@ -99,7 +99,7 @@ export class GuestExperienceService {
 
       return {
         id: eventRow['id'],
-        name: eventRow['name'] || 'Evento 360°',
+        name: eventRow['name'] || 'Evento',
         description: eventRow['description'] || '',
         coverImage: eventRow['cover_image'] || eventRow['coverImage'] || undefined,
         logoUrl: eventRow['logo_url'] || eventRow['logoUrl'] || undefined,

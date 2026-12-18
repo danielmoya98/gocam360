@@ -101,7 +101,7 @@ export class GalleryPage implements OnInit, OnDestroy {
       this.loadGalleryData(token);
     } else {
       this.isLoading.set(false);
-      this._toast.error('Enlace inválido', 'No se especificó un token de galería.');
+      this._toast.error('Enlace inválido', 'Al enlace le falta el código del álbum.');
     }
   }
 
@@ -319,7 +319,7 @@ export class GalleryPage implements OnInit, OnDestroy {
     if (event) event.stopPropagation();
 
     try {
-      this._toast.info('Descargando', 'Iniciando descarga en alta definición...');
+      this._toast.info('Descargando', 'La descarga empieza en un momento.');
       const response = await fetch(photo.storagePath);
       if (!response.ok) throw new Error('Error al obtener la imagen');
       const blob = await response.blob();
@@ -342,7 +342,7 @@ export class GalleryPage implements OnInit, OnDestroy {
   // Compartir en WhatsApp
   shareOnWhatsApp(photo: PublicGalleryPhotoDto, event?: Event): void {
     if (event) event.stopPropagation();
-    const eventName = this.eventData()?.name || 'Evento 360°';
+    const eventName = this.eventData()?.name || 'Evento';
     const message = `¡Mira mi fotografía en el evento *${eventName}*! 📸✨\n${photo.storagePath}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   }
@@ -377,7 +377,7 @@ export class GalleryPage implements OnInit, OnDestroy {
   shareGalleryWhatsApp(): void {
     const event = this.eventData();
     const url = typeof window !== 'undefined' ? window.location.href : '';
-    const message = `¡Revive las mejores fotos 360° de *${event?.name || 'nuestro evento'}*! 📸✨ Mira el álbum completo aquí: ${url}`;
+    const message = `¡Revive las mejores fotos de *${event?.name || 'nuestro evento'}*! 📸✨ Mira el álbum completo aquí: ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   }
 
@@ -385,7 +385,7 @@ export class GalleryPage implements OnInit, OnDestroy {
   copyGalleryLink(): void {
     const url = typeof window !== 'undefined' ? window.location.href : '';
     navigator.clipboard.writeText(url).then(() => {
-      this._toast.success('Enlace Copiado', 'Link del álbum copiado al portapapeles.');
+      this._toast.success('Enlace Copiado', 'Ya puedes pegarlo donde quieras.');
     });
   }
 }

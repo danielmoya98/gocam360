@@ -41,7 +41,7 @@ export interface EventItem {
           (click)="$event.stopPropagation()"
         >
           <div class="flex justify-between items-center pb-2 border-b border-border/60">
-            <h3 class="text-sm font-bold text-foreground">Código QR del Evento</h3>
+            <h3 class="text-sm font-bold text-foreground">Código QR del evento</h3>
             <button
               type="button"
               (click)="close()"
@@ -60,7 +60,7 @@ export interface EventItem {
           <div class="space-y-1">
             <p class="text-xs font-extrabold text-foreground">{{ event?.title }}</p>
             <p class="text-[11px] text-muted-foreground font-mono">Código: <span class="font-bold text-foreground">{{ event?.uniqueCode }}</span></p>
-            <p class="text-[11px] text-muted-foreground">Los invitados pueden escanear este QR para acceder a la vista móvil con OTP y subir fotos 360°.</p>
+            <p class="text-[11px] text-muted-foreground">Los invitados lo escanean para registrarse y tomar sus fotos.</p>
           </div>
 
           <div class="space-y-2 pt-2">
@@ -69,7 +69,7 @@ export interface EventItem {
               target="_blank"
               class="w-full h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-decoration-none"
             >
-              <span>Abrir Vista Mobile Invitados</span>
+              <span>Abrir la página del invitado</span>
             </a>
 
             <button
@@ -77,7 +77,7 @@ export interface EventItem {
               (click)="copyLink()"
               class="w-full h-9 rounded-xl border border-border bg-background hover:bg-muted font-extrabold text-xs transition-all active:scale-95 cursor-pointer text-foreground"
             >
-              Copiar Enlace Directo
+              Copiar enlace
             </button>
           </div>
         </div>

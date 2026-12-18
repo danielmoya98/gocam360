@@ -188,7 +188,7 @@ export class SettingsPage implements OnInit {
         footerText: m.footerText,
       });
       this.brandModel.set(this.toForm(saved));
-      this._toastService.success('Marca guardada', 'El login, el panel y la página del invitado ya usan la nueva marca.');
+      this._toastService.success('Marca guardada', 'El ingreso, el panel y la página del invitado ya usan la nueva marca.');
     } catch (err: any) {
       this._toastService.error('Error al guardar la marca', err?.message || 'No se pudo guardar.');
     } finally {

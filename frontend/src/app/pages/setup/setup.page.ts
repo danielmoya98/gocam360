@@ -30,19 +30,19 @@ export class SetupPage {
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
 
-  protected readonly companyName = signal('gocam360 Enterprise');
-  protected readonly name = signal('Hugo Mendoza');
-  protected readonly email = signal('superadmin@gocam360.com');
+  protected readonly companyName = signal('');
+  protected readonly name = signal('');
+  protected readonly email = signal('');
   protected readonly password = signal('');
 
   onSetupSubmit(): void {
     if (!this.name() || !this.email() || !this.password()) {
-      this._toast.error('Campos Incompletos', 'Por favor completa todos los campos requeridos.');
+      this._toast.error('Faltan datos', 'Completa tu nombre, tu correo y tu contraseña.');
       return;
     }
 
     if (this.password().length < 8) {
-      this._toast.error('Contraseña Corta', 'La contraseña debe tener al menos 8 caracteres.');
+      this._toast.error('Contraseña corta', 'La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 
@@ -56,13 +56,13 @@ export class SetupPage {
     }).subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        this._toast.success('¡Plataforma Inicializada!', 'Cuenta de SuperAdmin creada exitosamente.');
+        this._toast.success('Cuenta creada', 'Ya puedes crear tu primer evento.');
         this._router.navigate(['/dashboard']);
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        const msg = err?.message || err?.error?.message || 'No se pudo completar el setup inicial';
-        this._toast.error('Error de Setup', msg);
+        const msg = err?.message || err?.error?.message || 'No se pudo crear la cuenta';
+        this._toast.error('No se pudo crear la cuenta', msg);
       },
     });
   }

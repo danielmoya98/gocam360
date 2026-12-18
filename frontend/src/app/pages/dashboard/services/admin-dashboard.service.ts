@@ -89,8 +89,8 @@ export class AdminDashboardService {
         return {
           id: row.id,
           photoUrl: photo.storage_path || '',
-          fileName: `Foto_${row.id.substring(0, 6)}`,
-          eventName: event.name || 'Evento 360°',
+          fileName: `Foto ${row.id.substring(0, 6)}`,
+          eventName: event.name || 'Evento',
           status: row.status || 'PENDING',
         };
       });

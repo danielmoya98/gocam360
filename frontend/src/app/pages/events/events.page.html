@@ -101,7 +101,7 @@
   @if (hasError()) {
     <app-error-boundary
       title="No se pudieron cargar los eventos"
-      message="Ocurrió un problema de comunicación con la base de datos o el servidor. Comprueba tu conexión e intenta sincronizar de nuevo."
+      message="Revisa tu conexión e inténtalo de nuevo."
       (onRetry)="loadEvents(true)"
     />
   } @else if (phase.initial()) {
@@ -111,10 +111,10 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-popover-solid border-b border-border/60 text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
               <tr>
-                <th class="py-3 px-4">Evento & Anfitrión</th>
-                <th class="py-3 px-3">Fecha & Hora</th>
+                <th class="py-3 px-4">Evento</th>
+                <th class="py-3 px-3">Fecha</th>
                 <th class="py-3 px-3">Estado</th>
-                <th class="py-3 px-3">Código Acceso</th>
+                <th class="py-3 px-3">Código</th>
                 <th class="py-3 px-3 text-center">Métricas</th>
                 <th class="py-3 px-4 text-right">Acciones</th>
               </tr>
@@ -212,14 +212,14 @@
                   }
                   <div class="min-w-0 flex-1">
                     <h3 class="text-sm font-bold text-foreground truncate" [title]="event.title"><a [routerLink]="['/dashboard/events', event.id]" class="hover:text-brand hover:underline underline-offset-2">{{ event.title }}</a></h3>
-                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">Anfitrión: {{ event.hostName }} • Encargado: {{ event.adminName || 'Admin' }}</p>
+                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">Anfitrión: {{ event.hostName }} • Encargado: {{ event.adminName || 'Sin asignar' }}</p>
                   </div>
                 </div>
 
                 <!-- Métricas de Fotos e Impresiones del Evento -->
                 <div class="grid grid-cols-2 gap-2 text-xs">
                   <div class="p-2 rounded-lg bg-muted/40 border border-border/60">
-                    <span class="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">Fotos Capturadas</span>
+                    <span class="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">Fotos</span>
                     <div class="flex items-center gap-1.5 mt-1">
                       <app-icon name="camera" class="w-3.5 h-3.5 text-primary" />
                       <span class="font-extrabold text-foreground tabular-nums text-sm">{{ event.totalPhotos }}</span>
@@ -310,10 +310,10 @@
           <table class="ui-table has-actions w-full text-left text-xs min-w-[750px]">
             <thead class="bg-popover-solid border-b border-border/60 text-muted-foreground font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs">
               <tr>
-                <th class="py-2.5 px-4 bg-popover-solid">Evento & Anfitrión</th>
-                <th class="py-2.5 px-3 bg-popover-solid">Fecha & Hora</th>
+                <th class="py-2.5 px-4 bg-popover-solid">Evento</th>
+                <th class="py-2.5 px-3 bg-popover-solid">Fecha</th>
                 <th class="py-2.5 px-3 bg-popover-solid">Estado</th>
-                <th class="py-2.5 px-3 bg-popover-solid">Código Acceso</th>
+                <th class="py-2.5 px-3 bg-popover-solid">Código</th>
                 <th class="py-2.5 px-3 bg-popover-solid text-center">Métricas</th>
                 <th class="py-2.5 px-4 text-right bg-popover-solid">Acciones</th>
               </tr>
@@ -324,7 +324,7 @@
                   <td class="py-2.5 px-4">
                     <div>
                       <a [routerLink]="['/dashboard/events', event.id]" class="block font-bold text-foreground hover:text-brand hover:underline underline-offset-2 transition-colors leading-tight">{{ event.title }}</a>
-                      <span class="text-[11px] text-muted-foreground">{{ event.hostName }} • {{ event.adminName || 'Admin' }} • {{ event.location }}</span>
+                      <span class="text-[11px] text-muted-foreground">{{ event.hostName }} • {{ event.adminName || 'Sin asignar' }} • {{ event.location }}</span>
                     </div>
                   </td>
                   <td class="py-2.5 px-3 text-muted-foreground tabular-nums text-[11px]">
@@ -460,8 +460,8 @@
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Fecha del Evento</span><span class="tabular-nums text-foreground">{{ ev.date | date:'mediumDate' }}</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Límites por Invitado</span><span class="tabular-nums font-bold text-foreground">{{ ev.maxPhotosPerGuest || 10 }} Fotos / {{ ev.maxPrintsPerGuest || 1 }} Imp.</span></div>
           <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Moderación del Muro</span><span class="font-bold text-foreground">{{ ev.moderationEnabled ? 'Activa' : 'Desactivada' }}</span></div>
-          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Fotografías</span><span class="tabular-nums font-bold text-primary">{{ ev.totalPhotos }}</span></div>
-          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Total Impresiones</span><span class="tabular-nums font-bold text-amber-500">{{ ev.totalPrints }}</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Fotos</span><span class="tabular-nums font-bold text-primary">{{ ev.totalPhotos }}</span></div>
+          <div class="flex justify-between py-1 border-b border-border/40"><span class="text-muted-foreground">Impresiones</span><span class="tabular-nums font-bold text-amber-500">{{ ev.totalPrints }}</span></div>
         </div>
 
         <button type="button" (click)="openQrModal(ev)" class="w-full h-9 rounded-md bg-brand text-white font-bold text-xs shadow-sm mt-4 flex items-center justify-center gap-1.5 cursor-pointer">
@@ -723,7 +723,7 @@
               <!-- Lista de Marcos Asignados al Evento -->
               <div class="space-y-2 pt-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-foreground block">Marcos Activos en este Evento:</span>
+                  <span class="text-xs font-bold text-foreground block">Marcos de este evento:</span>
                   <span class="text-[11px] tabular-nums text-muted-foreground">{{ eventFramesList().length }} asignados</span>
                 </div>
                 
@@ -752,7 +752,7 @@
                         type="button"
                         (click)="removeFrame(frame.id)"
                         class="p-1.5 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs transition-colors cursor-pointer shrink-0 ml-2"
-                        title="Remover Marco"
+                        title="Quitar marco"
                       >
                         <app-icon name="trash" class="w-3.5 h-3.5 text-rose-400" />
                       </button>
@@ -768,7 +768,7 @@
               <!-- Selector de la Biblioteca Global de Marcos -->
               @if (globalFramesList().length > 0) {
                 <div class="space-y-1.5 pt-2 border-t border-border/40">
-                  <span class="text-[11px] font-bold text-muted-foreground block">Biblioteca Global de Marcos Canva:</span>
+                  <span class="text-[11px] font-bold text-muted-foreground block">Biblioteca de marcos:</span>
                   <div class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
                     @for (gFrame of globalFramesList(); track gFrame.id) {
                       <div
@@ -865,19 +865,19 @@
               <div class="space-y-1">
                 <label class="text-xs font-bold text-foreground">Fotos por invitado *</label>
                 <input type="number" hlmInput [formField]="eventForm.maxPhotosPerGuest" class="h-9 rounded-md text-xs tabular-nums" />
-                <p class="text-[10px] text-muted-foreground">Cuántas capturas de fotos 360° puede tomar cada persona.</p>
+                <p class="text-[10px] text-muted-foreground">Cuántas fotos puede tomar cada persona.</p>
               </div>
 
               <div class="space-y-1 pt-1">
                 <label class="text-xs font-bold text-foreground">Impresiones por invitado *</label>
                 <input type="number" hlmInput [formField]="eventForm.maxPrintsPerGuest" class="h-9 rounded-md text-xs tabular-nums" />
-                <p class="text-[10px] text-muted-foreground">Cuántas de esas fotos puede mandar a la estación física de impresión.</p>
+                <p class="text-[10px] text-muted-foreground">Cuántas de esas fotos puede pedir en papel.</p>
               </div>
 
               <div class="space-y-1 pt-1">
                 <label class="text-xs font-bold text-foreground">Días que la galería queda en línea</label>
                 <input type="number" hlmInput [formField]="eventForm.galleryRetentionDays" class="h-9 rounded-md text-xs tabular-nums" />
-                <p class="text-[10px] text-muted-foreground">Días que permanecerán las fotos disponibles para descarga pública por QR.</p>
+                <p class="text-[10px] text-muted-foreground">Pasados esos días, las fotos se borran solas.</p>
               </div>
 
               <label class="flex items-start gap-2.5 pt-2 cursor-pointer">
@@ -952,7 +952,7 @@
   <app-confirm-dialog
     [(isOpen)]="isDeleteConfirmOpen"
     title="¿Eliminar evento?"
-    [message]="'¿Estás seguro de que deseas eliminar el evento ' + (selectedEvent()?.title ?? '') + '? Se conservará el respaldo de fotos en el servidor.'"
+    [message]="'¿Estás seguro de que deseas eliminar el evento ' + (selectedEvent()?.title ?? '') + '? Sus fotos también se borran y no se pueden recuperar.'"
     (confirmed)="executeDelete()"
   />
 

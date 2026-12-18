@@ -380,7 +380,7 @@ export class EventsPage implements OnInit {
   }
 
   onNotifyWhatsApp(photo: PrintPhotoItem): void {
-    const message = encodeURIComponent(`¡Hola ${photo.guestName}! Tu foto 360° en ${this.selectedEvent()?.title ?? 'el evento'} está lista. 📸✨`);
+    const message = encodeURIComponent(`¡Hola ${photo.guestName}! Tu foto en ${this.selectedEvent()?.title ?? 'el evento'} está lista. 📸✨`);
     const cleanPhone = photo.guestPhone.replace(/\D/g, '');
     window.open(`https://wa.me/${cleanPhone}?text=${message}`, '_blank');
     this._toastService.success('WhatsApp Abierto', `Notificación lista para enviar a ${photo.guestName}`);
@@ -392,7 +392,7 @@ export class EventsPage implements OnInit {
         this.eventPrintPhotos.update((photos) =>
           photos.map((p) => (p.id === photoId ? { ...p, status: 'Printed' as const } : p))
         );
-        this._toastService.success('Impresión Procesada', 'Se envió la orden a la estación térmica.');
+        this._toastService.success('Impresión enviada', 'La foto ya está en la cola.');
       },
       error: () => {
         this._toastService.error('Error', 'No se pudo procesar la solicitud de impresión');
@@ -507,7 +507,7 @@ export class EventsPage implements OnInit {
 
   removeFrame(frameId: string): void {
     this.eventFramesList.update((frames) => frames.filter((f) => f.id !== frameId));
-    this._toastService.info('Marco Removido', 'Se removió el marco del evento.');
+    this._toastService.info('Marco quitado', 'Ya no aparece en el evento.');
   }
 
   onCoverImageSelected(event: Event): void {
@@ -516,13 +516,13 @@ export class EventsPage implements OnInit {
       const file = input.files[0];
       void this.ratioHint(file, 'cover').then((h) => this.coverHint.set(h));
       this.isUploadingMedia.set(true);
-      this._toastService.info('Subiendo Portada', 'Optimizando en Cloudinary CDN...');
+      this._toastService.info('Subiendo Portada', 'Un momento…');
 
       this._cloudinary.uploadImage(file, 'gocam360/covers', ['cover', 'event']).subscribe({
         next: (result) => {
           this.isUploadingMedia.set(false);
           this.eventModel.update((m) => ({ ...m, coverImage: result.secureUrl }));
-          this._toastService.success('Portada Subida', 'Imagen de portada actualizada en Cloudinary.');
+          this._toastService.success('Portada Subida', 'Guarda el evento para aplicarla.');
         },
         error: (err) => {
           this.isUploadingMedia.set(false);
@@ -582,13 +582,13 @@ export class EventsPage implements OnInit {
       const file = input.files[0];
       void this.ratioHint(file, 'logo').then((h) => this.logoHint.set(h));
       this.isUploadingMedia.set(true);
-      this._toastService.info('Subiendo Logo', 'Optimizando en Cloudinary CDN...');
+      this._toastService.info('Subiendo Logo', 'Un momento…');
 
       this._cloudinary.uploadImage(file, 'gocam360/logos', ['logo', 'branding']).subscribe({
         next: (result) => {
           this.isUploadingMedia.set(false);
           this.eventModel.update((m) => ({ ...m, logoUrl: result.secureUrl }));
-          this._toastService.success('Logo Subido', 'Logo de marca actualizado en Cloudinary.');
+          this._toastService.success('Logo Subido', 'Guarda el evento para aplicarlo.');
         },
         error: (err) => {
           this.isUploadingMedia.set(false);
@@ -622,7 +622,7 @@ export class EventsPage implements OnInit {
     const token = ev.galleryToken || ev.qrToken || ev.id;
     const galleryUrl = `${window.location.origin}/gallery/${token}`;
     const hostName = ev.hostName || 'Estimado/a';
-    const message = `¡Hola ${hostName}! 🎉 Te compartimos el enlace oficial con todas las fotografías de tu evento *${ev.name}*: ${galleryUrl} 📸✨`;
+    const message = `¡Hola ${hostName}! 🎉 Te compartimos el enlace con todas las fotos de tu evento *${ev.name}*: ${galleryUrl} 📸✨`;
 
     const phone = (ev.hostPhone || '').replace(/\D/g, '');
     const waUrl = phone
@@ -776,7 +776,7 @@ export class EventsPage implements OnInit {
   copyQrLink(ev: EventItemResponseDto): void {
     const code = ev.accessCode || ev.uniqueCode;
     navigator.clipboard.writeText(`${window.location.origin}/guest/event-join?code=${code}`);
-    this._toastService.success('Enlace Copiado', 'Link directo del evento copiado al portapapeles');
+    this._toastService.success('Enlace Copiado', 'Ya puedes pegarlo donde quieras.');
     this.isQrModalOpen.set(false);
   }
 

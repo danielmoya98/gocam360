@@ -25,13 +25,13 @@
     <!-- FILA 1: Grid de 4 Tarjetas KPI Locales del Administrador -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
       
-      <!-- Tarjeta 1: Eventos Creados -->
+      <!-- Tarjeta 1: Mis eventos -->
       <div class="p-4 rounded-xl border border-border/80 bg-card space-y-2 shadow-none hover:border-primary/50 transition-all relative overflow-hidden group">
         <div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500"></div>
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             <app-icon name="events" class="w-4 h-4 text-emerald-400" />
-            <span>Eventos Creados</span>
+            <span>Mis eventos</span>
           </span>
           <app-icon name="info" class="w-3.5 h-3.5 text-muted-foreground/60" />
         </div>
@@ -43,7 +43,7 @@
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
-          <span>{{ cardsData()?.activeEventsCount || 0 }} eventos activos hoy</span>
+          <span>{{ cardsData()?.activeEventsCount || 0 }} en curso</span>
         </div>
       </div>
 
@@ -53,9 +53,8 @@
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             <app-icon name="camera" class="w-4 h-4 text-primary" />
-            <span>Mis Fotos Subidas</span>
+            <span>Fotos</span>
           </span>
-          <span class="px-1.5 py-0.2 rounded-full bg-primary/10 text-primary text-[9px] font-bold">HD</span>
         </div>
         <div>
           <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">{{ cardsData()?.photosCount || 0 }}</span>
@@ -65,15 +64,14 @@
         </p>
       </div>
 
-      <!-- Tarjeta 3: Mis Impresiones -->
+      <!-- Tarjeta 3: Impresiones -->
       <div class="p-4 rounded-xl border border-border/80 bg-card space-y-2 shadow-none hover:border-primary/50 transition-all relative overflow-hidden group">
         <div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-400"></div>
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             <app-icon name="printer" class="w-4 h-4 text-amber-500" />
-            <span>Mis Impresiones</span>
+            <span>Impresiones</span>
           </span>
-          <span class="px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-400 text-[9px] font-bold">TÉRMICA</span>
         </div>
         <div>
           <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums text-amber-400">{{ cardsData()?.printsCount || 0 }}</span>
@@ -83,15 +81,14 @@
         </p>
       </div>
 
-      <!-- Tarjeta 4: Invitados Recientes -->
+      <!-- Tarjeta 4: Invitados nuevos -->
       <div class="p-4 rounded-xl border border-border/80 bg-card space-y-2 shadow-none hover:border-primary/50 transition-all relative overflow-hidden group">
         <div class="absolute left-0 top-0 bottom-0 w-1 bg-indigo-500"></div>
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             <app-icon name="users" class="w-4 h-4 text-indigo-400" />
-            <span>Invitados Recientes</span>
+            <span>Invitados nuevos</span>
           </span>
-          <span class="px-1.5 py-0.2 rounded-full bg-indigo-500/10 text-indigo-400 text-[9px] font-bold">24H</span>
         </div>
         <div>
           <span class="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">{{ cardsData()?.recentGuestsCount || 0 }}</span>
@@ -112,7 +109,7 @@
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <h3 class="text-sm font-bold text-foreground">Eventos en Curso</h3>
+            <h3 class="text-sm font-bold text-foreground">Eventos en curso</h3>
           </div>
           <a routerLink="/dashboard/events" class="text-xs font-bold text-primary hover:underline">Ver todos los eventos →</a>
         </div>
@@ -150,16 +147,16 @@
         <div class="px-5 py-4 border-b border-border/60 bg-popover-solid flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <app-icon name="printer" class="w-4 h-4 text-amber-500" />
-            <h3 class="text-sm font-bold text-foreground">Cola de Impresión Reciente</h3>
+            <h3 class="text-sm font-bold text-foreground">Cola de impresión</h3>
           </div>
-          <a routerLink="/dashboard/prints" class="text-xs font-bold text-primary hover:underline">Gestionar Cola →</a>
+          <a routerLink="/dashboard/prints" class="text-xs font-bold text-primary hover:underline">Ver la cola →</a>
         </div>
 
         <div class="flex-1 divide-y divide-border/40 overflow-y-auto no-scrollbar bg-popover-solid">
           @for (item of printQueueList(); track item.id) {
             <div class="flex items-center justify-between p-4 hover:bg-muted/40 transition-colors group">
               <div class="flex items-center gap-3">
-                <img [src]="item.photoUrl" class="w-10 h-10 rounded-lg object-cover border border-border shrink-0" alt="Foto impresiones" />
+                <img [src]="item.photoUrl" class="w-10 h-10 rounded-lg object-cover border border-border shrink-0" alt="Foto en la cola de impresión" />
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-foreground truncate max-w-[160px]">{{ item.fileName }}</p>
                   <p class="text-[11px] text-muted-foreground tabular-nums truncate">{{ item.eventName }}</p>

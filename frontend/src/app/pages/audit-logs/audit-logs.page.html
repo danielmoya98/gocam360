@@ -23,7 +23,7 @@
     <div class="w-full sm:w-80">
       <app-search-input
         [value]="filterQuery()"
-        placeholder="Buscar por correo, acción o detalle..."
+        placeholder="Buscar por correo o detalle..."
         containerClass="w-full"
         (searchInput)="onSearchChange($event)"
       />
@@ -40,8 +40,8 @@
         <thead class="bg-popover-solid text-muted-foreground border-b border-border/60 font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs">
           <tr>
             <th class="px-4 py-3 bg-popover-solid">Fecha y Hora</th>
-            <th class="px-4 py-3 bg-popover-solid">Usuario / Email</th>
-            <th class="px-4 py-3 bg-popover-solid">Acción Registrada</th>
+            <th class="px-4 py-3 bg-popover-solid">Usuario</th>
+            <th class="px-4 py-3 bg-popover-solid">Acción</th>
             <th class="px-4 py-3 bg-popover-solid">Entidad</th>
             <th class="px-4 py-3 bg-popover-solid">Detalle</th>
           </tr>
@@ -64,14 +64,14 @@
                   {{ log.createdAt | date:'short' }}
                 </td>
                 <td class="px-4 py-3 font-bold text-foreground">
-                  {{ log.userEmail || 'Sistema / Anon' }}
+                  {{ log.userEmail || 'Sistema' }}
                 </td>
                 <td class="px-4 py-3">
                   <span
                     class="px-2 py-0.5 rounded text-[10px] font-bold border"
-                    [class.bg-emerald-500\/10]="log.action.includes('LOGIN') || log.action.includes('CREATE')"
-                    [class.text-emerald-400]="log.action.includes('LOGIN') || log.action.includes('CREATE')"
-                    [class.border-emerald-500\/30]="log.action.includes('LOGIN') || log.action.includes('CREATE')"
+                    [class.bg-emerald-500\/10]="log.action.includes('LOGIN') || log.action.includes('CREATE') || log.action === 'INSERT'"
+                    [class.text-emerald-400]="log.action.includes('LOGIN') || log.action.includes('CREATE') || log.action === 'INSERT'"
+                    [class.border-emerald-500\/30]="log.action.includes('LOGIN') || log.action.includes('CREATE') || log.action === 'INSERT'"
                     [class.bg-amber-500\/10]="log.action.includes('UPDATE') || log.action.includes('PASSWORD')"
                     [class.text-amber-400]="log.action.includes('UPDATE') || log.action.includes('PASSWORD')"
                     [class.border-amber-500\/30]="log.action.includes('UPDATE') || log.action.includes('PASSWORD')"
@@ -79,14 +79,14 @@
                     [class.text-rose-400]="log.action.includes('DELETE')"
                     [class.border-rose-500\/30]="log.action.includes('DELETE')"
                   >
-                    {{ log.action }}
+                    {{ actionLabel(log.action) }}
                   </span>
                 </td>
                 <td class="px-4 py-3 text-foreground font-semibold">
-                  {{ log.entity }}
+                  {{ entityLabel(log.entity) }}
                 </td>
                 <td class="px-4 py-3 text-muted-foreground font-sans text-xs">
-                  {{ log.details || 'Sin detalles' }}
+                  {{ detailsLabel(log.details || 'Sin detalles') }}
                 </td>
               </tr>
             } @empty {

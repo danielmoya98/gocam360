@@ -32,12 +32,12 @@ export class AdminViewComponent implements OnInit {
     this._adminDashboardService.getAdminMetrics(notify).subscribe({
       next: () => {
         if (notify) {
-          this._toastService.info('Métricas Actualizadas', 'Datos de eventos e impresiones sincronizados.');
+          this._toastService.info('Datos actualizados', 'Ya ves los datos más recientes.');
         }
       },
       error: () => {
         if (notify) {
-          this._toastService.error('Error', 'No se pudieron recuperar las métricas operativas.');
+          this._toastService.error('Error', 'No se pudieron cargar los datos.');
         }
       },
     });

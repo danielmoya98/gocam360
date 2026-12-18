@@ -14,9 +14,9 @@ export class GlobalErrorHandler implements ErrorHandler {
 
     // Evitar romper el ciclo de cambio de detección de Angular al mostrar Toasts
     this._ngZone.run(() => {
-      const message = error instanceof Error ? error.message : 'Error interno de ejecución de JavaScript';
+      const message = error instanceof Error ? error.message : 'Algo falló en esta pantalla. Recarga la página.';
       // Desplegar notificación discreta en UI sin tumbar la aplicación
-      this._toast.error('Fallo Inesperado', message);
+      this._toast.error('Error inesperado', message);
     });
   }
 }

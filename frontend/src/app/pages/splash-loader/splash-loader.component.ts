@@ -18,9 +18,8 @@ export class SplashLoaderComponent implements OnInit {
 
   protected readonly typedText = signal('');
   private readonly phrases = [
-    'Conectando con base de datos 360°...',
-    'Verificando estado de instalación...',
-    'Inicializando seguridad de plataforma...',
+    'Conectando...',
+    'Preparando el panel...',
   ];
 
   ngOnInit(): void {

@@ -59,7 +59,7 @@ export class FramesService {
   private mapFrameRow(row: Record<string, any>): FrameItemDto {
     return {
       id: row['id'],
-      name: row['name'] || 'Marco 360',
+      name: row['name'] || 'Marco',
       previewImage: row['preview_image'] || row['previewImage'] || '',
       overlayImage: row['overlay_image'] || row['overlayImage'] || '',
       orientation: (row['orientation'] as FrameOrientation) || 'PORTRAIT',

@@ -226,7 +226,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
         }
         this.isSubmitting.set(false);
         this.currentStep.set('WELCOME');
-        this._toast.success('Conectado', `¡Hola ${name}! Todo listo para tus fotos 360°.`);
+        this._toast.success('Conectado', `¡Hola ${name}! Todo listo para tus fotos.`);
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -270,7 +270,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
           canvas.height = height;
 
           const ctx = canvas.getContext('2d');
-          if (!ctx) return reject('No canvas context');
+          if (!ctx) return reject('No se pudo preparar la foto.');
 
           ctx.drawImage(img, 0, 0, width, height);
           const base64 = canvas.toDataURL('image/jpeg', quality);
@@ -347,7 +347,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
           'Foto Guardada',
           this.eventData()?.moderationEnabled
             ? 'Tu foto se guardó y aparecerá en el Muro en Vivo cuando el operador la apruebe.'
-            : 'Tu foto fue guardada en el álbum digital y proyectada en el Muro en Vivo.'
+            : 'Tu foto ya está en el álbum y en el muro en vivo.'
         );
         this.openMyPhotos();
       },
@@ -403,7 +403,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
       next: () => {
         this.requestingPrintPhotoId.set(null);
         this.printsRequested.update((n) => n + 1);
-        this._toast.success('Solicitud de Impresión Enviada', 'Tu foto ha ingresado a la cola de la impresora térmica.');
+        this._toast.success('Solicitud de Impresión Enviada', 'Tu foto está en la cola de impresión.');
 
         this.myPhotosList.update((list) =>
           list.map((p) => (p.id === photoId ? { ...p, isPendingPrint: true, hasPrintRequest: true } : p))
@@ -452,7 +452,7 @@ export class GuestEventJoinPage implements OnInit, OnDestroy {
         this.photosUploaded.update((n) => n + 1);
         this.printsRequested.update((n) => n + 1);
         this.currentStep.set('SUCCESS');
-        this._toast.success('Foto Enviada', 'Tu orden ha ingresado a la cola de impresión.');
+        this._toast.success('Foto Enviada', 'Tu foto está en la cola de impresión.');
       },
       error: (err) => {
         this.isUploading.set(false);
