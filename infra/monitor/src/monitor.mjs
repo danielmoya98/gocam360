@@ -2,10 +2,9 @@
 // carga, tiempo encendido) y cada contenedor del stack (estado, salud, CPU, RAM,
 // reinicios), lo guarda en public.system_metrics y avisa a los SUPER_ADMIN cuando
 // algo se rompe. Sin dependencias: lee /proc, statfs y el socket de Docker (solo GET).
-import { readFileSync, readdirSync, statSync, statfsSync } from 'node:fs';
+import { readFileSync, statfsSync } from 'node:fs';
 import { request } from 'node:http';
 import { hostname } from 'node:os';
-import { join } from 'node:path';
 
 const cfg = {
   restUrl: (process.env.REST_URL || 'http://rest:3000').replace(/\/$/, ''),
@@ -13,9 +12,9 @@ const cfg = {
   intervalMs: Math.max(15, Number(process.env.MONITOR_INTERVAL_SECONDS || 60)) * 1000,
   dockerSocket: process.env.DOCKER_SOCKET || '/var/run/docker.sock',
   project: process.env.COMPOSE_PROJECT || '',
-  backupsDir: process.env.BACKUPS_DIR || '/backups',
   memAlert: Number(process.env.MEM_ALERT_PERCENT || 90),
   cpuAlert: Number(process.env.CPU_ALERT_PERCENT || 90),
+  diskAlert: Number(process.env.DISK_ALERT_PERCENT || 80),
   webhook: process.env.ALERT_WEBHOOK_URL || '',
 };
 if (!cfg.serviceKey) {
@@ -45,28 +44,6 @@ function meminfo() {
   return m;
 }
 
-function dirBytes(dir) {
-  let total = 0;
-  let files = 0;
-  try {
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name);
-      const s = statSync(p);
-      if (s.isDirectory()) {
-        const sub = dirBytes(p);
-        total += sub.bytes;
-        files += sub.files;
-      } else {
-        total += s.size;
-        files++;
-      }
-    }
-  } catch {
-    /* carpeta inexistente o sin permiso */
-  }
-  return { bytes: total, files };
-}
-
 let prevCpu = cpuTimes();
 function hostMetrics() {
   const now = cpuTimes();
@@ -84,7 +61,6 @@ function hostMetrics() {
   const diskTotal = fs.blocks * fs.bsize;
   const diskUsed = (fs.blocks - fs.bfree) * fs.bsize;
   const diskAvail = fs.bavail * fs.bsize;
-  const backups = dirBytes(cfg.backupsDir);
 
   const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
   return {
@@ -102,8 +78,6 @@ function hostMetrics() {
     diskUsed,
     diskFree: diskAvail,
     diskUsedPercent: pct(diskUsed, diskUsed + diskAvail),
-    backupsBytes: backups.bytes,
-    backupsFiles: backups.files,
     uptimeSeconds,
     kernel: readFileSync('/proc/sys/kernel/osrelease', 'utf8').trim(),
   };
@@ -191,7 +165,7 @@ async function rest(path, init = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Avisos (campana del panel + webhook opcional), como máximo cada 6 h por motivo
+// Avisos (campana del panel + webhook opcional), como máximo cada 6 h por motivo (disco: cada 24 h)
 // ---------------------------------------------------------------------------
 const lastAlert = new Map();
 const streaks = new Map();
@@ -201,9 +175,9 @@ const streak = (key, on) => {
   return n;
 };
 
-async function alert(key, title, message, type = 'WARNING', link = '/dashboard') {
+async function alert(key, title, message, type = 'WARNING', link = '/dashboard', everyHours = 6) {
   const last = lastAlert.get(key) || 0;
-  if (Date.now() - last < 6 * 3600_000) return;
+  if (Date.now() - last < everyHours * 3600_000) return;
   try {
     const admins = await rest('/users?select=id&role=eq.SUPER_ADMIN&status=is.true', { headers: { Prefer: '' } });
     if (admins?.length) {
@@ -229,10 +203,9 @@ const SERVICE_NAMES = {
   rest: 'API de datos',
   realtime: 'Tiempo real',
   storage: 'Archivos',
-  media: 'Efectos e impresión',
+  media: 'Impresión',
   functions: 'Funciones',
   caddy: 'Entrada web',
-  backup: 'Respaldos',
   'api-gw': 'Puerta de la API',
   kong: 'Puerta de la API',
   imgproxy: 'Miniaturas',
@@ -246,23 +219,17 @@ async function checkAlerts(host, containers) {
   if (streak('cpu', host.cpuPercent >= cfg.cpuAlert) === 10) {
     await alert('cpu', 'Procesador al máximo', `El procesador está al ${host.cpuPercent} % hace 10 minutos.`);
   }
+  // El disco no baja solo: se repite una vez por día mientras siga alto.
+  if (streak('disk', host.diskUsedPercent >= cfg.diskAlert) >= 5) {
+    const freeGb = (host.diskFree / 1024 ** 3).toFixed(1);
+    await alert('disk', 'Disco casi lleno', `El disco del servidor está al ${host.diskUsedPercent} % (quedan ${freeGb} GB). Baja los días de galería de los eventos o borra eventos viejos.`, 'WARNING', '/dashboard', 24);
+  }
   for (const c of containers) {
     const name = SERVICE_NAMES[c.service];
     if (!name) continue; // solo los servicios que importan para un evento
     const down = c.state !== 'running' || c.health === 'unhealthy';
     if (streak(`svc:${c.service}`, down) === 2) {
-      if (c.service === 'backup' && c.state === 'running') {
-        // "unhealthy" en respaldos = el último respaldo falló o tiene más de 26 h; no afecta al evento.
-        await alert(
-          'svc:backup',
-          'Respaldo atrasado',
-          'El último respaldo de la base falló o tiene más de un día (pasa si el equipo estuvo apagado a la hora programada). Se intenta solo en unos minutos; también puedes usar "Respaldar ahora" en Configuración → Respaldos.',
-          'WARNING',
-          '/dashboard/settings#respaldos',
-        );
-      } else {
-        await alert(`svc:${c.service}`, `Servicio con problemas: ${name}`, `"${name}" está ${c.health === 'unhealthy' ? 'respondiendo con errores' : 'detenido'}. Puede afectar el evento en curso.`, 'ERROR');
-      }
+      await alert(`svc:${c.service}`, `Servicio con problemas: ${name}`, `"${name}" está ${c.health === 'unhealthy' ? 'respondiendo con errores' : 'detenido'}. Puede afectar el evento en curso.`, 'ERROR');
     }
   }
 }

@@ -108,7 +108,7 @@ Termina con `ERROR: SMOKE RESULT: ok=N fallas=0`: el ERROR es intencional para d
   frontend (`ng build -c production,selfhost`) desde `frontend/dist`. Studio no se
   publica: túnel SSH a `127.0.0.1:8100`.
 - Hay que guardar `infra/supabase/.env` en un gestor de contraseñas: sin
-  `VAULT_ENC_KEY` y `JWT_SECRET` un backup restaurado no sirve.
+  `VAULT_ENC_KEY` y `JWT_SECRET` una copia restaurada del servidor no sirve.
 
 ## Monitoreo del servidor
 
@@ -118,7 +118,8 @@ contenedor del stack. Lee `/proc` y el socket de Docker **en solo lectura** (sol
 y guarda en `public.system_metrics` (se conservan 7 días). El dueño lo ve en el inicio
 del panel (secciones Servidor y Almacenamiento) mediante `get_server_health()`.
 Avisos a la campana (y a `ALERT_WEBHOOK_URL`): RAM ≥ `MEM_ALERT_PERCENT` 5 minutos,
-CPU ≥ `CPU_ALERT_PERCENT` 10 minutos, o un servicio principal caído; uno cada 6 h.
+CPU ≥ `CPU_ALERT_PERCENT` 10 minutos, o un servicio principal caído (uno cada 6 h), y
+disco ≥ `DISK_ALERT_PERCENT` (80; uno por día).
 
 ## Recuperar contraseñas
 
@@ -131,109 +132,17 @@ CPU ≥ `CPU_ALERT_PERCENT` 10 minutos, o un servicio principal caído; uno cada
 - **Si el dueño perdió el acceso**: en el VPS,
   `node infra/scripts/reset-password.mjs correo@dominio` imprime el enlace.
 
-## Respaldos
+## Copias de seguridad
 
-El servicio `backup` (`infra/backup`, contenedor `gocam360-backup`) corre solo.
-**Se configura desde el panel**: Configuración → Respaldos (activar, hora, cuántas
-copias, destino externo, incluir fotos, "Respaldar ahora"). Eso se guarda en
-`public.server_settings`; `config-sync.sh` lo lee cada minuto, reescribe el crontab
-y publica el estado (último respaldo, copias, remotos de rclone) en
-`server_settings.backup_status`. Las variables de `.env` solo son el valor inicial.
-
-| Qué | Por defecto | Dónde se cambia |
-| --- | --- | --- |
-| Respaldo de la base | todos los días 03:30 (hora de `BACKUP_TZ`) | panel |
-| Rotación | 7 diarios, 4 semanales (domingo), 3 mensuales (día 1) | panel |
-| Copia fuera del servidor (rclone) | después de cada respaldo, si hay destino | panel (el remoto se crea una vez con `rclone config`) |
-| Fotos fuera del servidor | ídem, incremental | panel |
-| Aviso de disco lleno | cada hora, una vez por día como máximo | `DISK_ALERT_PERCENT` (80) |
-| Aviso de respaldo atrasado (más de 26 h) | cada hora | — |
-
-Cada respaldo es `infra/backups/db/{daily,weekly,monthly}/gocam360_AAAA-MM-DD_HHMMSS.tar`
-con el volcado de la base, los roles, la **clave raíz del Vault** (`pgsodium_root.key`)
-y un manifiesto con conteos (filas, índices, restricciones, permisos) que se
-comparan al restaurar. Los avisos llegan a la campana del panel de cada
-SUPER_ADMIN y, si se define `ALERT_WEBHOOK_URL`, a Slack/Discord/ntfy.
-`infra/backups/` y `rclone.conf` están en `.gitignore`: tienen datos y claves.
-
-Comandos (desde `infra/supabase`):
-
-```powershell
-docker compose exec backup backup.sh
-```
-
-```powershell
-docker compose exec backup cat /backups/status.json
-```
-
-```powershell
-docker compose logs --tail 50 backup
-```
-
-### Copia fuera del servidor
-
-1. Crear `infra/backup/rclone/rclone.conf` con un destino (Backblaze B2, Google
-   Drive, S3…) y encima un remoto `crypt` para que el proveedor no pueda leer
-   las fotos. Guía en `infra/backup/rclone/LEEME.md`. Asistente interactivo:
-
-   ```powershell
-   docker compose run --rm --entrypoint rclone backup config
-   ```
-
-2. En `.env`: `RCLONE_REMOTE=b2cifrado:gocam360` (remoto `crypt` + carpeta) y,
-   si se quieren las fotos, `BACKUP_STORAGE_FILES=true`. Aplicar:
-
-   ```powershell
-   docker compose up -d backup
-   ```
-
-3. Probar con un respaldo manual (`backup.sh`) y revisar que aparezca `db/` en el destino.
-
-Guardar en el gestor de contraseñas: `infra/supabase/.env` **y** `rclone.conf`
-(las contraseñas del `crypt` no se pueden recuperar).
-
-### Restaurar
-
-```powershell
-node infra/scripts/restore.mjs
-```
-
-lista los respaldos. Para restaurar (desde la raíz del repo):
-
-```powershell
-node infra/scripts/restore.mjs ultimo --yes
-```
-
-o un archivo concreto: `node infra/scripts/restore.mjs gocam360_2026-12-06_033000.tar --yes`.
-Sin `--yes` solo muestra qué va a hacer. Con `--storage` también trae las
-fotos de la copia externa. El script:
-
-1. guarda un respaldo del estado actual (por si hay que volver atrás);
-2. detiene todo menos `db` y `backup`;
-3. restaura en **una sola transacción** (si algo falla, la base queda igual) y
-   compara los conteos con el manifiesto (`OK` / `DISTINTO`);
-4. instala la clave del Vault del respaldo y reinicia `db` si cambió;
-5. levanta todo y corre `migrate.mjs` (migraciones nuevas + secretos del Vault).
-
-En un VPS nuevo (o tras perder el disco):
-
-1. Clonar el repo y copiar `infra/supabase/.env` y `infra/backup/rclone/rclone.conf`
-   guardados (no correr `setup-env.mjs` sin `--force`: generaría claves nuevas).
-2. `docker compose up -d` una vez y esperar que todo esté `healthy` (cada
-   servicio crea sus roles en el primer arranque).
-3. Traer los respaldos de la copia externa:
-
-   ```powershell
-   docker compose exec backup sh -c 'rclone copy "$RCLONE_REMOTE/db" /backups/db'
-   ```
-
-4. `node infra/scripts/restore.mjs ultimo --storage --yes`.
+El sistema no hace respaldos propios: los hace Hostinger (hPanel → VPS → Copias de
+seguridad). Ahí se elige la frecuencia y desde ahí se restaura el servidor entero. Antes
+de una actualización, crear una instantánea (snapshot) a mano.
 
 ## Actualizar Supabase
 
 Los archivos oficiales no se editan, así que se pueden reemplazar con una versión
 nueva de `docker/` de https://github.com/supabase/supabase (anotar el commit en
-`UPSTREAM_COMMIT`) o usar su `update.sh`. Siempre con un backup previo.
+`UPSTREAM_COMMIT`) o usar su `update.sh`. Siempre con una instantánea previa.
 
 ## Detener o borrar
 

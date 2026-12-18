@@ -3,14 +3,14 @@
 //   node infra/scripts/reset-local.mjs --yes [--email dueno@gocam360.test] [--password <clave>]
 //
 // Qué hace:
-//   1. Respaldo previo con pg_dump en infra/backups/db/manual/antes-de-limpiar-<fecha>.dump
+//   1. Copia de seguridad previa con pg_dump en infra/backups/db/manual/antes-de-limpiar-<fecha>.dump
 //      (volver atrás: docker exec -i supabase-db pg_restore -U postgres -d postgres --clean --if-exists < archivo).
 //   2. Vacía eventos, marcos, invitados, fotos, impresiones, leads, auditoría, notificaciones,
 //      cola de purga, agentes de impresión y métricas (TRUNCATE: no dispara triggers ni purgas).
 //   3. Borra TODOS los usuarios de Auth (staff e invitados anónimos).
 //   4. Borra los archivos del bucket `media` (menos `branding/`: el logo de marca blanca sigue).
 //   5. Crea un único SUPER_ADMIN con setup_first_admin.
-// Conserva: system_settings (marca blanca, WhatsApp) y server_settings (respaldos, secciones).
+// Conserva: system_settings (marca blanca, WhatsApp) y server_settings (secciones del inicio).
 // La clave queda en frontend/e2e/.state/manual-admin.json (carpeta ignorada por git), no en pantalla.
 //
 // Solo para el stack local de Docker: se niega si SUPABASE_PUBLIC_URL no es localhost.
@@ -37,7 +37,7 @@ if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(api)) {
 }
 if (!args.includes('--yes')) {
   console.log('Esto BORRA todos los datos de la base local (eventos, fotos, usuarios, archivos) y deja un solo dueño.');
-  console.log('Antes guarda un respaldo con pg_dump. Para continuar: node infra/scripts/reset-local.mjs --yes');
+  console.log('Antes guarda una copia con pg_dump. Para continuar: node infra/scripts/reset-local.mjs --yes');
   process.exit(0);
 }
 if (password.length < 8) {
@@ -45,11 +45,11 @@ if (password.length < 8) {
   process.exit(1);
 }
 
-// 1. Respaldo previo
+// 1. Copia previa
 const dir = join(repoRoot, 'infra', 'backups', 'db', 'manual');
 mkdirSync(dir, { recursive: true });
 const dumpFile = join(dir, `antes-de-limpiar-${new Date().toISOString().replace(/[:.]/g, '-')}.dump`);
-console.log('1/5 Respaldo previo…');
+console.log('1/5 Copia previa…');
 const dump = spawnSync('docker', ['exec', 'supabase-db', 'pg_dump', '-U', 'postgres', '-d', 'postgres', '-Fc'], {
   maxBuffer: 1024 * 1024 * 1024,
 });

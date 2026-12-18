@@ -5,7 +5,7 @@ import { SupabaseService } from './supabase.service';
 export const DASHBOARD_SECTIONS = [
   { id: 'kpis', label: 'Resumen', description: 'Equipo, eventos, fotos e impresiones.' },
   { id: 'server', label: 'Servidor', description: 'Procesador, memoria, disco y servicios del VPS.' },
-  { id: 'storage', label: 'Almacenamiento', description: 'Espacio de fotos y respaldos.' },
+  { id: 'storage', label: 'Almacenamiento', description: 'Espacio que ocupan las fotos.' },
   { id: 'charts', label: 'Actividad de la semana', description: 'Fotos e impresiones por día.' },
   { id: 'operations', label: 'Operación', description: 'Impresiones por foto, clientes nuevos y galerías por vencer.' },
   { id: 'recent', label: 'Últimos movimientos', description: 'Actividad reciente y accesos rápidos.' },
@@ -27,8 +27,6 @@ export interface HostMetrics {
   diskUsed: number;
   diskFree: number;
   diskUsedPercent: number;
-  backupsBytes: number;
-  backupsFiles: number;
   uptimeSeconds: number;
   kernel: string;
 }
@@ -45,22 +43,6 @@ export interface ContainerMetrics {
   memBytes?: number;
   memLimit?: number;
   error?: string;
-}
-
-export interface BackupFile {
-  name: string;
-  kind: 'daily' | 'weekly' | 'monthly' | string;
-  bytes: number;
-  at: string;
-}
-
-export interface BackupStatus {
-  syncedAt?: string;
-  timezone?: string;
-  running?: boolean;
-  last?: { status?: 'ok' | 'error'; at?: string; file?: string; size?: string; message?: string };
-  files?: BackupFile[];
-  remotes?: string[];
 }
 
 export interface ServerHealth {
@@ -81,27 +63,16 @@ export interface ServerHealth {
     files: number;
     topEvents: { eventId: string; name: string | null; status: string | null; bytes: number; files: number }[];
   };
-  backup: { enabled: boolean; time: string; offsite: boolean; status: BackupStatus };
 }
 
 export interface ServerSettings {
   dashboard_sections: DashboardSection[];
-  backup_enabled: boolean;
-  backup_time: string;
-  backup_keep_daily: number;
-  backup_keep_weekly: number;
-  backup_keep_monthly: number;
-  backup_offsite_enabled: boolean;
-  backup_offsite_remote: string | null;
-  backup_include_files: boolean;
-  backup_requested_at: string | null;
-  backup_status: BackupStatus;
   updated_at: string;
 }
 
-export type ServerSettingsUpdate = Partial<Omit<ServerSettings, 'backup_status' | 'updated_at'>>;
+export type ServerSettingsUpdate = Partial<Omit<ServerSettings, 'updated_at'>>;
 
-/** Servidor propio (VPS): salud, secciones del dashboard y respaldos. Solo SUPER_ADMIN. */
+/** Servidor propio (VPS): salud y secciones del dashboard. Solo SUPER_ADMIN. */
 @Injectable({ providedIn: 'root' })
 export class ServerService {
   private readonly _supabase = inject(SupabaseService);
@@ -115,20 +86,13 @@ export class ServerService {
   async settings(): Promise<ServerSettings> {
     const { data, error } = await this._supabase.from('server_settings').select('*').eq('id', 'server').single();
     if (error) throw new Error(error.message);
-    const s = data as ServerSettings;
-    return { ...s, backup_time: (s.backup_time ?? '03:30').slice(0, 5) };
+    return data as ServerSettings;
   }
 
   async update(patch: ServerSettingsUpdate): Promise<ServerSettings> {
     const { data, error } = await this._supabase.from('server_settings').update(patch).eq('id', 'server').select('*').single();
     if (error) throw new Error(error.message);
-    const s = data as ServerSettings;
-    return { ...s, backup_time: (s.backup_time ?? '03:30').slice(0, 5) };
-  }
-
-  /** "Respaldar ahora": el servicio de respaldos lo toma en menos de un minuto. */
-  requestBackup(): Promise<ServerSettings> {
-    return this.update({ backup_requested_at: new Date().toISOString() });
+    return data as ServerSettings;
   }
 }
 

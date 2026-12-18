@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   ContainerMetrics,
   ServerHealth,
@@ -24,7 +23,6 @@ const SERVICES: Record<string, { name: string; what: string; core: boolean }> = 
   'api-gw': { name: 'Puerta de la API', what: 'Controla quién entra a la API.', core: true },
   kong: { name: 'Puerta de la API', what: 'Controla quién entra a la API.', core: true },
   supavisor: { name: 'Conexiones a la base', what: 'Reparte las conexiones a la base de datos.', core: true },
-  backup: { name: 'Respaldos', what: 'Copia diaria de la base de datos.', core: true },
   monitor: { name: 'Monitor', what: 'Toma estas medidas cada minuto.', core: false },
   meta: { name: 'Administración de la base', what: 'Lo usa Studio.', core: false },
   studio: { name: 'Studio', what: 'Consola técnica de la base (solo soporte).', core: false },
@@ -33,7 +31,6 @@ const SERVICES: Record<string, { name: string; what: string; core: boolean }> = 
 @Component({
   selector: 'app-server-health',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
   template: `
     @if (showServer()) {
       <section class="rounded-xl border border-border bg-card p-5 space-y-5" aria-labelledby="server-title">
@@ -49,13 +46,6 @@ const SERVICES: Record<string, { name: string; what: string; core: boolean }> = 
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            @if (backupChip(); as b) {
-              <a routerLink="/dashboard/settings" fragment="respaldos"
-                class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border text-[11px] font-semibold"
-                [class]="chip(b.level)">
-                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ b.text }}
-              </a>
-            }
             <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border text-[11px] font-semibold" [class]="chip(overall().level)">
               <span class="w-1.5 h-1.5 rounded-full bg-current" [class.animate-pulse]="overall().level !== 'ok'"></span>{{ overall().text }}
             </span>
@@ -88,7 +78,7 @@ const SERVICES: Record<string, { name: string; what: string; core: boolean }> = 
               <svg viewBox="0 0 100 24" class="w-full h-6 text-brand" preserveAspectRatio="none" aria-hidden="true">
                 <polyline [attr.points]="spark('cpu')" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
               </svg>
-              <p class="text-[11px] text-muted-foreground leading-snug">Qué tan ocupado está. Lo normal es menos de 70 %; sube al aplicar efectos e imprimir.</p>
+              <p class="text-[11px] text-muted-foreground leading-snug">Qué tan ocupado está. Lo normal es menos de 70 %; sube al subir fotos e imprimir.</p>
             </article>
 
             <!-- Memoria -->
@@ -114,7 +104,7 @@ const SERVICES: Record<string, { name: string; what: string; core: boolean }> = 
               <div class="h-1.5 rounded-full bg-muted overflow-hidden" aria-hidden="true">
                 <div class="h-full rounded-full" [class]="bar(level(host.diskUsedPercent, 70, 85))" [style.width.%]="host.diskUsedPercent"></div>
               </div>
-              <p class="text-[11px] text-muted-foreground leading-snug">{{ bytes(host.diskUsed) }} de {{ bytes(host.diskTotal) }}: fotos, respaldos y el sistema.</p>
+              <p class="text-[11px] text-muted-foreground leading-snug">{{ bytes(host.diskUsed) }} de {{ bytes(host.diskTotal) }}: fotos, base de datos y el sistema.</p>
             </article>
 
             <!-- Encendido -->
@@ -207,16 +197,11 @@ const SERVICES: Record<string, { name: string; what: string; core: boolean }> = 
           <h3 id="storage-title" class="font-display text-base font-bold">Almacenamiento</h3>
           <p class="text-xs text-muted-foreground">Las fotos se guardan en el disco del servidor. Las galerías vencidas se borran solas cada noche a las 04:00.</p>
         </header>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <article class="rounded-lg border border-border/70 p-4 space-y-1">
             <h4 class="text-xs font-semibold text-muted-foreground">Fotos y marcos</h4>
             <p class="font-display text-2xl font-bold tabular-nums">{{ bytes(health.storage.bytes) }}</p>
             <p class="text-[11px] text-muted-foreground">{{ health.storage.files }} archivos</p>
-          </article>
-          <article class="rounded-lg border border-border/70 p-4 space-y-1">
-            <h4 class="text-xs font-semibold text-muted-foreground">Respaldos en el servidor</h4>
-            <p class="font-display text-2xl font-bold tabular-nums">{{ bytes(health.host?.backupsBytes) }}</p>
-            <p class="text-[11px] text-muted-foreground">{{ health.backup.status.files?.length ?? 0 }} copias de la base de datos</p>
           </article>
           <article class="rounded-lg border border-border/70 p-4 space-y-1">
             <h4 class="text-xs font-semibold text-muted-foreground">Espacio libre en disco</h4>
@@ -307,19 +292,6 @@ export class ServerHealthComponent implements OnInit {
     const host = h.host;
     if (host.memUsedPercent >= 90 || host.diskUsedPercent >= 85 || host.cpuPercent >= 90) return { level: 'warn', text: 'Revisar recursos' };
     return { level: 'ok', text: 'Todo en orden' };
-  });
-
-  protected readonly backupChip = computed((): { level: Level; text: string } | null => {
-    const b = this.h()?.backup;
-    if (!b) return null;
-    if (!b.enabled) return { level: 'warn', text: 'Respaldos apagados' };
-    if (b.status.running) return { level: 'ok', text: 'Respaldo en curso…' };
-    const last = b.status.last;
-    if (!last?.at) return { level: 'warn', text: 'Sin respaldos todavía' };
-    if (last.status === 'error') return { level: 'bad', text: 'Último respaldo falló' };
-    const hours = (this._now() - new Date(last.at).getTime()) / 3_600_000;
-    if (hours > 26) return { level: 'bad', text: `Respaldo atrasado (${Math.round(hours)} h)` };
-    return { level: 'ok', text: `Respaldo hace ${formatDuration(hours * 3600)}` };
   });
 
   protected readonly photosLeft = computed(() => {

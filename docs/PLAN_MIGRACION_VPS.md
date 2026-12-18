@@ -49,13 +49,13 @@ Riesgos a tener en cuenta:
                    Postgres 17 ◄──────────────┘
                   (pg_cron, pg_net, Vault)
                       │
-     volumen fotos (disco)    backups (pg_dump diario → copia fuera del VPS)
+     volumen fotos (disco)    (respaldos: los hace Hostinger)
 ```
 
 Todo vive en `infra/` del repo:
-- `infra/docker-compose.yml`: el stack oficial de Supabase (sin Studio público ni Logflare para ahorrar RAM) más `media`, `backup` y `caddy`.
+- `infra/docker-compose.yml`: el stack oficial de Supabase (sin Studio público ni Logflare para ahorrar RAM) más `media`, `monitor` y `caddy`.
 - `infra/.env.example`: todas las claves con valores de ejemplo. El `.env` real nunca se commitea.
-- `infra/Caddyfile`, `infra/scripts/` (backup, restore, purga, health check).
+- `infra/Caddyfile`, `infra/scripts/` (migraciones, claves, limpieza local).
 
 ## Fases
 
@@ -93,6 +93,8 @@ Un solo servicio Node (sharp + ffmpeg) que reemplaza las transformaciones de Clo
 - **Prueba:** comparar lado a lado la impresión y cada efecto con la versión de Cloudinary; medir tiempo y RAM con 50 fotos seguidas.
 
 ### Fase 4 — Purga y backups (2 días) ✅ hecha (2026-12-06)
+> **Actualización 2026-12-18:** los respaldos propios se quitaron (migración 21) porque los hace Hostinger. El aviso de disco pasó al servicio `monitor`. Lo que sigue queda como historial.
+
 **Resultado:** servicio `backup` (`infra/backup`, alpine + `pg_dump` 17 + rclone + crond). Respaldo diario 03:30 (America/La_Paz) en un `.tar` con volcado, roles, clave raíz del Vault (`pgsodium_root.key`, vive en el volumen `db-config`, no en `.env`) y manifiesto de conteos; rotación 7/4/3; copia fuera del servidor con rclone (`crypt` recomendado) y, opcional, fotos/videos incrementales (`rclone sync`). Avisos a la campana de los SUPER_ADMIN (y webhook opcional): disco ≥ 80 %, respaldo atrasado > 26 h y respaldo fallido; healthcheck del contenedor. `infra/scripts/restore.mjs` (en vez de `restore.sh`, para que funcione igual en Windows y Linux): respaldo de seguridad → restauración en una sola transacción → clave del Vault → `migrate.mjs`. Probado: ciclo completo de respaldo y restauración con todos los conteos OK (filas, 201 índices, 231 restricciones, 110 permisos) y la foto completa de seguridad (4370 líneas de permisos, políticas, triggers) idéntica antes y después; smoke test 46/46; copia cifrada fuera del servidor y restauración de una foto borrada (con su `content-type`); evento vencido purgado de la base, de Storage y de la caché de `media`; aviso de disco visible en la campana del panel. **Decisión:** `cloudinary-purge` no se renombra (el nombre lo usan el despliegue en la nube, Vault y migraciones; ya maneja Storage y Cloudinary).
 
 Plan original:
@@ -130,7 +132,7 @@ Checklist automatizada donde sea posible (Playwright) y manual en lo demás:
 
 ### Fase 5b — Panel para operar el VPS ✅ hecha (2026-12-06)
 - Servicio `monitor` + RPC `get_server_health()`: CPU, RAM, disco, servicios, base de datos y espacio de fotos en el inicio del dueño, con secciones que se muestran u ocultan ("Personalizar").
-- Respaldos configurables desde Configuración (hora, copias, destino externo, "Respaldar ahora"); el servicio `backup` aplica los cambios en menos de un minuto.
+- (Quitado el 2026-12-18) Respaldos configurables desde Configuración (hora, copias, destino externo, "Respaldar ahora"); el servicio `backup` aplica los cambios en menos de un minuto.
 - Recuperación de contraseña por correo (necesita SMTP), por enlace del dueño o por CLI.
 - `npm start` y `npm run build` apuntan al stack propio: el panel ya no usa Cloudinary.
 
@@ -158,4 +160,4 @@ Checklist automatizada donde sea posible (Playwright) y manual en lo demás:
 ## Uso de recursos esperado en el VPS
 
 - RAM: Supabase sin Studio ni Logflare ~2–2,5 GB, servicio media ~0,5–1 GB (picos al imprimir), rembg ~1,5 GB si se activa, sistema ~0,5 GB. Queda margen.
-- Disco: ~20 GB para sistema, imágenes Docker y backups locales; ~75 GB para fotos (≈ 50.000 fotos de 1,5 MB o ≈ 1.500 videos). Con la purga activa no debería llenarse.
+- Disco: ~20 GB para sistema e imágenes Docker; ~75 GB para fotos (≈ 50.000 fotos de 1,5 MB o ≈ 1.500 videos). Con la purga activa no debería llenarse.

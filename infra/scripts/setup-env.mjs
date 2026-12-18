@@ -5,7 +5,7 @@
 //   node infra/scripts/setup-env.mjs --force               # regenerar (¡invalida sesiones y datos cifrados!)
 //
 // Nunca imprime secretos. El .env está ignorado por git: guárdalo también en un
-// gestor de contraseñas, porque sin él no se pueden leer los backups de Vault.
+// gestor de contraseñas, porque sin él no se pueden leer los secretos de Vault.
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -96,16 +96,7 @@ CADDY_HTTPS_PORT=${domain ? 443 : 8443}
 MEDIA_MEMORY_LIMIT=2g
 MEDIA_CACHE_MAX_AGE_DAYS=30
 
-# Respaldos (infra/backup). Hora local de TZ. Ver infra/README.md → "Respaldos".
-BACKUP_TZ=America/La_Paz
-BACKUP_CRON=30 3 * * *
-BACKUP_KEEP_DAILY=7
-BACKUP_KEEP_WEEKLY=4
-BACKUP_KEEP_MONTHLY=3
-# Copia fuera del servidor con rclone, p. ej. b2cifrado:gocam360 (vacío = solo local).
-RCLONE_REMOTE=
-# true = también las fotos (incremental) al destino de rclone.
-BACKUP_STORAGE_FILES=false
+# Aviso de disco casi lleno (servicio monitor), en %.
 DISK_ALERT_PERCENT=80
 # Opcional: webhook para avisos (Slack, Discord, ntfy…). Si no, solo la campana del panel.
 ALERT_WEBHOOK_URL=

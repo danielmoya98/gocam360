@@ -1,5 +1,4 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
 import { form, FormField, submit } from '@angular/forms/signals';
 import { ToastService } from '../../shared/services/toast.service';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
@@ -9,7 +8,6 @@ import { EventsService, EventItemResponseDto } from '../events/services/events.s
 import { SettingsService, SystemSettingsDto } from '../../core/services/settings.service';
 import { BrandingService, DEFAULT_BRANDING } from '../../core/services/branding.service';
 import { CloudinaryService } from '../../core/services/cloudinary.service';
-import { BackupSettingsComponent } from './backup-settings.component';
 
 /** Formulario de marca blanca: todo texto (vacío = sin valor). */
 interface BrandForm {
@@ -26,7 +24,7 @@ interface BrandForm {
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [PageHeaderComponent, FormField, IconComponent, HlmInputDirective, BackupSettingsComponent],
+  imports: [PageHeaderComponent, FormField, IconComponent, HlmInputDirective],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.css',
 })
@@ -36,7 +34,6 @@ export class SettingsPage implements OnInit {
   private readonly _toastService = inject(ToastService);
   private readonly _branding = inject(BrandingService);
   private readonly _cloudinary = inject(CloudinaryService);
-  private readonly _route = inject(ActivatedRoute);
 
   protected readonly isSavingBrand = signal(false);
   protected readonly isUploadingLogo = signal(false);
@@ -61,15 +58,6 @@ export class SettingsPage implements OnInit {
   protected readonly settingsForm = form(this.settingsModel);
 
   ngOnInit(): void {
-    // El chip "Respaldo…" del dashboard enlaza a #respaldos; esta página scrollea en un contenedor propio.
-    const fragment = this._route.snapshot.fragment;
-    if (fragment) {
-      setTimeout(() => document.getElementById(fragment)?.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start',
-      }), 300);
-    }
-
     this._branding.load().then((b) => this.brandModel.set(this.toForm(b)));
 
     this._settingsService.loadSettings().subscribe({

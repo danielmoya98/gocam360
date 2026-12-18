@@ -9,8 +9,8 @@
 #     y enruta /media/* al servicio de imágenes y el resto a Supabase.
 #   - Gateway y Postgres escuchan solo en 127.0.0.1 (Docker se salta el firewall
 #     del VPS; nada debe quedar expuesto salvo Caddy).
-#   - Servicio `media` (infra/media): efectos, impresión 10x15 y tiras de fotos.
-#   - Servicio `backup` (infra/backup): respaldos diarios, copia externa y alertas.
+#   - Servicio `media` (infra/media): impresión 10x15 y tiras de fotos.
+#   - Servicio `monitor` (infra/monitor): estado del servidor y avisos.
 #   - Edge Functions de gocam360 montadas desde supabase/functions (sin deploy).
 #   - Secretos de las funciones (Cloudinary, WhatsApp, secreto interno).
 #   - Invitados anónimos con límite alto (los salones comparten una IP).
@@ -81,40 +81,6 @@ services:
     volumes:
       - media-cache:/cache
 
-  backup:
-    # Respaldos (infra/backup): pg_dump diario con rotación, copia fuera del
-    # servidor con rclone, alerta de disco y restauración (infra/scripts/restore.mjs).
-    container_name: gocam360-backup
-    build: ../backup
-    image: gocam360/backup:local
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      TZ: ${BACKUP_TZ:-America/La_Paz}
-      PGHOST: db
-      PGPORT: ${POSTGRES_PORT:-5432}
-      PGUSER: supabase_admin
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: postgres
-      BACKUP_CRON: ${BACKUP_CRON:-30 3 * * *}
-      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-7}
-      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
-      BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-3}
-      RCLONE_REMOTE: ${RCLONE_REMOTE:-}
-      BACKUP_STORAGE_FILES: ${BACKUP_STORAGE_FILES:-false}
-      DISK_ALERT_PERCENT: ${DISK_ALERT_PERCENT:-80}
-      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
-    volumes:
-      - ../backups:/backups
-      # Lectura para copiar; escritura solo al restaurar archivos (metadatos).
-      - ./volumes/storage:/storage:z
-      # Clave raíz del Vault (pgsodium_root.key): va dentro de cada respaldo.
-      - db-config:/pgconfig:ro
-      # rclone.conf (git lo ignora): docker compose run --rm --entrypoint rclone backup config
-      - ../backup/rclone:/config/rclone
-
   monitor:
     # Monitor del servidor (infra/monitor): CPU, RAM, disco del VPS y estado de cada
     # contenedor, una vez por minuto → public.system_metrics (sección "Servidor" del
@@ -132,10 +98,10 @@ services:
       MONITOR_INTERVAL_SECONDS: ${MONITOR_INTERVAL_SECONDS:-60}
       MEM_ALERT_PERCENT: ${MEM_ALERT_PERCENT:-90}
       CPU_ALERT_PERCENT: ${CPU_ALERT_PERCENT:-90}
+      DISK_ALERT_PERCENT: ${DISK_ALERT_PERCENT:-80}
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ../backups:/backups:ro
 
   functions:
     volumes:

@@ -16,7 +16,7 @@ borra todo lo que crea (prefijo `E2E`, correos `e2e-*@gocam360.test`).
 | `04-moderacion-muro-galeria` | Aprobar/rechazar, muro en vivo por Realtime (también sin sesión), galería pública y "me gusta" |
 | `05-impresion-y-whatsapp` | JPG 10x15, agente de impresión en modo manual y automático (imprime a PDF), WhatsApp manual y automático (servidor falso de Meta) |
 | `06-dashboard-y-auditoria` | Métricas y reporte PDF del dueño, bitácora, panel del operador |
-| `07-zip-purga-respaldo` | ZIP del álbum, respaldo → purga de un evento vencido → restauración |
+| `07-zip-purga` | ZIP del álbum y purga de un evento vencido |
 
 Las pruebas corren en orden (`workers: 1`) y comparten datos en `.state/run.json`.
 
@@ -58,15 +58,12 @@ Usa el Chrome instalado. Para usar el Chromium de Playwright: `npx playwright in
 | `E2E_BASE_URL` | `http://localhost:4201` |
 | `E2E_SUPABASE_URL` | `SUPABASE_PUBLIC_URL` de `infra/supabase/.env` |
 | `E2E_ANON_KEY`, `E2E_SERVICE_ROLE_KEY` | `ANON_KEY`, `SERVICE_ROLE_KEY` de `infra/supabase/.env` |
-| `E2E_DOCKER=0` | Salta lo que reinicia servicios (WhatsApp automático, respaldo/restauración) |
+| `E2E_DOCKER=0` | Salta lo que reinicia servicios o entra a la base por Docker (WhatsApp automático, purga) |
 | `E2E_KEEP=1` | No borra los datos al terminar (para mirarlos en el panel) |
 | `E2E_PRINTER` | Impresora del agente; por defecto `Microsoft Print to PDF` |
 
 ## Efectos secundarios
 
-- Cada corrida completa hace **un respaldo** y **una restauración** de la base
-  local (la rotación guarda 7 diarios). La restauración vuelve la base al
-  momento del respaldo, a mitad de la corrida.
 - La prueba de WhatsApp automático recrea el servicio `functions` con un
   servidor falso de Meta y lo devuelve a su configuración al terminar.
 

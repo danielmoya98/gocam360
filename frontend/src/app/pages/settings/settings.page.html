@@ -1,7 +1,7 @@
 <div class="h-full flex flex-col min-h-0 space-y-4 overflow-y-auto no-scrollbar pb-6 animate-in fade-in duration-300">
   
   <!-- Standardized Page Title Header -->
-  <app-page-header title="Configuración" subtitle="Tu marca, los valores de los eventos nuevos, la limpieza de galerías, los respaldos y los mensajes de WhatsApp.">
+  <app-page-header title="Configuración" subtitle="Tu marca, los valores de los eventos nuevos, la limpieza de galerías y los mensajes de WhatsApp.">
     <button actions type="button" (click)="onSaveSettings()" [disabled]="isSaving()" class="ui-btn-primary">
       <app-icon [name]="isSaving() ? 'refresh' : 'check'" class="w-3.5 h-3.5" [class.animate-spin]="isSaving()" />
       <span>{{ isSaving() ? 'Guardando…' : 'Guardar configuración' }}</span>
@@ -157,7 +157,7 @@
 
       <div class="space-y-4 text-xs">
         <p class="text-muted-foreground text-xs leading-relaxed">
-          Todas las noches a las <strong>04:00</strong> el sistema busca los eventos cuya galería ya venció (según sus días en línea) y borra sus fotos del servidor para liberar espacio. Antes de borrar, el respaldo diario ya guardó la base de datos.
+          Todas las noches a las <strong>04:00</strong> el sistema busca los eventos cuya galería ya venció (según sus días en línea) y borra sus fotos del servidor para liberar espacio. Las fotos borradas no se pueden recuperar.
         </p>
 
         <div class="p-4 rounded-xl bg-muted/30 border border-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -183,9 +183,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Respaldos (servidor propio). El ancla #respaldos la usa el chip del dashboard. -->
-    <app-backup-settings id="respaldos" class="block scroll-mt-24" />
 
     <!-- SECCIÓN 3: Plantillas de Mensajes WhatsApp -->
     <div class="p-5 rounded-xl border border-border/80 bg-popover-solid text-popover-foreground space-y-4 shadow-none">
