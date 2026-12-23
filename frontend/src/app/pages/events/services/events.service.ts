@@ -94,6 +94,8 @@ export class EventsService {
     const photosCount = Array.isArray(photosArr) && photosArr.length > 0
       ? (photosArr[0]?.count ?? 0)
       : (event['_count']?.photos ?? 0);
+    // Solo impresiones ya entregadas (la consulta filtra por PRINTED).
+    const printsCount = event['print_requests']?.[0]?.count ?? 0;
 
     return {
       id: event['id'],
@@ -131,7 +133,7 @@ export class EventsService {
       createdAt: event['created_at'] || event['createdAt'],
       updatedAt: event['updated_at'] || event['updatedAt'],
       totalPhotos: typeof event['totalPhotos'] === 'number' ? event['totalPhotos'] : photosCount,
-      totalPrints: typeof event['totalPrints'] === 'number' ? event['totalPrints'] : 0,
+      totalPrints: typeof event['totalPrints'] === 'number' ? event['totalPrints'] : printsCount,
       coverGradient: event['coverGradient'] || 'from-indigo-600 to-violet-500',
       eventFrames: event['event_frames'] || event['eventFrames'] || [],
     };
@@ -148,7 +150,8 @@ export class EventsService {
     const fetchPromise = async (): Promise<EventItemResponseDto[]> => {
       const { data, error } = await this._supabase
         .from('events')
-        .select('*, admin:users(id, full_name, email), photos(count)')
+        .select('*, admin:users(id, full_name, email), event_frames(frame:frames(*)), photos(count), print_requests(count)')
+        .eq('print_requests.status', 'PRINTED')
         .order('event_date', { ascending: false });
 
       if (error) {
@@ -170,7 +173,8 @@ export class EventsService {
     const fetchPromise = async (): Promise<EventItemResponseDto> => {
       const { data, error } = await this._supabase
         .from('events')
-        .select('*, admin:users(id, full_name, email), event_frames(*, frame:frames(*)), photos(count)')
+        .select('*, admin:users(id, full_name, email), event_frames(*, frame:frames(*)), photos(count), print_requests(count)')
+        .eq('print_requests.status', 'PRINTED')
         .eq('id', id)
         .single();
 

@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MediaUsage, formatBytes } from '../../../core/services/server.service';
 
@@ -7,6 +8,7 @@ import { MediaUsage, formatBytes } from '../../../core/services/server.service';
  */
 @Component({
   selector: 'app-media-storage',
+  imports: [DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="rounded-xl border border-border bg-card p-5 space-y-4" aria-labelledby="media-storage-title">
@@ -24,7 +26,7 @@ import { MediaUsage, formatBytes } from '../../../core/services/server.service';
           @if (u.planUsedPercent !== null) {
             <article class="rounded-lg border border-border/70 p-4 space-y-2">
               <h4 class="text-xs font-semibold text-muted-foreground">Uso del plan de imágenes</h4>
-              <p class="font-display text-2xl font-bold tabular-nums" [class.text-amber-400]="u.planUsedPercent >= 80">{{ u.planUsedPercent }} %</p>
+              <p class="font-display text-2xl font-bold tabular-nums" [class.text-amber-400]="u.planUsedPercent >= 80">{{ u.planUsedPercent | number: '1.0-1' }} %</p>
               <div class="h-1.5 rounded-full bg-muted overflow-hidden" aria-hidden="true">
                 <div class="h-full rounded-full bg-brand" [style.width.%]="min(100, u.planUsedPercent)"></div>
               </div>

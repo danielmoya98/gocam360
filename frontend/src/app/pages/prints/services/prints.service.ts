@@ -213,7 +213,7 @@ export class PrintsService {
    * Se suscribe en tiempo real a cambios en public.print_requests
    */
   subscribeToPrints(
-    onNewOrUpdatedPrint: () => void,
+    onNewOrUpdatedPrint: (isNew: boolean) => void,
     eventId?: string
   ): RealtimeChannel {
     const channelName = `realtime-prints-${eventId || 'global'}-${Date.now()}`;
@@ -221,8 +221,8 @@ export class PrintsService {
     return this._supabase.subscribeToChannel(
       channelName,
       'print_requests',
-      () => {
-        onNewOrUpdatedPrint();
+      (payload) => {
+        onNewOrUpdatedPrint(payload?.eventType === 'INSERT');
       },
       eventId && eventId !== 'ALL' ? `event_id=eq.${eventId}` : undefined
     );

@@ -123,15 +123,20 @@ export class PrintsPage implements OnInit, OnDestroy {
   }
 
   setupRealtimeSubscription(): void {
-    this.realtimeSubscription = this._printsService.subscribeToPrints(() => {
-      this.playDingSound();
-      this._toastService.info('Nueva Solicitud', 'Un invitado pidió imprimir su foto.');
+    this.realtimeSubscription = this._printsService.subscribeToPrints((isNew) => {
+      // Los cambios de estado también llegan por Realtime: solo se avisa de los pedidos nuevos.
+      if (isNew) {
+        this.playDingSound();
+        this._toastService.info('Nueva Solicitud', 'Un invitado pidió imprimir su foto.');
+      }
       this.loadAllData(false);
     });
   }
 
   loadAllData(notify = false): void {
-    if (this._eventsService.events() && this._printsService.prints() && !notify) {
+    if (this.printRequests().length && !notify) {
+      // Aviso en vivo: se refresca sin mostrar la carga ni tocar lo que ya se ve.
+    } else if (this._eventsService.events() && this._printsService.prints() && !notify) {
       this.eventsList.set(this._eventsService.events()!);
       this.printRequests.set(this._printsService.prints()!);
       this.isLoading.set(false);
@@ -139,12 +144,13 @@ export class PrintsPage implements OnInit, OnDestroy {
       this.isLoading.set(true);
     }
 
-    this._eventsService.findAll(notify).subscribe({
+    // Siempre se pide a la base: con la copia guardada, un pedido nuevo sonaba pero no salía en la lista.
+    this._eventsService.findAll(true).subscribe({
       next: (events) => {
         this.eventsList.set(events);
 
         const targetEventId = this.selectedEventId() !== 'ALL' ? this.selectedEventId() : undefined;
-        this._printsService.findAll(targetEventId, notify).subscribe({
+        this._printsService.findAll(targetEventId, true).subscribe({
           next: (prints) => {
             this.printRequests.set(prints);
             this.isLoading.set(false);

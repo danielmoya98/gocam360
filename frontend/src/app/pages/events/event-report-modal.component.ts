@@ -2,6 +2,7 @@ import { Component, input, model, inject, signal, effect } from '@angular/core';
 import { BrandingService } from '../../core/services/branding.service';
 import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { STATUSES } from '../../shared/utils/audit-labels';
 import { ToastService } from '../../shared/services/toast.service';
 import { EventsService, EventReportDto, EventItemResponseDto } from './services/events.service';
 
@@ -71,7 +72,7 @@ import { EventsService, EventReportDto, EventItemResponseDto } from './services/
                   <div class="flex items-center gap-2">
                     <h4 class="text-sm font-black text-foreground">{{ rep.eventName }}</h4>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      {{ rep.status }}
+                      {{ statusLabel[rep.status] || rep.status }}
                     </span>
                   </div>
                   <p class="text-xs text-muted-foreground mt-0.5">
@@ -238,6 +239,7 @@ export class EventReportModalComponent {
   readonly event = input<EventItemResponseDto | null>(null);
 
   protected readonly isLoading = signal(false);
+  protected readonly statusLabel = STATUSES;
   protected readonly report = signal<EventReportDto | null>(null);
 
   constructor() {

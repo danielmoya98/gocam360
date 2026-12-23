@@ -25,7 +25,7 @@
         <select (change)="onEventSelectChange($event)"
           class="h-8 rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground cursor-pointer">
           @for (ev of events(); track ev.id) {
-            <option [value]="ev.id" [selected]="ev.id === selectedEventId()">{{ ev.name }} · {{ ev.status }}</option>
+            <option [value]="ev.id" [selected]="ev.id === selectedEventId()">{{ ev.name }} · {{ statusLabel[ev.status] || ev.status }}</option>
           }
         </select>
       </label>

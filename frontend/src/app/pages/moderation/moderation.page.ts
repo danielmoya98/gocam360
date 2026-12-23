@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { DatePipe } from '@angular/common';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { STATUSES } from '../../shared/utils/audit-labels';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -24,6 +25,7 @@ export class ModerationPage implements OnInit, OnDestroy {
   private readonly _toast = inject(ToastService);
   private channel: RealtimeChannel | null = null;
 
+  protected readonly statusLabel = STATUSES;
   protected readonly events = signal<ModerationEventDto[]>([]);
   protected readonly selectedEventId = signal<string | null>(null);
   protected readonly tab = signal<ModerationStatus>('PENDING_REVIEW');

@@ -18,7 +18,7 @@ const ENTITIES: Record<string, string> = {
   server_settings: 'Servidor',
 };
 
-const STATUSES: Record<string, string> = {
+export const STATUSES: Record<string, string> = {
   DRAFT: 'Borrador', ACTIVE: 'Activo', FINISHED: 'Finalizado', EXPIRED: 'Vencido',
   PENDING: 'En espera', PRINTING: 'Imprimiendo', PRINTED: 'Impresa', CANCELLED: 'Cancelada',
   NEW: 'Nuevo', CONTACTED: 'Contactado', CONVERTED: 'Convertido', DISCARDED: 'Descartado',
